@@ -11,8 +11,39 @@ export const AJUSTES = {
   trampa: 0.35,              // probabilidad de robar la bola en cada ronda (en la primera, nunca)
   maximaRobo: 10,            // tope de velocidad del gesto de robar; el de fingir lleva el mismo, para que el ritmo no lo delate
   farol: 0.65,               // probabilidad de doblar los dedos sin tener nada, cada mano por su cuenta
-  copaRacha: 2,              // rondas ganadas seguidas para que Remy empiece a invitarte a copas
-  copa: 0,                   // probabilidad de que te invite en cada ronda, mientras sigas ganando (0: nunca; solo se ve desde el panel)
-  fuerzaCopa: 0.5,           // cuánto te nubla la vista la primera copa (0 a 1)
-  subeCopa: 0.15,            // lo que pega de más cada copa que ya lleves en esa racha
+  copaRacha: 2,              // rondas ganadas seguidas para que Remy empiece a invitarte
+  copa: 0.5,                 // probabilidad de que te invite en cada ronda, mientras sigas ganando (0: nunca)
+};
+
+// A lo que invita Remy, cada cosa con sus números. Si falta alguno de los de cómo se ve, es que no hace nada:
+//   sale       cuánto sale, comparada con las demás (0: nunca)
+//   fuerza     cuánto pega si es la primera de la racha (0 a 1)
+//   sube       lo que pega de más por cada una que ya lleves en esa racha
+//   rondas     rondas que dura
+//   comodines  los que te llevas al ganarlas
+//   ritmo      a qué velocidad se mueve el efecto (1: normal)
+//   balanceo   cuánto se balancea todo
+//   vueltas    grados que llega a girar la sala (180: boca abajo)
+//   temblor    cuánto tiembla el pulso
+//   latido     cuánto late la vista, como un corazón
+//   ondas      cuánto respira y se ondula la mesa
+//   doble      cuánto se separan las copias al ver doble
+//   copias     2, ves doble; 3, ves triple
+//   borroso    cuánto se emborronan los bordes; a partir de 0.6, también el centro
+//   rastro     segundos que tarda en borrarse lo que se mueve
+//   tirones    cuánto se para la imagen entre tirón y tirón
+//   tunel      cuánto se oscurecen los lados
+//   sueno      cuánto se cierran los ojos
+//   colores    cuánto giran los colores
+//   verde      cuánto se tiñe todo de verde
+//   luz        cuánto deslumbra la luz
+//   gris       cuánto se apagan los colores
+export const INVITACIONES = {
+  cerveza: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, balanceo: 1, doble: 0.25, borroso: 1, rastro: 0.1 },
+  chupitos: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, vueltas: 180, borroso: 0.6, rastro: 0.06 },
+  absenta: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, doble: 1, copias: 3, rastro: 0.12, verde: 0.55 },
+  cafe: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, temblor: 1, latido: 1, borroso: 0.6, tunel: 0.65 },
+  setas: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, ondas: 1, rastro: 0.28, colores: 1 },
+  somnifero: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, sueno: 1 },
+  pastilla: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, tirones: 1, luz: 1, gris: 0.45 },
 };

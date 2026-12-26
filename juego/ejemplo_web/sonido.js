@@ -97,7 +97,10 @@ export class Sonido {
 
   posar() { this.golpe(150, 0.12, 0.0875); this.soplo(900, 0.06, 0.03); }
   cristal(volumen = 0.05) { this.nota(2093, 0, volumen, 0.5); this.golpe(5230, 0.12, volumen * 0.3, 'sine', 0, 1); }
-  trago() { this.golpe(170, 0.10, 0.22, 'sine', 0, 1.9); this.golpe(120, 0.13, 0.16, 'sine', 0.09, 1.7); this.soplo(700, 0.10, 0.05, 0.02); }
+  trago(cuando = 0) { this.golpe(170, 0.10, 0.22, 'sine', cuando, 1.9); this.golpe(120, 0.13, 0.16, 'sine', cuando + 0.09, 1.7); this.soplo(700, 0.10, 0.05, cuando + 0.02); }
+  mordisco() { for (let i = 0; i < 4; i++) this.soplo(1100 + 900 * Math.random(), 0.05, 0.10, i * 0.055 + 0.02 * Math.random()); this.golpe(210, 0.07, 0.08, 'triangle'); }
+  sonajero() { for (let i = 0; i < 7; i++) this.golpe(2300 + 1500 * Math.random(), 0.035, 0.03, 'triangle', i * 0.04 + 0.03 * Math.random(), 0.8); }      // pastillas que chocan
+  pildora() { this.sonajero(); this.trago(0.42); }
   boton() { this.golpe(320, 0.07, 0.16, 'triangle'); this.soplo(2400, 0.03, 0.06); }
   probar() { this.nota(587, 0.04, 0.12, 0.18); }          // al soltar la barra del volumen
   pasar() { this.golpe(880, 0.04, 0.025, 'sine', 0, 1); }

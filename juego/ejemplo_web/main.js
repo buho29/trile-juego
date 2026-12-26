@@ -8,7 +8,7 @@ import { montarEscena, vestirMesa, arte } from './escena.js';
 import { ponerGorro } from './gorro.js';
 import { Sonido } from './sonido.js';
 import { ui } from './interfaz.js';
-import { AJUSTES, DEV } from './ajustes.js';
+import { AJUSTES, INVITACIONES, DEV } from './ajustes.js';
 import { Dev } from './dev.js';
 import { tutorial } from './tutorial.js';
 import { Efectos } from './efectos.js';
@@ -49,7 +49,7 @@ vestirMesa(trile.escena, bar, renderer.capabilities.getMaxAnisotropy());
 // Cada vaso con su material, para iluminar solo el que se va a elegir
 for (const v of trile.vasos) v.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive.set('#ff3a30'); o.material.emissiveIntensity = 0; } });
 
-// Efectos que estorban la vista: los ponen las copas y el panel de pruebas. Se quitan mientras el jugador elige: lo que se ve tiene que ser lo que se pulsa
+// Efectos que estorban la vista: los ponen las invitaciones de Remy y el panel de pruebas. Se quitan mientras el jugador elige: lo que se ve tiene que ser lo que se pulsa
 const efectos = new Efectos(renderer), copas = new Copas(escena, trile);
 const aturdir = si => { efectos.meta = si ? 1 : 0; };
 
@@ -66,7 +66,7 @@ const guarda = {
   ver() { try { localStorage.setItem('trile.tutorial', '1'); } catch { /* sin almacenamiento */ } },
 };
 let nivel = 1, mejor = guarda.lee(), rondas = 0, comodines = 0, probando = false;
-let racha = 0, ultima = '';                    // rondas ganadas seguidas, y la última copa que ofreció Remy
+let racha = 0, trago = null;                   // rondas ganadas seguidas, y lo que llevas encima: { quedan (rondas), comodines }
 const pintar = () => ui.marcador(nivel, mejor, comodines);
 
 // ---------- Elegir vaso: con el ratón, el dedo o las teclas 1, 2 y 3 ----------
@@ -155,28 +155,41 @@ async function mezclar(sitio, puedeRobar, basta = () => false) {
   await trile.reposo(Math.min(velocidad(nivel), 3.5));
 }
 
-// Remy te invita a una copa, justo después de enseñarte la bola, para distraerte. Devuelve si te la has bebido
+// A qué toca que te invite, según lo que sale cada cosa. Con algo encima, o sin buena racha, a nada
+const invita = () => AJUSTES.copa > 0 && Object.values(INVITACIONES).some(b => b.sale > 0);
+function queCopa() {
+  if (trago || racha < AJUSTES.copaRacha || Math.random() >= AJUSTES.copa) return null;
+  const hay = Object.keys(COPAS).filter(k => INVITACIONES[k].sale > 0);
+  let x = Math.random() * hay.reduce((s, k) => s + INVITACIONES[k].sale, 0);
+  return hay.find(k => (x -= INVITACIONES[k].sale) < 0) ?? hay.at(-1) ?? null;
+}
+
+// Remy te invita a algo, justo después de enseñarte la bola, para distraerte
 const PLANO_COPA = { giro: 0, alto: 0.27, mira: new THREE.Vector3(0, -0.185, -0.40) };
-async function invitar() {
-  const clave = ultima = azar(Object.keys(COPAS).filter(k => k !== ultima)), fuerza = Math.min(AJUSTES.fuerzaCopa + copas.vacias.length * AJUSTES.subeCopa, 1);
+async function invitar(clave) {
+  const { rondas: duran, comodines: premio, ...b } = INVITACIONES[clave], fuerza = Math.min(b.fuerza + copas.vacias.length * b.sube, 1);
+  const { nombre, boton = 'Beber', brindis = '¡Salud!', coge = 'cristal' } = COPAS[clave], titulo = `{Remy te invita a} *${nombre}*`;
+  const trato = `Verás peor *${duran > 1 ? `${duran} rondas` : 'una ronda'}*`, pago = `# Gana ${duran > 1 ? 'las ' + duran : 'así'} y te llevas *${premio > 1 ? `${premio} comodines` : 'un comodín'}*`;
   await trile.reposo(2);
   const vista = control.vista;
-  ui.anunciar(`Remy te invita a ${COPAS[clave].nombre}`);
-  await Promise.all([control.plano({ ...PLANO_COPA, dist: control.ancho < control.altura ? 1.3 : 1.2 }, 1.5), copas.servir(clave)]);
-  ui.anunciar(`Remy te invita a ${COPAS[clave].nombre}`, 'Verás peor una ronda. Si la ganas, te llevas un comodín');
+  ui.anunciar(titulo);
+  await Promise.all([control.plano({ ...PLANO_COPA, dist: control.ancho < control.altura ? 1.3 : 1.2 }, 1.5), copas.servir()]);
+  ui.detallar(premio ? [trato, pago] : trato);
+  ui.beber.textContent = boton;
   efectos.calentar(escena, camara);
   ui.beber.hidden = ui.rechazar.hidden = false;
   const si = await new Promise(ok => {
-    ui.beber.onclick = () => ok(true);
-    ui.rechazar.onclick = () => { sonido.boton(); ok(false); };
+    ui.beber.onclick = () => espera(0).then(() => ok(true));         // con espera, para que cortar() también lo pare
+    ui.rechazar.onclick = () => { sonido.boton(); espera(0).then(() => ok(false)); };
   });
   ui.beber.hidden = ui.rechazar.hidden = true;
-  ui.anunciar(si ? '¡Salud!' : 'Tú te lo pierdes');
+  ui.anunciar(si ? brindis : 'Tú te lo pierdes');
   if (si) {
-    sonido.cristal();
-    await copas.beber(camara, () => sonido.trago());
+    sonido[coge]();
+    await copas.beber(camara, sonido);
     sonido.cristal(0.03);
     efectos.beber(clave, fuerza);
+    trago = { quedan: duran, comodines: premio };
     aturdir(true);
   } else {
     await copas.rechazar();
@@ -184,25 +197,33 @@ async function invitar() {
   }
   await control.volver(0.9, vista);
   ui.anunciar('');
-  return si;
 }
 
-async function premiar(detalle) {
-  ui.anunciar('Ganas un comodín', detalle, 'bien');
+// Cada ronda ganada gasta una de las que dura, y la última trae el premio. Si pierdes, se te pasa y no hay premio
+async function digerir(bien) {
+  if (!trago || bien && --trago.quedan > 0) return;
+  const { comodines: premio } = trago;
+  trago = null;
+  efectos.despejar();
+  if (bien && premio) await premiar('Por ganar en ese estado', premio);
+}
+
+async function premiar(detalle, cuantos = 1) {
+  ui.anunciar(cuantos > 1 ? `Ganas ${cuantos} comodines` : 'Ganas un comodín', detalle, 'bien');
   ui.carta('gana'); sonido.comodin();
   await espera(1650);
-  comodines++;
+  comodines += cuantos;
   pintar();
   await espera(500);
 }
 
-async function ronda(conCopa = racha >= AJUSTES.copaRacha && Math.random() < AJUSTES.copa) {
+async function ronda(copa = queCopa()) {
   ui.boton.hidden = true;
   pintar();
   if (!racha) copas.recoger();
-  if (conCopa) copas.preparar(renderer, camara);
+  if (copa) copas.preparar(copa, renderer, camara);
   const sitio = await esconder();
-  const bebido = conCopa && await invitar();
+  if (copa) await invitar(copa);
   let acusado = false, avisar = null;
   ui.acusar.hidden = false;
   ui.acusar.onclick = () => { acusado = true; ui.acusar.hidden = true; sonido.acusa(); avisar?.('trampa'); };
@@ -210,7 +231,7 @@ async function ronda(conCopa = racha >= AJUSTES.copaRacha && Math.random() < AJU
   const pronto = acusado;                       // le ha acusado antes de que preguntara
   let s = null;
   if (!acusado) {
-    ui.anunciar('¿Dónde está?', 'Elige un vaso, o acúsalo de hacer trampas');
+    ui.anunciar('¿Dónde está?', 'Elige *un vaso*, o acúsalo de *hacer trampas*');
     s = await Promise.race([elegir(), new Promise(ok => { avisar = ok; })]);
     dejarDeElegir();
   }
@@ -247,8 +268,7 @@ async function ronda(conCopa = racha >= AJUSTES.copaRacha && Math.random() < AJU
       await fin;
     } else if (!bien) await ensenar(trile.sitioBola, 'Estaba aquí', '', 'mal');
   }
-  efectos.despejar();
-  if (bien && bebido) await premiar('Por ganar con una copa de más');
+  await digerir(bien);
   racha = bien ? racha + 1 : 0;
   const antes = nivel;
   if (bien) {
@@ -292,6 +312,7 @@ function cortar() {
   ui.anunciar('');
   ui.acusar.hidden = ui.boton.hidden = ui.saltar.hidden = ui.beber.hidden = ui.rechazar.hidden = true;
   racha = 0;
+  trago = null;
   copas.quitar();
   efectos.despejar();
   control.volver(0.9);
@@ -328,7 +349,7 @@ const dev = DEV && new Dev({
   nivel(n) { nivel = n; pintar(); },
   parar() { cortar(); dev.mirando(false); ui.boton.textContent = 'Jugar'; ui.boton.hidden = false; },
   jugar(n) { entrar(n); dev.mirando(false); ronda(); },
-  invitar(n) { entrar(n); dev.mirando(false); ronda(true); },
+  invitar(n, copa) { entrar(n); dev.mirando(false); ronda(copa); },
   efectos,
   efecto(k, f) { efectos.poner(k, f); if (f) probando = true; if (!elegirTecla) aturdir(true); if (parado) dibujar(); },
   tutorial() { entrar(1); dev.mirando(false); ensenarTrucos(); },
@@ -362,7 +383,7 @@ async function pausar() {
 }
 async function reglas() {
   const p = parado;
-  for (const o of document.querySelectorAll('.con-copa')) o.hidden = !AJUSTES.copa;       // solo se explica si el juego invita
+  for (const o of document.querySelectorAll('.con-copa')) o.hidden = !invita();       // solo se explica si el juego invita
   parar(true);
   await ui.dialogo('reglas');
   parar(p);

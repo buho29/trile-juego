@@ -1,7 +1,8 @@
-// Efectos que estorban la vista: bebidas, drogas y cosas que pasan en un bar. Los ponen las copas de Remy y el panel de pruebas.
+// Efectos que estorban la vista: bebidas, drogas y cosas que pasan en un bar. Los ponen las invitaciones de Remy y el panel de pruebas.
 // Cada efecto es una receta que suma ingredientes (mover la cámara, ver doble, humo, párpados...), así se pueden mezclar varios.
 // Con alguno activo, la escena se dibuja en una textura y un segundo dibujo la estropea; sin ninguno, no se gasta nada.
 import * as THREE from 'three';
+import { INVITACIONES } from './ajustes.js';
 
 const { sin, exp, floor, max, min, PI } = Math;
 const { smoothstep, lerp } = THREE.MathUtils;
@@ -14,31 +15,45 @@ const claves = (lista, x) => {
 const LUCES = [[0, 1], [0.8, 1], [1, 0.1], [1.2, 0.9], [1.6, 1], [1.8, 0], [3.1, 0], [3.3, 0.75], [3.6, 0], [5.4, 0], [5.7, 1], [8, 1]];
 const FLASH = 5.2;                                  // segundos entre fotos
 
-// receta(o, f, t): o, los ingredientes de este fotograma; f, la fuerza (0 a 1); t, segundos desde que empezó
-export const EFECTOS = {
-  cerveza: { grupo: 'Bebidas', nombre: 'Cerveza', nota: 'Todo se balancea, se ve algo doble y los bordes se emborronan.',
-    receta(o, f, t) {
-      o.rueda += f * (0.10 * sin(t * 0.9) + 0.04 * sin(t * 2.1)); o.lado += f * 0.07 * sin(t * 0.63 + 1); o.cabeza += f * 0.035 * sin(t * 1.1);
-      o.separa += f * 0.045 * (0.35 + 0.65 * sin(t * 0.8) ** 2); o.borde += f * 0.02; o.borroso += f * 0.002; o.estela = max(o.estela, f * 0.10); } },
-  chupitos: { grupo: 'Bebidas', nombre: 'Chupitos', nota: 'La sala da vueltas. Al 100 % llega a ponerse boca abajo.',
-    receta(o, f, t) { o.rueda += f * PI * sin(t * 0.55); o.borde += f * 0.012; o.estela = max(o.estela, f * 0.06); } },
-  absenta: { grupo: 'Bebidas', nombre: 'Absenta', nota: 'Ves triple: las copias se separan hasta caer encima del vaso de al lado.',
-    receta(o, f, t) { o.triple = max(o.triple, min(f * 3, 1)); o.separa += f * 0.18 * (0.12 + 0.88 * sin(t * 0.6) ** 2); o.verde += f * 0.55; o.estela = max(o.estela, f * 0.12); } },
-  cafe: { grupo: 'Bebidas', nombre: 'Café de más', nota: 'Te tiembla el pulso y la vista late con el corazón.',
-    receta(o, f, t) {
-      const x = t * 2.1 % 1, late = exp(-(((x - 0.1) / 0.06) ** 2)) + 0.6 * exp(-(((x - 0.38) / 0.07) ** 2));
-      o.lado += f * 0.016 * (sin(t * 46) + 0.7 * sin(t * 71 + 1) + 0.6 * sin(t * 23)); o.cabeza += f * 0.014 * (sin(t * 53 + 2) + 0.7 * sin(t * 83) + 0.6 * sin(t * 19));
-      o.separa += f * 0.016 * (0.5 + 0.5 * sin(t * 37)); o.zoom += f * 0.20 * late; o.tunel += f * (0.65 + 0.35 * late); o.borde += f * 0.012; } },
+// Lo que hace cada cosa que ofrece Remy: b son sus números, en ajustes.js. Lo que allí no se ponga vale esto
+export const NADA = { ritmo: 1, balanceo: 0, vueltas: 0, temblor: 0, latido: 0, ondas: 0, doble: 0, copias: 2, borroso: 0, rastro: 0, tirones: 0, tunel: 0, sueno: 0, colores: 0, verde: 0, luz: 0, gris: 0 };
+for (const b of Object.values(INVITACIONES)) for (const k in NADA) b[k] ??= NADA[k];
+const colocon = (o, f, t, b) => {
+  o.rueda += f * (b.balanceo * (0.10 * sin(t * 0.9) + 0.04 * sin(t * 2.1)) + b.vueltas / 180 * PI * sin(t * 0.55));
+  o.lado += f * b.balanceo * 0.07 * sin(t * 0.63 + 1); o.cabeza += f * b.balanceo * 0.035 * sin(t * 1.1);
+  if (b.temblor) {
+    const k = f * b.temblor;
+    o.lado += k * 0.016 * (sin(t * 46) + 0.7 * sin(t * 71 + 1) + 0.6 * sin(t * 23)); o.cabeza += k * 0.014 * (sin(t * 53 + 2) + 0.7 * sin(t * 83) + 0.6 * sin(t * 19));
+    o.separa += k * 0.016 * (0.5 + 0.5 * sin(t * 37));
+  }
+  const x = t * 2.1 % 1, late = f * b.latido * (exp(-(((x - 0.1) / 0.06) ** 2)) + 0.6 * exp(-(((x - 0.38) / 0.07) ** 2)));      // los dos golpes del corazón
+  o.zoom += 0.20 * late; o.tunel += f * b.tunel + 0.35 * late;
+  o.onda += f * b.ondas;
+  const [siempre, w] = b.copias > 2 ? [0.12, 0.6] : [0.35, 0.8];          // las copias van y vienen; siempre: la parte que no se va
+  o.separa += f * b.doble * 0.18 * (siempre + (1 - siempre) * sin(t * w) ** 2);
+  if (b.copias > 2) o.triple = max(o.triple, min(f * 3, 1));
+  o.borde += f * 0.02 * b.borroso; o.borroso += f * 0.005 * max(b.borroso - 0.6, 0);
+  o.estela = max(o.estela, f * b.rastro);
+  if (b.tirones) o.congela = max(o.congela, 0.03 + f * b.tirones * 0.17);
+  if (b.sueno) {                                    // párpados que pesan, y cada 4,4 segundos se cierran
+    const k = f * b.sueno, y = t % 4.4, cierra = smoothstep(y, 1.4, 2.7) * (1 - smoothstep(y, 3.15, 3.5));
+    o.parpados = max(o.parpados, min(k * (0.30 + 0.05 * sin(t * 1.3)) + cierra * min(0.35 + 0.95 * k, 1) * (1 - 0.30 * k), 1));
+    o.borroso += k * (0.003 + 0.016 * cierra); o.cabeza += k * 0.05 * cierra;
+  }
+  o.matiz += f * b.colores; o.color += f * b.colores * 0.9; o.verde += f * b.verde;
+  o.brillo += f * b.luz * (0.75 + 0.25 * sin(t * 1.7)); o.gris += f * b.gris;
+};
 
-  setas: { grupo: 'Drogas', nombre: 'Setas', nota: 'La mesa respira y se ondula, los colores giran y todo deja rastro.',
-    receta(o, f) { o.onda += f; o.matiz += f; o.color += f * 0.9; o.estela = max(o.estela, f * 0.28); } },
-  somnifero: { grupo: 'Drogas', nombre: 'Somnífero', nota: 'Se te cierran los ojos. Desde el 70 %, del todo durante un instante.',
-    receta(o, f, t) {
-      const x = t % 4.4, cierra = smoothstep(x, 1.4, 2.7) * (1 - smoothstep(x, 3.15, 3.5));
-      const p = f * (0.30 + 0.05 * sin(t * 1.3)) + cierra * min(0.35 + 0.95 * f, 1) * (1 - 0.30 * f);
-      o.parpados = max(o.parpados, min(p, 1)); o.borroso += f * (0.003 + 0.016 * cierra); o.cabeza += f * 0.05 * cierra; } },
-  pastilla: { grupo: 'Drogas', nombre: 'Pastilla', nota: 'La imagen llega a tirones y la luz deslumbra.',
-    receta(o, f, t) { o.congela = max(o.congela, 0.03 + f * 0.17); o.brillo += f * (0.75 + 0.25 * sin(t * 1.7)); o.gris += f * 0.45; } },
+// receta(o, f, t, b): o, los ingredientes de este fotograma; f, la fuerza (0 a 1); t, segundos desde que empezó
+export const EFECTOS = {
+  cerveza: { grupo: 'Bebidas', nombre: 'Cerveza', nota: 'Todo se balancea, se ve algo doble y los bordes se emborronan.', receta: colocon },
+  chupitos: { grupo: 'Bebidas', nombre: 'Chupitos', nota: 'La sala da vueltas. Al 100 % llega a ponerse boca abajo.', receta: colocon },
+  absenta: { grupo: 'Bebidas', nombre: 'Absenta', nota: 'Ves triple: las copias se separan hasta caer encima del vaso de al lado.', receta: colocon },
+  cafe: { grupo: 'Bebidas', nombre: 'Café', nota: 'Te tiembla el pulso y la vista late con el corazón.', receta: colocon },
+
+  setas: { grupo: 'Drogas', nombre: 'Setas', nota: 'La mesa respira y se ondula, los colores giran y todo deja rastro.', receta: colocon },
+  somnifero: { grupo: 'Drogas', nombre: 'Somnífero', nota: 'Se te cierran los ojos. Desde el 70 %, del todo durante un instante.', receta: colocon },
+  pastilla: { grupo: 'Drogas', nombre: 'Pastilla', nota: 'La imagen llega a tirones y la luz deslumbra.', receta: colocon },
 
   humo: { grupo: 'En el bar', nombre: 'Humo', nota: 'Nubes de humo de puro pasan por encima de la mesa.',
     receta(o, f) { o.humo = max(o.humo, f); } },
@@ -291,7 +306,10 @@ export class Efectos {
     const o = Object.fromEntries(NUMEROS.map(k => [k, 0])), manchas = this.final.uniforms.manchas.value;
     Object.assign(o, { luz: 1, radio: 1, rueda: 0, lado: 0, cabeza: 0, zoom: 0, estela: 0, congela: 0, manchas });
     for (const m of manchas) m.z = 0;
-    for (const k in EFECTOS) { const f = this.cuanto(k); if (f) EFECTOS[k].receta(o, f * this.nota, this.reloj[k] += dt); }
+    for (const k in EFECTOS) {
+      const f = this.cuanto(k), b = INVITACIONES[k];
+      if (f) EFECTOS[k].receta(o, f * this.nota, this.reloj[k] += dt * (b?.ritmo ?? 1), b);
+    }
     return o;
   }
 

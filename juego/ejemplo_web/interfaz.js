@@ -1,5 +1,11 @@
 // Marcador, anuncios, naipes y diálogos. Solo pinta: las reglas están en main.js.
 const $ = id => document.getElementById(id);
+// En los textos, *así* se resalta, {así} va encima en pequeño y # es un naipe
+const trozo = t => {
+  const caja = { '*': 'b', '{': 'small', '#': 'i' }[t[0]];
+  return caja ? Object.assign(document.createElement(caja), { textContent: t.slice(1, -1) }) : t;
+};
+const escribe = (nodo, texto) => nodo.replaceChildren(...texto.split(/(\*[^*]+\*|\{[^}]+\}|#)/).filter(Boolean).map(trozo));
 const reinicia = (nodo, clase) => { nodo.classList.remove(clase); void nodo.offsetWidth; nodo.classList.add(clase); };
 
 export const ui = {
@@ -9,14 +15,18 @@ export const ui = {
 
   pantalla(cual) { document.body.dataset.pantalla = cual; },
 
-  // tono: 'bien', 'mal' o nada
+  // tono: 'bien', 'mal' o nada. detalle: un texto, o varios para ponerlos en fila
   anunciar(titulo, detalle = '', tono = '') {
     const a = $('anuncio');
     a.classList.remove('bien', 'mal');
     if (tono) a.classList.add(tono);
-    $('texto').textContent = titulo;
-    $('detalle').textContent = detalle;
+    escribe($('texto'), titulo);
+    a.classList.toggle('largo', titulo.length > 28 && !titulo.includes('{'));
+    this.detallar(detalle);
     if (titulo) reinicia(a, 'entra');
+  },
+  detallar(detalle) {
+    $('detalle').replaceChildren(...[detalle].flat().filter(Boolean).map(t => { const s = document.createElement('span'); escribe(s, t); return s; }));
   },
 
   marcador(nivel, record, comodines) {
