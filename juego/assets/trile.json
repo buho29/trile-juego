@@ -1,0 +1,145 @@
+{
+ "unidades": "metros y segundos, a velocidad 1",
+ "ejes": "glTF: x derecha de Remy, y arriba, -z hacia delante de Remy",
+ "sitios": {
+  "A": [
+   -0.171,
+   -0.3413,
+   -0.43
+  ],
+  "B": [
+   0,
+   -0.3413,
+   -0.43
+  ],
+  "C": [
+   0.171,
+   -0.3413,
+   -0.43
+  ]
+ },
+ "altura_mesa": -0.3413,
+ "vaso": {
+  "alto": 0.102,
+  "radio_abajo": 0.0385,
+  "radio_arriba": 0.0275
+ },
+ "bola": {
+  "radio": 0.012,
+  "altura_sobre_mesa": 0.0125
+ },
+ "movimientos": {
+  "reposo": {
+   "tipo": "reposo",
+   "duracion": 3.0
+  },
+  "cruce_AB": {
+   "tipo": "cruce",
+   "de": "A",
+   "a": "B",
+   "duracion": 4.125,
+   "coge": 0.708,
+   "suelta": 3.417,
+   "mueve": [
+    1.042,
+    3.208
+   ]
+  },
+  "cruce_BA": {
+   "tipo": "cruce",
+   "de": "B",
+   "a": "A",
+   "duracion": 4.125,
+   "coge": 0.708,
+   "suelta": 3.417,
+   "mueve": [
+    0.917,
+    3.083
+   ]
+  },
+  "cruce_BC": {
+   "tipo": "cruce",
+   "de": "B",
+   "a": "C",
+   "duracion": 3.958,
+   "coge": 0.708,
+   "suelta": 3.25,
+   "mueve": [
+    1.042,
+    3.208
+   ]
+  },
+  "cruce_CB": {
+   "tipo": "cruce",
+   "de": "C",
+   "a": "B",
+   "duracion": 3.958,
+   "coge": 0.708,
+   "suelta": 3.25,
+   "mueve": [
+    0.75,
+    2.917
+   ]
+  },
+  "cruce_AC": {
+   "tipo": "cruce",
+   "de": "A",
+   "a": "C",
+   "duracion": 4.208,
+   "coge": 0.708,
+   "suelta": 3.5,
+   "mueve": [
+    0.958,
+    3.458
+   ]
+  },
+  "cruce_CA": {
+   "tipo": "cruce",
+   "de": "C",
+   "a": "A",
+   "duracion": 4.208,
+   "coge": 0.708,
+   "suelta": 3.5,
+   "mueve": [
+    0.75,
+    3.25
+   ]
+  },
+  "levantar_A": {
+   "tipo": "levantar",
+   "vaso": "A",
+   "duracion": 1.708,
+   "coge": 0.708
+  },
+  "bajar_A": {
+   "tipo": "bajar",
+   "vaso": "A",
+   "duracion": 1.708,
+   "suelta": 1.0
+  },
+  "levantar_B": {
+   "tipo": "levantar",
+   "vaso": "B",
+   "duracion": 1.708,
+   "coge": 0.708
+  },
+  "bajar_B": {
+   "tipo": "bajar",
+   "vaso": "B",
+   "duracion": 1.708,
+   "suelta": 1.0
+  },
+  "levantar_C": {
+   "tipo": "levantar",
+   "vaso": "C",
+   "duracion": 1.708,
+   "coge": 0.708
+  },
+  "bajar_C": {
+   "tipo": "bajar",
+   "vaso": "C",
+   "duracion": 1.708,
+   "suelta": 1.0
+  }
+ }
+}

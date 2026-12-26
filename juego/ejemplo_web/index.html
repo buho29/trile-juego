@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1517">
+<title>Trile</title>
+<link rel="stylesheet" href="./estilo.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body data-pantalla="carga">
+<div id="sombra" aria-hidden="true"></div>
+
+<header id="marcador">
+  <div class="nivel"><span>Nivel</span><b id="nivel">1</b></div>
+  <div class="record">Récord <b id="record">0</b></div>
+</header>
+
+<nav id="iconos" aria-label="Opciones">
+  <button id="centrar" class="icono" hidden aria-label="Centrar la cámara" title="Centrar la cámara (C)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.6"/></svg></button>
+  <div class="volumen"><button id="sonido" class="icono" aria-label="Sonido" title="Sonido (M)"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="ondas" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="mudo" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg></button><input type="range" min="0" max="100" step="2" value="100" aria-label="Volumen" title="Volumen"></div>
+  <button id="pausa" class="icono" aria-label="Pausa" title="Pausa (Esc)"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
+</nav>
+<div id="fps" aria-hidden="true"></div>
+
+<div id="anuncio" role="status" aria-live="polite"><p id="texto"></p><p id="detalle"></p></div>
+<ol id="cruces" aria-hidden="true"></ol>
+
+<div id="comodines" aria-label="Comodines"></div>
+<div id="accion">
+  <button id="boton" class="ficha roja" hidden>Siguiente nivel</button>
+  <button id="acusar" class="ficha laton" hidden>¡Trampa!</button>
+  <button id="beber" class="ficha laton" hidden title="Beber (B)">Beber</button>
+  <button id="rechazar" class="ficha tinta" hidden title="No, gracias (N)">No, gracias</button>
+  <button id="saltar" hidden>Saltar</button>
+</div>
+<div id="carta" aria-hidden="true"><div class="giro"><img class="cara" src="./arte/comodin.webp" alt=""><i class="dorso"></i></div></div>
+
+<main id="menu">
+  <h1><img src="./arte/logo.webp" alt="Trile"></h1>
+  <p class="lema">Sigue la bola. Vigila sus manos.</p>
+  <button id="jugar" class="ficha roja grande" disabled>Cargando…</button>
+  <button id="como" class="enlace">Cómo se juega</button>
+</main>
+
+<dialog id="reglas" aria-labelledby="reglas-titulo">
+  <h2 id="reglas-titulo">Cómo se juega</h2>
+  <dl>
+    <dt>Sigue la bola</dt><dd>Cuando los vasos paren, elige el vaso donde creas que está.</dd>
+    <dt>Vigila sus manos</dt><dd>A veces se guarda la bola en una mano. Si lo ves, pulsa «¡Trampa!». Dos dedos doblados no prueban nada: también finge.</dd>
+    <dt>Gana comodines</dt><dd>Píllalo mientras mueve los vasos y te llevas uno. Cada comodín te salva de una derrota.</dd>
+    <dt class="con-copa" hidden>Acepta una copa</dt><dd class="con-copa" hidden>Si llevas buena racha, Remy te invita. Beber te nubla la vista una ronda; si la ganas, te llevas un comodín.</dd>
+    <dt>Muévete</dt><dd>Arrastra para girar alrededor de la mesa. <span class="raton">Con la rueda te acercas.</span><span class="tactil">Pellizca para acercarte.</span></dd>
+  </dl>
+  <p class="teclas raton"><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>elegir vaso</span> <span><kbd>T</kbd>trampa</span> <span class="con-copa" hidden><kbd>B</kbd>beber</span> <span class="con-copa" hidden><kbd>N</kbd>no beber</span> <span><kbd>C</kbd>centrar</span> <span><kbd>M</kbd>sonido</span> <span><kbd>F</kbd>fps</span> <span><kbd>Esc</kbd>pausa</span></p>
+  <form method="dialog"><button class="ficha roja" id="cerrar-reglas">Entendido</button></form>
+  <button class="enlace" id="ver-tutorial">Ver cómo roba la bola</button>
+</dialog>
+
+<dialog id="descanso" aria-labelledby="descanso-titulo">
+  <h2 id="descanso-titulo">Pausa</h2>
+  <form method="dialog"><button class="ficha roja" id="seguir">Seguir jugando</button></form>
+  <label class="volumen">Volumen<input type="range" min="0" max="100" step="2" value="100"></label>
+  <button class="enlace" id="ver-reglas">Cómo se juega</button>
+  <button class="enlace" id="ver-fps">Ocultar los fps</button>
+  <button class="enlace" id="salir">Salir al menú</button>
+</dialog>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>

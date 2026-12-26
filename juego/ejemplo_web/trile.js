@@ -1,0 +1,239 @@
+// Maneja el modelo: carga trile.glb, encadena movimientos y sabe siempre dónde está la bola.
+import * as THREE from 'three';
+import { GLTFLoader } from './lib/loaders/GLTFLoader.js';
+import { Enlaces, FPS } from './enlaces.js';
+import { separarDedos } from './dedos.js';
+import { Trampa, FUERA, LADOS, PESCA } from './trampa.js';
+
+const VACIAS = 2.2;                       // velocidad mínima de las manos vacías al salir del reposo o volver a él
+const ALTO_BOLA = 0.0125;                 // la bola apoyada en la mesa
+// El robo tiene su propio tope de velocidad. Los vasos llegan lanzados: frena en unos fotogramas, sin tirón
+const frenado = (v, tope) => v > tope ? f => THREE.MathUtils.lerp(v, tope, THREE.MathUtils.smoothstep(f, 0, 6)) : v;
+// Al recoger la bola de la mesa va con el tope hasta que la tiene, y luego recupera la velocidad
+const COGIDA = PESCA.baja + PESCA.coge;
+const recogida = (v, tope) => v > tope ? f => THREE.MathUtils.lerp(tope, v, THREE.MathUtils.smoothstep(f, COGIDA, COGIDA + 12)) : v;
+export const SITIOS = ['A', 'B', 'C'];    // A y C son izquierda y derecha de Remy
+
+export class Trile {
+  static async cargar(url) {
+    const gltf = await new GLTFLoader().loadAsync(url);
+    return new Trile(gltf);
+  }
+
+  constructor(gltf) {
+    this.escena = gltf.scene;
+    this.mixer = new THREE.AnimationMixer(this.escena);
+    this.clips = Object.fromEntries(gltf.animations.map(c => [c.name, c]));
+    this.bola = this.escena.getObjectByName('bola');
+    this.sitios = Object.fromEntries(SITIOS.map(s => [s, this.escena.getObjectByName('sitio_' + s)]));
+    this.vasos = SITIOS.map(s => this.escena.getObjectByName('vaso_' + s));
+    this.casa = Object.fromEntries(SITIOS.map(s => [s, this.sitios[s].position.clone()]));
+    this.escena.traverse(o => { if (o.isSkinnedMesh) o.frustumCulled = false; });
+    separarDedos(this.escena, this.clips);
+    this.enlaces = new Enlaces(this.escena, this.clips);
+    this.trampa = new Trampa(this.enlaces);
+    this.enMano = null;                    // mano de Remy ('Right' o 'Left') que tiene la bola, si no está en un vaso
+    this.cerradas = { Right: false, Left: false };   // manos con dos dedos doblados (con la bola o de farol)
+    this.pesca = false;                    // la izquierda ha sacado la bola y la recoge en el próximo enlace
+    this.fuera = null;                     // punto de la mesa donde está la bola, si está delante de los vasos
+    this.viaje = null;                     // camino de la bola cuando no va con nadie
+    this.trozos = {};
+    this.topeRobo = Infinity;              // velocidad máxima del gesto de robar o de fingir
+    this.lento = this.paso = 1;            // cámara lenta: parte de la velocidad normal a la que se quiere ir, y a la que va
+    this.alRobar = null;                   // se llama una vez, cuando empieza el próximo gesto de robar o de fingir
+    this.ritmo = null;                     // velocidad en cada fotograma del movimiento, si no es siempre la misma
+    this.cogido = null;                    // último movimiento, si las manos siguen en los vasos
+    this.actual = null;
+    this.ponerBola('B');
+    this.reposo();
+  }
+
+  update(dt) {
+    this.paso += (this.lento - this.paso) * (1 - Math.exp(-30 * dt));
+    dt *= this.paso;
+    if (this.ritmo && dt) {                // a pasos cortos: con pocos fps, en un solo dibujo caben varios fotogramas
+      let t = this.actual.time;
+      for (let i = 0; i < 8; i++) t += this.ritmo(t * FPS) * dt / 8;
+      this.actual.timeScale = (t - this.actual.time) / dt;
+    }
+    this.mixer.update(dt);
+    const v = this.viaje;
+    if (!v) return;
+    const x = Math.min(v.accion ? v.accion.time * FPS : (v.t += dt) * FPS, v.puntos.length - 1), i = Math.min(Math.floor(x), v.puntos.length - 2);
+    this.bola.position.lerpVectors(v.puntos[i], v.puntos[i + 1], x - i);
+    if (!v.accion && x === v.puntos.length - 1) { this.viaje = null; v.fin(); }
+  }
+
+  punos() { return LADOS.filter(l => this.cerradas[l]); }
+
+  // Toca un clip y avisa (promesa) cuando acaba. velocidad: un número, o una función del fotograma
+  tocar(clip, velocidad = 1) {
+    const punos = this.punos();
+    if (punos.length) clip = this.trampa.cerrada(clip, punos);
+    const accion = this.mixer.clipAction(clip);
+    this.actual?.stop();                  // al parar, los sitios vuelven a su casa
+    accion.reset().setLoop(THREE.LoopOnce, 1);
+    accion.clampWhenFinished = true;
+    this.ritmo = typeof velocidad === 'function' ? velocidad : null;
+    accion.timeScale = this.ritmo ? velocidad(0) : velocidad;
+    accion.play();
+    this.actual = accion;
+    return new Promise(fin => {
+      const oir = this.oir = e => {
+        if (e.action !== accion) return;
+        this.mixer.removeEventListener('finished', oir);
+        fin();
+      };
+      this.mixer.addEventListener('finished', oir);
+    });
+  }
+
+  // Trozo de un movimiento, entre dos fotogramas
+  trozo(nombre, ini, fin) {
+    const k = `${nombre}[${ini}-${fin}]`;
+    if (!this.trozos[k]) {
+      const c = this.clips[nombre].clone();
+      c.name = k;
+      for (const p of c.tracks) p.trim(ini / FPS, fin / FPS).shift(-ini / FPS);
+      c.duration = (fin - ini) / FPS;
+      this.trozos[k] = c;
+    }
+    return this.trozos[k];
+  }
+
+  // Lleva las manos a un movimiento: desde el reposo, o directamente desde el vaso que tuvieran cogido.
+  // Al acabar un cruce o una bajada las manos se quedan en los vasos (this.cogido) hasta el siguiente o hasta reposo().
+  async seguir(nombre, velocidad, trucos = {}) {
+    const { ini, fin, n } = this.enlaces.tramo[nombre], de = this.cogido, suelta = !nombre.startsWith('levantar_');
+    const sigueArriba = nombre.startsWith('bajar_');          // bajar_X empieza donde acabó levantar_X
+    this.cogido = null;
+    if (de && this.pesca) await this.pescar(de, nombre, velocidad);
+    else if (de) await this.tocar(this.enlaces.clip(de, nombre), velocidad);
+    else if (!sigueArriba) await this.tocar(this.enlaces.clip('reposo', nombre), Math.max(velocidad, VACIAS));
+    trucos = Object.fromEntries(LADOS.filter(l => trucos[l] && !this.cerradas[l]).map(l => [l, trucos[l]]));
+    const robo = trucos.Right || trucos.Left ? this.trampa.robo(nombre, trucos) : null;
+    await this.tocar(this.trozo(nombre, sigueArriba ? 0 : ini, robo ? robo.ini : suelta ? fin : n), velocidad);
+    if (robo) await this.robar(robo, trucos, frenado(velocidad, this.topeRobo));
+    if (suelta) this.cogido = nombre;
+  }
+
+  // Toca un clip mientras la bola sigue su propio camino
+  async conBola(clip, puntos, velocidad) {
+    this.escena.add(this.bola);
+    this.bola.scale.setScalar(1);
+    this.bola.position.copy(puntos[0]);
+    const fin = this.tocar(clip, velocidad);
+    this.viaje = { accion: this.actual, puntos };
+    await fin;
+    this.viaje = null;
+  }
+
+  async robar({ clip, bola }, trucos, velocidad) {
+    this.alRobar?.();
+    this.alRobar = null;
+    const ladron = LADOS.find(l => trucos[l] === 'roba');
+    if (ladron) {
+      this.sitioBola = null;
+      this.enMano = ladron;
+      await this.conBola(clip, bola, velocidad);
+      if (ladron === 'Right') this.trampa.coger(this.bola, ladron);
+      else this.pesca = true;
+    } else await this.tocar(clip, velocidad);
+    for (const l of LADOS) if (trucos[l] && !(l === 'Left' && ladron === l)) this.cerradas[l] = true;
+  }
+
+  // La izquierda recoge la bola que dejó detrás del vaso y sigue hasta el próximo movimiento
+  async pescar(de, a, velocidad) {
+    const { clip, bola } = this.trampa.pesca(de, a);
+    this.pesca = false;
+    await this.conBola(clip, bola, recogida(velocidad, this.topeRobo));
+    this.trampa.coger(this.bola, 'Left');
+    this.cerradas.Left = true;
+  }
+
+  // Enseña una mano o las dos (hay que estar en reposo). La que tenga la bola la deja en la mesa.
+  async mostrar(velocidad, lados = LADOS) {
+    const { clip, bola } = this.trampa.mostrar(lados, this.punos().filter(l => lados.includes(l))), mano = this.enMano;
+    for (const l of lados) this.cerradas[l] = false;
+    if (lados.includes(mano)) {
+      await this.conBola(clip, bola[mano], velocidad);
+      this.enMano = null;
+      this.fuera = FUERA[mano];
+    } else await this.tocar(clip, velocidad);
+    await this.reposo();
+  }
+
+  // Abre las manos que tenga cerradas (en reposo)
+  async abrir(velocidad) {
+    const lados = this.punos();
+    if (!lados.length) return;
+    this.cerradas = { Right: false, Left: false };
+    await this.tocar(this.trampa.abrir(lados), velocidad);
+    await this.reposo();
+  }
+
+  // La bola rueda desde delante de los vasos hasta un sitio, con el vaso ya levantado
+  async rodar(sitio) {
+    const fin = this.casa[sitio].clone().setY(this.fuera.y), de = this.fuera, n = 14;
+    const puntos = Array.from({ length: n + 1 }, (_, i) => de.clone().lerp(fin, 1 - (1 - i / n) ** 2));
+    await new Promise(ok => { this.viaje = { puntos, t: 0, fin: ok }; });
+    this.ponerBola(sitio);
+  }
+
+  // Suelta los vasos, si los tenía cogidos, y se queda con las manos en la mesa
+  async reposo(velocidad = 1) {
+    const de = this.cogido;
+    this.cogido = null;
+    if (de && this.pesca) await this.pescar(de, 'reposo', velocidad);
+    else if (de) await this.tocar(this.enlaces.clip(de, 'reposo'), Math.max(velocidad, VACIAS));
+    this.actual?.stop();
+    this.ritmo = null;
+    const punos = this.punos(), clip = punos.length ? this.trampa.cerrada(this.clips.reposo, punos) : this.clips.reposo;
+    this.actual = this.mixer.clipAction(clip).reset().setLoop(THREE.LoopRepeat, Infinity).play();
+  }
+
+  // Corta lo que esté haciendo y vuelve al reposo, con la bola debajo de un vaso. Lo que se estuviera esperando no acaba nunca
+  parar() {
+    if (this.oir) this.mixer.removeEventListener('finished', this.oir);
+    this.cogido = this.viaje = this.alRobar = null;
+    this.lento = this.paso = 1;
+    this.cerradas = { Right: false, Left: false };
+    this.ponerBola(this.sitioBola ?? 'B');
+    this.reposo();
+  }
+
+  // Deja la bola quieta en la mesa, en el sitio indicado
+  ponerBola(sitio) {
+    this.sitioBola = sitio;
+    this.enMano = this.fuera = null;
+    this.pesca = false;
+    this.escena.add(this.bola);
+    this.bola.scale.setScalar(1);
+    this.bola.position.copy(this.casa[sitio]);
+    this.bola.position.y += ALTO_BOLA;
+  }
+
+  // Cambia dos vasos. Si uno tapa la bola, la bola viaja con él.
+  // trucos: { Right, Left }. 'roba' se guarda la bola (mira trampa.puede); 'farol' solo cierra la mano.
+  async cruzar(de, a, velocidad, trucos = {}) {
+    if (this.sitioBola === de || this.sitioBola === a) {
+      this.sitios[this.sitioBola].add(this.bola);
+      this.bola.position.set(0, ALTO_BOLA, 0);
+    }
+    await this.seguir(`cruce_${de}${a}`, velocidad, trucos);
+    if (this.enMano) return;
+    this.ponerBola(this.sitioBola === de ? a : this.sitioBola === a ? de : this.sitioBola);
+  }
+
+  levantar(sitio, velocidad) { return this.seguir('levantar_' + sitio, velocidad); }
+  bajar(sitio, velocidad) { return this.seguir('bajar_' + sitio, velocidad); }
+
+  // Sitio del vaso que hay bajo el ratón (o null)
+  vasoEn(raycaster) {
+    const toque = raycaster.intersectObjects(this.vasos, true)[0];
+    if (!toque) return null;
+    let o = toque.object;
+    while (!o.name.startsWith('sitio_')) o = o.parent;
+    return o.name.slice(-1);
+  }
+}

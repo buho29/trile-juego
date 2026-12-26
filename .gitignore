@@ -1,0 +1,8 @@
+# Archivos de Mixamo: no se pueden publicar sueltos
+*.blend
+*.blend1
+*.fbx
+*.npz
+/juego/assets/trile.glb
+/juego/fuente/texturas/
+/juego/trile.html

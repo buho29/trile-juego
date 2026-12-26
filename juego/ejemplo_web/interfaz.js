@@ -1,0 +1,79 @@
+// Marcador, anuncios, naipes y diálogos. Solo pinta: las reglas están en main.js.
+const $ = id => document.getElementById(id);
+const reinicia = (nodo, clase) => { nodo.classList.remove(clase); void nodo.offsetWidth; nodo.classList.add(clase); };
+
+export const ui = {
+  boton: $('boton'), acusar: $('acusar'), jugar: $('jugar'), centrar: $('centrar'), saltar: $('saltar'),
+  beber: $('beber'), rechazar: $('rechazar'),
+  nivel: 1, comodines: 0,
+
+  pantalla(cual) { document.body.dataset.pantalla = cual; },
+
+  // tono: 'bien', 'mal' o nada
+  anunciar(titulo, detalle = '', tono = '') {
+    const a = $('anuncio');
+    a.classList.remove('bien', 'mal');
+    if (tono) a.classList.add(tono);
+    $('texto').textContent = titulo;
+    $('detalle').textContent = detalle;
+    if (titulo) reinicia(a, 'entra');
+  },
+
+  marcador(nivel, record, comodines) {
+    const n = $('nivel');
+    if (nivel !== this.nivel) { n.classList.remove('sube', 'baja'); reinicia(n, nivel > this.nivel ? 'sube' : 'baja'); }
+    n.textContent = this.nivel = nivel;
+    $('record').textContent = record;
+    this.naipes(comodines);
+  },
+
+  // Hasta cinco naipes en abanico; sin ninguno, el hueco donde irían
+  naipes(cuantos) {
+    const c = $('comodines'), n = Math.min(Math.max(cuantos, 1), 5);
+    c.setAttribute('aria-label', cuantos === 1 ? '1 comodín' : `${cuantos} comodines`);
+    c.style.setProperty('--n', n);
+    c.replaceChildren(...Array.from({ length: n }, (_, i) => {
+      const x = document.createElement('i');
+      x.style.setProperty('--i', i);
+      if (!cuantos) x.className = 'hueco';
+      else if (cuantos > this.comodines && i === n - 1) x.className = 'nuevo';
+      return x;
+    }));
+    this.comodines = cuantos;
+  },
+
+  // Naipe grande en el centro: 'gana' o 'gasta'
+  carta(que) { $('carta').classList.remove('gana', 'gasta'); reinicia($('carta'), que); },
+
+  // Un punto por cruce
+  cruces(total) { $('cruces').replaceChildren(...Array.from({ length: total }, () => document.createElement('li'))); },
+  cruce(i) { [...$('cruces').children].forEach((li, k) => { li.className = k < i ? 'ya' : k === i ? 'ahora' : ''; }); },
+
+  // Barras de volumen (la de arriba y la de la pausa), de 0 a 1
+  barras: document.querySelectorAll('.volumen input'),
+  volumen(v) {
+    document.body.classList.toggle('callado', !v);
+    $('sonido').setAttribute('aria-pressed', String(!v));
+    for (const b of this.barras) { b.value = v * 100; b.style.setProperty('--v', v); }
+  },
+
+  // Visor de fotogramas por segundo; se recuerda si está oculto
+  conFps: true,
+  fps(n) { $('fps').textContent = `${n} fps`; },
+  verFps(si) {
+    this.conFps = si;
+    $('fps').hidden = !si;
+    $('ver-fps').textContent = si ? 'Ocultar los fps' : 'Mostrar los fps';
+    try { localStorage.setItem('trile.fps', si ? '1' : '0'); } catch { /* sin almacenamiento */ }
+  },
+
+  // Abre un diálogo y espera a que se cierre
+  dialogo(id) {
+    const d = $(id);
+    if (!d.open) d.showModal();
+    return new Promise(ok => d.addEventListener('close', ok, { once: true }));
+  },
+  hayDialogo() { return !!document.querySelector('dialog[open]'); },
+};
+
+try { ui.verFps(localStorage.getItem('trile.fps') !== '0'); } catch { ui.verFps(true); }

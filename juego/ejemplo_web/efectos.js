@@ -1,0 +1,333 @@
+// Efectos que estorban la vista: bebidas, drogas y cosas que pasan en un bar. Los ponen las copas de Remy y el panel de pruebas.
+// Cada efecto es una receta que suma ingredientes (mover la cámara, ver doble, humo, párpados...), así se pueden mezclar varios.
+// Con alguno activo, la escena se dibuja en una textura y un segundo dibujo la estropea; sin ninguno, no se gasta nada.
+import * as THREE from 'three';
+
+const { sin, exp, floor, max, min, PI } = Math;
+const { smoothstep, lerp } = THREE.MathUtils;
+const azar = n => { const x = sin(n * 127.1 + 311.7) * 43758.5453; return x - floor(x); };
+// Valor en el instante x de una lista de [instante, valor]
+const claves = (lista, x) => {
+  const i = max(lista.findIndex(c => c[0] > x), 1), [a, u] = lista[i - 1], [b, v] = lista[i];
+  return lerp(u, v, smoothstep(x, a, b));
+};
+const LUCES = [[0, 1], [0.8, 1], [1, 0.1], [1.2, 0.9], [1.6, 1], [1.8, 0], [3.1, 0], [3.3, 0.75], [3.6, 0], [5.4, 0], [5.7, 1], [8, 1]];
+const FLASH = 5.2;                                  // segundos entre fotos
+
+// receta(o, f, t): o, los ingredientes de este fotograma; f, la fuerza (0 a 1); t, segundos desde que empezó
+export const EFECTOS = {
+  cerveza: { grupo: 'Bebidas', nombre: 'Cerveza', nota: 'Todo se balancea, se ve algo doble y los bordes se emborronan.',
+    receta(o, f, t) {
+      o.rueda += f * (0.10 * sin(t * 0.9) + 0.04 * sin(t * 2.1)); o.lado += f * 0.07 * sin(t * 0.63 + 1); o.cabeza += f * 0.035 * sin(t * 1.1);
+      o.separa += f * 0.045 * (0.35 + 0.65 * sin(t * 0.8) ** 2); o.borde += f * 0.02; o.borroso += f * 0.002; o.estela = max(o.estela, f * 0.10); } },
+  chupitos: { grupo: 'Bebidas', nombre: 'Chupitos', nota: 'La sala da vueltas. Al 100 % llega a ponerse boca abajo.',
+    receta(o, f, t) { o.rueda += f * PI * sin(t * 0.55); o.borde += f * 0.012; o.estela = max(o.estela, f * 0.06); } },
+  absenta: { grupo: 'Bebidas', nombre: 'Absenta', nota: 'Ves triple: las copias se separan hasta caer encima del vaso de al lado.',
+    receta(o, f, t) { o.triple = max(o.triple, min(f * 3, 1)); o.separa += f * 0.18 * (0.12 + 0.88 * sin(t * 0.6) ** 2); o.verde += f * 0.55; o.estela = max(o.estela, f * 0.12); } },
+  cafe: { grupo: 'Bebidas', nombre: 'Café de más', nota: 'Te tiembla el pulso y la vista late con el corazón.',
+    receta(o, f, t) {
+      const x = t * 2.1 % 1, late = exp(-(((x - 0.1) / 0.06) ** 2)) + 0.6 * exp(-(((x - 0.38) / 0.07) ** 2));
+      o.lado += f * 0.016 * (sin(t * 46) + 0.7 * sin(t * 71 + 1) + 0.6 * sin(t * 23)); o.cabeza += f * 0.014 * (sin(t * 53 + 2) + 0.7 * sin(t * 83) + 0.6 * sin(t * 19));
+      o.separa += f * 0.016 * (0.5 + 0.5 * sin(t * 37)); o.zoom += f * 0.20 * late; o.tunel += f * (0.65 + 0.35 * late); o.borde += f * 0.012; } },
+
+  setas: { grupo: 'Drogas', nombre: 'Setas', nota: 'La mesa respira y se ondula, los colores giran y todo deja rastro.',
+    receta(o, f) { o.onda += f; o.matiz += f; o.color += f * 0.9; o.estela = max(o.estela, f * 0.28); } },
+  somnifero: { grupo: 'Drogas', nombre: 'Somnífero', nota: 'Se te cierran los ojos. Desde el 70 %, del todo durante un instante.',
+    receta(o, f, t) {
+      const x = t % 4.4, cierra = smoothstep(x, 1.4, 2.7) * (1 - smoothstep(x, 3.15, 3.5));
+      const p = f * (0.30 + 0.05 * sin(t * 1.3)) + cierra * min(0.35 + 0.95 * f, 1) * (1 - 0.30 * f);
+      o.parpados = max(o.parpados, min(p, 1)); o.borroso += f * (0.003 + 0.016 * cierra); o.cabeza += f * 0.05 * cierra; } },
+  pastilla: { grupo: 'Drogas', nombre: 'Pastilla', nota: 'La imagen llega a tirones y la luz deslumbra.',
+    receta(o, f, t) { o.congela = max(o.congela, 0.03 + f * 0.17); o.brillo += f * (0.75 + 0.25 * sin(t * 1.7)); o.gris += f * 0.45; } },
+
+  humo: { grupo: 'En el bar', nombre: 'Humo', nota: 'Nubes de humo de puro pasan por encima de la mesa.',
+    receta(o, f) { o.humo = max(o.humo, f); } },
+  salpicadura: { grupo: 'En el bar', nombre: 'Salpicadura', nota: 'Te tiran una cerveza encima: las gotas resbalan y deforman lo de detrás.',
+    receta(o, f) { o.gotas = max(o.gotas, f); } },
+  gafas: { grupo: 'En el bar', nombre: 'Gafas rotas', nota: 'Cada trozo de cristal enseña la mesa un poco movida.',
+    receta(o, f) { o.grieta = max(o.grieta, f); } },
+  flash: { grupo: 'En el bar', nombre: 'Foto con flash', nota: 'Un fogonazo cada 5 segundos, y te queda la mancha en la vista.',
+    receta(o, f, t) {
+      const n = floor(t / FLASH), x = t - n * FLASH;
+      o.flash = max(o.flash, min(f * 1.3, 1) * smoothstep(x, 0, 0.03) * exp(-max(x - 0.06, 0) / 0.16));
+      for (let i = 0; i < 3 && i <= n; i++) o.manchas[i].set((azar(n - i) - 0.5) * 0.42, -0.10 - 0.16 * azar(n - i + 50), f * exp(-(x + i * FLASH) / 2.6)); } },
+  apagones: { grupo: 'En el bar', nombre: 'Apagones', nota: 'La lámpara falla y te quedas a oscuras a ratos.',
+    receta(o, f, t) { o.luz *= lerp(1, claves(LUCES, t % 8), min(f * 1.15, 0.985)); } },
+  linterna: { grupo: 'En el bar', nombre: 'Linterna', nota: 'Solo ves lo que tienes cerca del ratón. Más fuerza, círculo más pequeño.',
+    receta(o, f) { o.linterna = max(o.linterna, min(f * 4, 1)); o.radio = min(o.radio, lerp(0.34, 0.10, f)); } },
+};
+
+const NUMEROS = ['separa', 'triple', 'borde', 'borroso', 'onda', 'matiz', 'color', 'verde', 'gris', 'tunel', 'parpados', 'brillo', 'humo', 'gotas', 'grieta', 'flash', 'luz', 'linterna', 'radio'];
+const VERTICE = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const RASTRO = 'varying vec2 vUv; uniform sampler2D ahora, antes; uniform float queda; void main() { gl_FragColor = mix(texture2D(ahora, vUv), texture2D(antes, vUv), queda); }';
+const ESTROPEA = `
+varying vec2 vUv;
+uniform sampler2D imagen;
+uniform vec2 medida, raton;                         // tamaño en píxeles; ratón, como p
+uniform float t, ${NUMEROS.join(', ')};
+uniform vec3 manchas[3];
+
+float az(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+vec2 az2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
+float ruido(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(az(i), az(i + vec2(1, 0)), f.x), mix(az(i + vec2(0, 1)), az(i + vec2(1, 1)), f.x), f.y);
+}
+float nube(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * ruido(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; } return s; }
+
+// La escena en el punto p (centro 0, alto 1), con un desenfoque de radio r
+vec3 mira(vec2 p, float r) {
+  vec2 u = p * vec2(medida.y / medida.x, 1.) + .5;
+  vec3 s = textureLod(imagen, u, 0.).rgb;
+  if (r > .0007) { float l = max(log2(r * medida.y * .45), 0.); s = vec3(0.); for (int i = 0; i < 14; i++) {
+    float k = float(i), a = k * 2.39996, d = sqrt((k + .5) / 14.) * r;
+    s += textureLod(imagen, u + d * vec2(cos(a) * medida.y / medida.x, sin(a)), l).rgb / 14.;
+  } }
+  return s;
+}
+
+// Cristal roto: trozos alargados alrededor del golpe. xy: cuánto se mueve la imagen; z: distancia a la raja; w: brillo del trozo
+vec4 cristal(vec2 p) {
+  const float N = 13.;
+  vec2 c = p - vec2(.05, -.08);
+  float r = length(c);
+  vec2 q = vec2((atan(c.y, c.x) / 6.28318 + .5) * N, log(r + .012) * 1.7), n = floor(q), f = fract(q), cerca, de;
+  float m = 9.;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 g = vec2(i, j), id = vec2(mod(n.x + g.x, N), n.y + g.y), d = g + az2(id + 3.1) * .9 + .05 - f;
+    if (dot(d, d) < m) { m = dot(d, d); cerca = d; de = id; }
+  }
+  float raja = 9.;
+  for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+    vec2 g = vec2(i, j), id = vec2(mod(n.x + g.x, N), n.y + g.y), d = g + az2(id + 3.1) * .9 + .05 - f;
+    if (dot(d - cerca, d - cerca) > .0001) raja = min(raja, dot(.5 * (d + cerca), normalize(d - cerca)));
+  }
+  return vec4((az2(de + 11.) - .5) * .13 * smoothstep(0., .12, r), raja * (r + .012) * .5, az(de + 5.));
+}
+
+// Gotas que resbalan. xy: cuánto deforman; z: si hay gota; w: brillo
+vec4 gotas_(vec2 p, float n, float semilla, float cuantas) {
+  float col = floor(p.x * n), v = mix(.03, .16, az(vec2(col, semilla)));
+  float baja = t * v + .03 * sin(t * 1.7 + col * 2.) + az(vec2(col, semilla + 1.)) * 9.;
+  vec2 q = vec2(p.x * n, (p.y + baja) * n * .55), id = floor(q), h = az2(id + semilla);
+  if (az(id + semilla + 9.) > cuantas) return vec4(0.);
+  float R = mix(.13, .34, h.y * h.y);
+  vec2 d = (fract(q) - vec2(mix(R, 1. - R, h.x), .32)) * vec2(1., 1. / .55);
+  d.x += (ruido(p * 26. + id) - .5) * .10 * R / .2;
+  float ancho = 1. + .9 * smoothstep(0., 2.2 * R, d.y);                     // más estrecha por arriba
+  float k = length(vec2(d.x * ancho, d.y * (d.y > 0. ? .72 : 1.))) / R, dentro = smoothstep(1., .9, k);
+  float reguero = smoothstep(R * .42, R * .15, abs(d.x)) * smoothstep(0., .2, d.y) * smoothstep(1.1, .3, d.y) * .5;     // la marca que deja por encima
+  return vec4(-d / n * (1.5 * dentro * k + .5 * reguero), max(dentro, reguero), dentro * (.8 * smoothstep(.22, .05, length(d / R - vec2(-.32, .34))) + .35 * smoothstep(.55, .95, k) * smoothstep(.1, -.8, d.y / R) - .22 * smoothstep(.75, 1., k)));
+}
+// La cerveza que escurre por delante. xy: cuánto deforma; z: si la hay; w: espuma del borde
+vec4 cortina(vec2 p) {
+  vec2 c = p * vec2(2.6, 1.0) + vec2(0., t * .10), e = vec2(.03, 0.);
+  float h = nube(c), corte = .66 - .20 * gotas, hay = smoothstep(corte, corte + .035, h);
+  return vec4(vec2(nube(c + e.xy) - h, nube(c + e.yx) - h) * 1.1 * hay, hay, smoothstep(corte - .012, corte + .006, h) * smoothstep(corte + .02 + .05 * ruido(p * 7.), corte, h) * (.8 + .2 * ruido(p * 70.)));
+}
+
+void main() {
+  vec2 p = (vUv - .5) * vec2(medida.x / medida.y, 1.), q = p;
+  float lejos = length(p);
+  vec4 roto = vec4(0., 0., 1., .5), agua = vec4(0.), cae = vec4(0.);
+  if (grieta > 0.) { roto = cristal(p); q += roto.xy * grieta; }
+  if (gotas > 0.) {
+    agua = gotas_(p, 4., 1., .25 + .6 * gotas); if (agua.z < .3) { vec4 b = gotas_(p + 3.7, 10., 21., .15 + .4 * gotas); if (b.z > agua.z) agua = b; }
+    cae = cortina(p); q += agua.xy + cae.xy;
+  }
+  if (onda > 0.) {
+    q += onda * vec2(.017 * sin(q.y * 11. + t * 1.4) + .010 * sin(q.y * 23. - t * 2.1 + q.x * 6.), .017 * sin(q.x * 9. - t * 1.2) + .010 * sin(q.x * 19. + t * 1.9));
+    q *= 1. + onda * .07 * sin(lejos * 11. - t * 2.2);
+  }
+  float r = borroso + borde * smoothstep(.12, .75, lejos) + brillo * .0015 + (gotas > 0. ? .003 * gotas + .010 * cae.z * (1. - agua.z) : 0.);
+  vec3 c;
+  if (separa > .0005) {
+    vec2 d = vec2(separa, separa * .10);
+    c = mira(q + d, r) + mira(q - d, r);
+    c = triple > 0. ? mix(c * .5, (c + mira(q, r) * 1.15) / 3.15, triple) : c * .5;
+  } else c = mira(q, r);
+
+  c *= luz;
+  if (linterna > 0.) c *= mix(1., .012 + 1.25 * smoothstep(radio, radio * .45, distance(p, raton)), linterna);
+  if (brillo > 0.) c = c * (1. + .9 * brillo) + brillo * 1.1 * mira(q, .11);
+  gl_FragColor = vec4(c, 1.);
+  #include <tonemapping_fragment>
+  c = gl_FragColor.rgb;
+
+  float gris_ = dot(c, vec3(.2126, .7152, .0722));
+  c = mix(c, vec3(gris_), min(gris, 1.));
+  if (color > 0.) c = max(mix(vec3(gris_), c, 1. + color), 0.);
+  if (matiz > 0.) {                                 // gira los colores alrededor del gris
+    float a = matiz * (2.4 * sin(t * .55) + 2.2 * sin(lejos * 5. - t * .9)); vec3 k = vec3(.57735);
+    c = max(c * cos(a) + cross(k, c) * sin(a) + k * dot(k, c) * (1. - cos(a)), 0.);
+  }
+  c = mix(c, vec3(gris_ * .55, gris_ * 1.25, gris_ * .5) + c * vec3(.15, .3, .1), min(verde, 1.));
+  if (gotas > 0.) {
+    c = mix(c, c * vec3(1.05, .78, .30) + vec3(.16, .085, .008), max(cae.z * .85, agua.z * .55));
+    c = mix(c, vec3(.78, .66, .43), cae.w * .8) + agua.w * vec3(.60, .54, .42);
+  }
+  if (grieta > 0.) {
+    float raya = smoothstep(.0030 * (.35 + ruido(p * 9.)), .0003, roto.z) * (.35 + .65 * ruido(p * 21. + 4.)) * min(grieta * 2., 1.);
+    c = mix(c * (1. + (roto.w - .5) * .5 * grieta), vec3(.62, .68, .68), raya * .8);
+    c = mix(c, vec3(.75), .8 * min(grieta * 2., 1.) * smoothstep(.022, .004, length(p - vec2(.05, -.08)) + .012 * ruido(p * 90.)));
+  }
+  if (humo > 0.) {
+    vec2 h = p * 1.7 + vec2(t * .07, -t * .05), w = vec2(nube(h + t * .04), nube(h + 5.2 - t * .05));
+    float n = nube(h + 2.1 * w + vec2(-t * .03, 0.)), pasa = .5 + .5 * sin(t * .45 + 3. * ruido(vec2(t * .2, 1.)));
+    float m = .42 * min(humo, .7) + .16 * max(humo - .7, 0.), a = smoothstep(.72 - m - .10 * pasa, 1.02 - m, n) * (1. - .35 * smoothstep(.1, .5, p.y));
+    c = mix(c, mix(vec3(.13, .12, .11), vec3(.50, .46, .40), n * n * 1.5), min(a * (.45 + .75 * humo), .95));
+  }
+  c *= mix(1., smoothstep(.72, .14, lejos), min(tunel, 1.));
+  for (int i = 0; i < 3; i++) if (manchas[i].z > .01) {
+    float b = manchas[i].z * 1.5 * exp(-pow(distance(p, manchas[i].xy) / .19, 4.));
+    c = mix(c, mix(vec3(.13, .30, .22), vec3(.05, .01, .09), smoothstep(.2, .8, b)), min(b * 1.25, .97));
+  }
+  c = mix(c, vec3(1.), flash);
+  if (parpados > 0.) {
+    float a = 1. - parpados, x = p.x * medida.y / medida.x * 2., suave = .05 + .10 * parpados;
+    float arriba = mix(-.16, .66, a) - .17 * x * x * a, abajo = mix(-.16, -.66, a) + .13 * x * x * a;
+    c *= (1. - smoothstep(arriba - suave, arriba + suave * .3, p.y)) * smoothstep(abajo - suave * .3, abajo + suave, p.y) * (1. - smoothstep(.9, 1., parpados));
+  }
+  gl_FragColor = vec4(c, 1.);
+  #include <colorspace_fragment>
+}`;
+
+export class Efectos {
+  constructor(renderer) {
+    this.renderer = renderer;
+    this.fuerza = Object.fromEntries(Object.keys(EFECTOS).map(k => [k, 0]));
+    this.copa = null;                               // lo que te has bebido: { clave, fuerza }. Aparte, para no tocar las barras del panel
+    this.reloj = {};                                // segundos que lleva cada uno
+    this.nota = 1;                                  // cuánto se notan ahora (0 a 1), y cuánto se tienen que notar
+    this.meta = 1;
+    this.t = this.espera = 0;
+    this.ensayo = false;
+    this.imagen = null;                             // la escena, y los dos turnos del rastro
+    this.raton = new THREE.Vector2(0, -0.2);
+    addEventListener('pointermove', e => this.apunta(e));
+    addEventListener('pointerdown', e => this.apunta(e));
+  }
+
+  apunta(e) { this.raton.set((e.clientX - innerWidth / 2) / innerHeight, 0.5 - e.clientY / innerHeight); }
+  get hay() { return !!this.copa || Object.values(this.fuerza).some(f => f > 0); }
+  cuanto(clave) { return Math.max(this.fuerza[clave], this.copa?.clave === clave ? this.copa.fuerza : 0); }
+
+  poner(clave, f) {
+    if (!this.cuanto(clave)) this.reloj[clave] = 0;
+    this.fuerza[clave] = f;
+    if (!this.hay) this.soltar();
+  }
+
+  beber(clave, fuerza) {
+    if (!this.cuanto(clave)) this.reloj[clave] = 0;
+    this.copa = { clave, fuerza };
+  }
+  despejar() {
+    this.copa = null;
+    if (!this.hay) this.soltar();
+  }
+
+  // Prepara los programas de la tarjeta gráfica antes de que hagan falta, para que el primer trago no dé un tirón
+  async calentar(escena, camara) {
+    const r = this.renderer;
+    this.preparar();
+    const listos = [];
+    for (const [destino, material] of [[this.imagen, null], [this.turnos[0], this.rastro], [null, this.final]]) {
+      r.setRenderTarget(destino);
+      if (material) this.plano.material = material;
+      listos.push(material ? r.compileAsync(this.hoja, this.ojo) : r.compileAsync(escena, camara));
+    }
+    r.setRenderTarget(null);
+    await Promise.all(listos);
+    this.ensayo = !!this.imagen;                    // y un dibujo entero sin nada que se note: algunas tarjetas no acaban de prepararse hasta que dibujan
+  }
+
+  // Dibuja la escena con los efectos que haya
+  dibujar(escena, camara, dt) {
+    const r = this.renderer;
+    this.nota += (this.meta - this.nota) * (1 - exp(-8 * dt));
+    if (Math.abs(this.meta - this.nota) < 0.004) this.nota = this.meta;
+    const ensayo = this.ensayo;
+    this.ensayo = false;
+    if (!ensayo && (!this.hay || !this.nota)) { this.vale = false; return r.render(escena, camara); }
+    this.preparar();
+    this.t += dt;
+    const o = this.mezcla(dt), u = this.final.uniforms;
+
+    this.espera += dt;
+    if (!this.vale || !o.congela || this.espera >= o.congela) {        // a tirones: algunos fotogramas repiten la imagen
+      this.espera = 0;
+      const giro = camara.quaternion.clone(), zoom = camara.zoom;
+      camara.rotateY(o.lado); camara.rotateX(o.cabeza); camara.rotateZ(o.rueda);
+      camara.zoom = zoom * (1 + o.zoom);
+      camara.updateProjectionMatrix();
+      r.setRenderTarget(this.imagen);
+      r.render(escena, camara);
+      camara.quaternion.copy(giro);
+      camara.zoom = zoom;
+      camara.updateProjectionMatrix();
+      camara.updateMatrixWorld();
+    }
+    let sale = this.imagen;
+    if (o.estela > 0.005 || ensayo) {
+      const [antes, ahora] = this.turnos;
+      const m = this.rastro.uniforms;
+      m.ahora.value = this.imagen.texture; m.antes.value = antes.texture;
+      m.queda.value = this.vale && this.conRastro ? exp(-dt / o.estela) : 0;
+      this.pasa(this.rastro, ahora);
+      this.turnos.reverse();
+      sale = ahora;
+    }
+    this.conRastro = o.estela > 0.005;
+    this.vale = true;
+    for (const k of NUMEROS) u[k].value = o[k];
+    u.imagen.value = sale.texture;
+    u.t.value = this.t;
+    this.pasa(this.final, null);
+  }
+
+  // Suma las recetas de los que estén activos
+  mezcla(dt) {
+    const o = Object.fromEntries(NUMEROS.map(k => [k, 0])), manchas = this.final.uniforms.manchas.value;
+    Object.assign(o, { luz: 1, radio: 1, rueda: 0, lado: 0, cabeza: 0, zoom: 0, estela: 0, congela: 0, manchas });
+    for (const m of manchas) m.z = 0;
+    for (const k in EFECTOS) { const f = this.cuanto(k); if (f) EFECTOS[k].receta(o, f * this.nota, this.reloj[k] += dt); }
+    return o;
+  }
+
+  pasa(material, destino) {
+    this.plano.material = material;
+    this.renderer.setRenderTarget(destino);
+    this.renderer.render(this.hoja, this.ojo);
+    this.renderer.setRenderTarget(null);
+  }
+
+  preparar() {
+    const { x, y } = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    if (!this.imagen) {
+      const lienzo = extra => new THREE.WebGLRenderTarget(x, y, { type: THREE.HalfFloatType, wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, ...extra });
+      this.imagen = lienzo({ samples: 4 });
+      this.turnos = [lienzo({ depthBuffer: false }), lienzo({ depthBuffer: false })];
+      const u = Object.fromEntries(NUMEROS.map(k => [k, { value: 0 }]));
+      this.final ??= new THREE.ShaderMaterial({ vertexShader: VERTICE, fragmentShader: ESTROPEA, depthTest: false, depthWrite: false,
+        uniforms: { ...u, t: { value: 0 }, imagen: { value: null }, medida: { value: new THREE.Vector2() }, raton: { value: this.raton }, manchas: { value: [0, 1, 2].map(() => new THREE.Vector3()) } } });
+      this.rastro ??= new THREE.ShaderMaterial({ vertexShader: VERTICE, fragmentShader: RASTRO, depthTest: false, depthWrite: false, toneMapped: false,
+        uniforms: { ahora: { value: null }, antes: { value: null }, queda: { value: 0 } } });
+      this.hoja ??= new THREE.Scene();
+      this.ojo ??= new THREE.OrthographicCamera();
+      if (!this.plano) { this.plano = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.final); this.plano.frustumCulled = false; this.hoja.add(this.plano); }
+      this.vale = false;
+    } else if (this.imagen.width !== x || this.imagen.height !== y) {
+      for (const l of [this.imagen, ...this.turnos]) l.setSize(x, y);
+      this.vale = false;
+    }
+    this.final.uniforms.medida.value.set(x, y);
+  }
+
+  // Sin efectos no se guarda nada en la tarjeta gráfica
+  soltar() {
+    if (this.imagen) for (const l of [this.imagen, ...this.turnos]) l.dispose();
+    this.imagen = this.turnos = null;
+    this.vale = this.ensayo = false;
+  }
+}

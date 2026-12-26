@@ -1,0 +1,455 @@
+// Las reglas del juego: enseña la bola, mezcla y eliges vaso, o le pillas haciendo trampas. Cada acierto sube la velocidad.
+import * as THREE from 'three';
+import { Trile, SITIOS } from './trile.js';
+import { FPS } from './enlaces.js';
+import { LADOS, ROBO } from './trampa.js';
+import { Camara } from './camara.js';
+import { montarEscena, vestirMesa, arte } from './escena.js';
+import { ponerGorro } from './gorro.js';
+import { Sonido } from './sonido.js';
+import { ui } from './interfaz.js';
+import { AJUSTES, DEV } from './ajustes.js';
+import { Dev } from './dev.js';
+import { tutorial } from './tutorial.js';
+import { Efectos } from './efectos.js';
+import { Copas, COPAS } from './copas.js';
+
+const NAVIDAD = { desde: [20, 12], hasta: [8, 1] };          // día y mes en que Remy lleva el gorro, los dos incluidos
+const CRUCES = ['AB', 'BA', 'BC', 'CB', 'AC', 'CA'];
+// Lo difícil que es cada nivel: los números están en ajustes.js
+const velocidad = n => Math.min(AJUSTES.velocidad + (n - 1) * AJUSTES.porNivel, AJUSTES.maxima);
+const cambiosDe = n => Math.round(AJUSTES.cambios + (n - 1) * AJUSTES.cambiosPorNivel);
+const azar = lista => lista[Math.floor(Math.random() * lista.length)];
+
+const esNavidad = () => {
+  const hoy = new Date(), n = ([dia, mes]) => mes * 100 + dia, d = n([hoy.getDate(), hoy.getMonth() + 1]);
+  return d >= n(NAVIDAD.desde) || d <= n(NAVIDAD.hasta);     // pasa por fin de año
+};
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.prepend(renderer.domElement);
+const lienzo = renderer.domElement, sonido = new Sonido();
+const camara = new THREE.PerspectiveCamera(38, 1, 0.05, 20);
+const control = new Camara(camara, lienzo);   // se puede mover siempre, también mientras mezcla
+const ajustar = () => { renderer.setSize(innerWidth, innerHeight); control.encajar(innerWidth, innerHeight); };
+addEventListener('resize', ajustar);
+ajustar();
+
+const [bar, trile] = await Promise.all([
+  montarEscena(renderer),
+  Trile.cargar(window.TRILE_GLB ?? '../assets/trile.glb'),   // TRILE_GLB: modelo incrustado por empaquetar.js
+]);
+const { escena, tono } = bar;
+trile.escena.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+escena.add(trile.escena);
+trile.escena.updateMatrixWorld(true);
+if (esNavidad()) await ponerGorro(trile.escena, arte('gorro.glb'));
+vestirMesa(trile.escena, bar, renderer.capabilities.getMaxAnisotropy());
+// Cada vaso con su material, para iluminar solo el que se va a elegir
+for (const v of trile.vasos) v.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive.set('#ff3a30'); o.material.emissiveIntensity = 0; } });
+
+// Efectos que estorban la vista: los ponen las copas y el panel de pruebas. Se quitan mientras el jugador elige: lo que se ve tiene que ser lo que se pulsa
+const efectos = new Efectos(renderer), copas = new Copas(escena, trile);
+const aturdir = si => { efectos.meta = si ? 1 : 0; };
+
+// ---------- Tiempo del juego: se para con la pausa ----------
+let parado = false, ahora = 0;
+const esperas = new Set();
+const espera = ms => new Promise(ok => esperas.add({ hasta: ahora + ms / 1000, ok }));
+
+// ---------- Récord ----------
+const guarda = {
+  lee() { try { return Number(localStorage.getItem('trile.record')) || 0; } catch { return 0; } },
+  pon(n) { try { localStorage.setItem('trile.record', n); } catch { /* sin almacenamiento */ } },
+  get visto() { try { return localStorage.getItem('trile.tutorial') === '1'; } catch { return false; } },
+  ver() { try { localStorage.setItem('trile.tutorial', '1'); } catch { /* sin almacenamiento */ } },
+};
+let nivel = 1, mejor = guarda.lee(), rondas = 0, comodines = 0, probando = false;
+let racha = 0, ultima = '';                    // rondas ganadas seguidas, y la última copa que ofreció Remy
+const pintar = () => ui.marcador(nivel, mejor, comodines);
+
+// ---------- Elegir vaso: con el ratón, el dedo o las teclas 1, 2 y 3 ----------
+let resaltado = null, dejarDeElegir = () => {}, elegirTecla = null;
+const resaltar = s => { resaltado = s; lienzo.style.cursor = s ? 'pointer' : ''; };
+
+function elegir() {
+  return new Promise(ok => {
+    const rayo = new THREE.Raycaster(), p = new THREE.Vector2();
+    const bajo = e => {
+      p.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
+      rayo.setFromCamera(p, camara);
+      return trile.vasoEn(rayo);
+    };
+    const mueve = e => { if (!control.arrastrando && e.pointerType !== 'touch') resaltar(bajo(e)); };
+    control.alTocar = e => {               // al soltar sin arrastrar: mover la cámara no elige vaso
+      const s = bajo(e);
+      if (s) ok(s);
+    };
+    elegirTecla = n => {                   // de izquierda a derecha, tal como se ven
+      const x = s => trile.casa[s].clone().project(camara).x;
+      ok([...SITIOS].sort((a, b) => x(a) - x(b))[n]);
+    };
+    dejarDeElegir = () => {
+      resaltar(null);
+      lienzo.removeEventListener('pointermove', mueve);
+      control.alTocar = elegirTecla = null;
+    };
+    lienzo.addEventListener('pointermove', mueve);
+  });
+}
+
+// ---------- Ronda ----------
+// Enseña lo que hay debajo de un vaso
+async function ensenar(sitio, titulo, detalle, como) {
+  await trile.levantar(sitio, 1.5);
+  ui.anunciar(titulo, detalle, como);
+  await espera(1100);
+  await trile.bajar(sitio, 1.85);
+}
+
+const celebra = () => { sonido.gana(); tono.destello('#ffc65c', 1.2); };
+const lamenta = () => { sonido.pierde(); tono.destello('#ff4a3a', 1.1); };
+
+// Enseña dónde está la bola y la tapa
+async function esconder() {
+  aturdir(true);
+  const sitio = azar(SITIOS);
+  ui.anunciar('Fíjate en la bola');
+  if (!trile.fuera) trile.ponerBola(sitio);
+  await trile.levantar(sitio, 1.5);
+  if (trile.fuera) await trile.rodar(sitio);    // la dejó en la mesa al pillarle: vuelve rodando debajo del vaso
+  await espera(700);
+  await trile.bajar(sitio, 1.5);
+  ui.anunciar('');
+  return sitio;
+}
+
+// Mezcla los vasos y deja las manos en la mesa. basta() dice si hay que dejarlo al acabar un cruce.
+// Puede robar la bola con una mano. La otra (o las dos, si no roba) dobla los dedos muchas veces sin tener nada
+async function mezclar(sitio, puedeRobar, basta = () => false) {
+  const cambios = cambiosDe(nivel), cuando = max => Math.floor(Math.random() * max);
+  let ladron = puedeRobar && Math.random() < AJUSTES.trampa ? azar(LADOS) : null;
+  const robaEn = cuando(cambios - 1);           // deja un cruce de margen: la izquierda no puede robar desde A
+  const farolEn = Object.fromEntries(LADOS.map(l => [l, l !== ladron && Math.random() < AJUSTES.farol ? cuando(cambios) : -1]));
+  let va = sitio;                               // dónde está la bola, o dónde estaría si la ha robado
+  let vacios = Math.max(Math.ceil(cambios * (1 - AJUSTES.conBola) - 1e-9) - 1, 0);     // cuántos cruces pueden ir sin ella
+  ui.cruces(cambios);
+  for (let i = 0; i < cambios && !basta(); i++) {
+    ui.cruce(i);
+    sonido.pasar();
+    const trucos = {};
+    for (const l of LADOS) if (i === farolEn[l]) trucos[l] = 'farol';
+    let cruces = CRUCES.filter(c => c.includes(va));
+    if (ladron && i >= robaEn) {
+      const puede = cruces.filter(([de, a]) => trile.trampa.puede(va, de, a).includes(ladron));
+      if (puede.length) { trucos[ladron] = 'roba'; ladron = null; cruces = puede; }
+    } else if (vacios && Math.random() < 1 - AJUSTES.conBola) { vacios--; cruces = CRUCES.filter(c => !c.includes(va)); }
+    const [de, a] = azar(cruces);
+    va = va === de ? a : va === a ? de : va;
+    trile.topeRobo = AJUSTES.maximaRobo;
+    await trile.cruzar(de, a, velocidad(nivel), trucos);
+  }
+  ui.cruces(0);
+  aturdir(false);                               // ya no se mueve nada: que esté despejado cuando pregunte
+  await trile.reposo(Math.min(velocidad(nivel), 3.5));
+}
+
+// Remy te invita a una copa, justo después de enseñarte la bola, para distraerte. Devuelve si te la has bebido
+const PLANO_COPA = { giro: 0, alto: 0.27, mira: new THREE.Vector3(0, -0.185, -0.40) };
+async function invitar() {
+  const clave = ultima = azar(Object.keys(COPAS).filter(k => k !== ultima)), fuerza = Math.min(AJUSTES.fuerzaCopa + copas.vacias.length * AJUSTES.subeCopa, 1);
+  await trile.reposo(2);
+  const vista = control.vista;
+  ui.anunciar(`Remy te invita a ${COPAS[clave].nombre}`);
+  await Promise.all([control.plano({ ...PLANO_COPA, dist: control.ancho < control.altura ? 1.3 : 1.2 }, 1.5), copas.servir(clave)]);
+  ui.anunciar(`Remy te invita a ${COPAS[clave].nombre}`, 'Verás peor una ronda. Si la ganas, te llevas un comodín');
+  efectos.calentar(escena, camara);
+  ui.beber.hidden = ui.rechazar.hidden = false;
+  const si = await new Promise(ok => {
+    ui.beber.onclick = () => ok(true);
+    ui.rechazar.onclick = () => { sonido.boton(); ok(false); };
+  });
+  ui.beber.hidden = ui.rechazar.hidden = true;
+  ui.anunciar(si ? '¡Salud!' : 'Tú te lo pierdes');
+  if (si) {
+    sonido.cristal();
+    await copas.beber(camara, () => sonido.trago());
+    sonido.cristal(0.03);
+    efectos.beber(clave, fuerza);
+    aturdir(true);
+  } else {
+    await copas.rechazar();
+    efectos.despejar();
+  }
+  await control.volver(0.9, vista);
+  ui.anunciar('');
+  return si;
+}
+
+async function premiar(detalle) {
+  ui.anunciar('Ganas un comodín', detalle, 'bien');
+  ui.carta('gana'); sonido.comodin();
+  await espera(1650);
+  comodines++;
+  pintar();
+  await espera(500);
+}
+
+async function ronda(conCopa = racha >= AJUSTES.copaRacha && Math.random() < AJUSTES.copa) {
+  ui.boton.hidden = true;
+  pintar();
+  if (!racha) copas.recoger();
+  if (conCopa) copas.preparar(renderer, camara);
+  const sitio = await esconder();
+  const bebido = conCopa && await invitar();
+  let acusado = false, avisar = null;
+  ui.acusar.hidden = false;
+  ui.acusar.onclick = () => { acusado = true; ui.acusar.hidden = true; sonido.acusa(); avisar?.('trampa'); };
+  await mezclar(sitio, rondas++ > 0, () => acusado);
+  const pronto = acusado;                       // le ha acusado antes de que preguntara
+  let s = null;
+  if (!acusado) {
+    ui.anunciar('¿Dónde está?', 'Elige un vaso, o acúsalo de hacer trampas');
+    s = await Promise.race([elegir(), new Promise(ok => { avisar = ok; })]);
+    dejarDeElegir();
+  }
+  ui.acusar.hidden = true;
+  ui.anunciar('');
+
+  let bien, salvado = false;
+  if (acusado) {
+    bien = !!trile.enMano;
+    ui.anunciar('A ver esas manos…');
+    const fin = trile.mostrar(1.4);
+    await espera(780);
+    if (bien) {
+      celebra();
+      ui.anunciar('¡Lo pillaste!', pronto ? 'En plena faena' : 'La tenía en la mano', 'bien');
+    } else { lamenta(); ui.anunciar('No tenía nada', 'Esta vez jugaba limpio', 'mal'); }
+    await fin;
+    if (bien && pronto) {                       // premio por pillarle mientras mezclaba
+      await premiar('Te salvará de una derrota');
+    }
+    if (!bien) await ensenar(trile.sitioBola, 'Estaba aquí', 'Jugaba limpio', 'mal');
+  } else {
+    bien = s === trile.sitioBola;
+    await trile.levantar(s, 1.5);
+    if (bien) { celebra(); ui.anunciar('¡Acertaste!', '', 'bien'); }
+    else { lamenta(); ui.anunciar('Aquí no está', '', 'mal'); }
+    await espera(1100);
+    await trile.bajar(s, 1.85);
+    if (trile.enMano) {
+      await trile.reposo(1.5);
+      const fin = trile.mostrar(1.4, [trile.enMano]);
+      await espera(780);
+      ui.anunciar('¡La tenía en la mano!', 'Si dudas, pulsa «¡Trampa!»', 'mal');
+      await fin;
+    } else if (!bien) await ensenar(trile.sitioBola, 'Estaba aquí', '', 'mal');
+  }
+  efectos.despejar();
+  if (bien && bebido) await premiar('Por ganar con una copa de más');
+  racha = bien ? racha + 1 : 0;
+  const antes = nivel;
+  if (bien) {
+    const nuevo = nivel > mejor && !probando;   // con el panel de pruebas no hay récords
+    if (nuevo) guarda.pon(mejor = nivel);
+    nivel++;
+    ui.anunciar(`Nivel ${nivel}`, nuevo && antes > 1 ? 'Es tu nuevo récord' : 'Ahora, un poco más rápido', 'bien');
+  } else if (comodines) {
+    comodines--; salvado = true;
+    ui.carta('gasta'); sonido.gastar();
+    ui.anunciar('Te salva un comodín', `Sigues en el nivel ${nivel}`);
+  } else {
+    nivel = 1;
+    ui.anunciar(antes > 1 ? 'Vuelves al nivel 1' : 'Otra vez será', antes > 1 ? `Habías llegado al ${antes}` : 'Sigues en el nivel 1');
+  }
+  pintar();
+  await trile.reposo(1.5);
+  await trile.abrir(1.5);
+  if (salvado) await espera(700);
+  ui.boton.textContent = bien ? 'Siguiente nivel' : salvado ? 'Seguir' : 'Otra vez';
+  ui.boton.hidden = false;
+}
+
+// ---------- Tutorial: la primera vez que se juega, o desde «Cómo se juega» ----------
+async function ensenarTrucos() {
+  aturdir(false);
+  ui.saltar.hidden = false;
+  await tutorial({ trile, control, ui, espera });
+  guarda.ver();
+  ui.saltar.hidden = true;
+  ronda();
+}
+function saltar() { guarda.ver(); cortar(); ronda(); }
+
+// Deja a medias lo que esté pasando: las esperas pendientes no acaban nunca y con ellas se olvida la ronda
+function cortar() {
+  esperas.clear();
+  dejarDeElegir();
+  trile.parar();
+  ui.cruces(0);
+  ui.anunciar('');
+  ui.acusar.hidden = ui.boton.hidden = ui.saltar.hidden = ui.beber.hidden = ui.rechazar.hidden = true;
+  racha = 0;
+  copas.quitar();
+  efectos.despejar();
+  control.volver(0.9);
+  aturdir(true);
+}
+
+// ---------- Panel de pruebas (tecla D) ----------
+function entrar(n) {
+  cortar();
+  probando = true;
+  nivel = n;
+  pintar();
+  if (document.body.dataset.pantalla !== 'juego') { ui.pantalla('juego'); control.empezar(); }
+}
+// Mezcla una y otra vez en ese nivel, enseñando al final dónde está la bola
+async function ver(n) {
+  entrar(n);
+  dev.mirando(true);
+  for (;;) {
+    await mezclar(await esconder(), true);
+    if (trile.enMano) await trile.mostrar(1.4, [trile.enMano]);
+    else {
+      await trile.levantar(trile.sitioBola, 1.5);
+      await espera(500);
+      await trile.bajar(trile.sitioBola, 1.85);
+      await trile.reposo(1.5);
+    }
+    await trile.abrir(1.5);
+  }
+}
+const dev = DEV && new Dev({
+  velocidad, cambios: cambiosDe, ver,
+  robo: n => ROBO / FPS / Math.min(velocidad(n), AJUSTES.maximaRobo),
+  nivel(n) { nivel = n; pintar(); },
+  parar() { cortar(); dev.mirando(false); ui.boton.textContent = 'Jugar'; ui.boton.hidden = false; },
+  jugar(n) { entrar(n); dev.mirando(false); ronda(); },
+  invitar(n) { entrar(n); dev.mirando(false); ronda(true); },
+  efectos,
+  efecto(k, f) { efectos.poner(k, f); if (f) probando = true; if (!elegirTecla) aturdir(true); if (parado) dibujar(); },
+  tutorial() { entrar(1); dev.mirando(false); ensenarTrucos(); },
+});
+if (dev && (dev.cambiado || efectos.hay)) probando = true;
+
+// ---------- Botones y teclas ----------
+const callar = () => { sonido.callar(!sonido.callado); ui.volumen(sonido.suena); };
+for (const barra of ui.barras) {
+  barra.oninput = () => { sonido.ajustar(barra.value / 100, false); ui.volumen(barra.value / 100); };
+  barra.onchange = () => {                      // al soltarla suena una nota con el volumen elegido
+    sonido.empezar();
+    sonido.ajustar(barra.value / 100);
+    sonido.probar();
+    if (parado) sonido.dormir(true);
+  };
+  barra.onpointerup = () => barra.blur();       // para que Intro vuelva a servir para el botón de la partida
+}
+// Con un diálogo abierto no se calcula ni se dibuja nada: la imagen se queda como estaba y el audio se duerme
+function parar(si) {
+  parado = si;
+  sonido.dormir(si);
+  if (si) { renderer.setAnimationLoop(null); ui.fps(0); }
+  else { reloj.reset(); contados = desde = 0; renderer.setAnimationLoop(fotograma); }
+}
+async function pausar() {
+  if (parado || document.body.dataset.pantalla !== 'juego') return;
+  parar(true);
+  await ui.dialogo('descanso');
+  parar(false);
+}
+async function reglas() {
+  const p = parado;
+  for (const o of document.querySelectorAll('.con-copa')) o.hidden = !AJUSTES.copa;       // solo se explica si el juego invita
+  parar(true);
+  await ui.dialogo('reglas');
+  parar(p);
+}
+const pulsar = (id, hacer) => { document.getElementById(id).onclick = () => { sonido.empezar(); sonido.boton(); hacer(); }; };
+function empezar(conTutorial) {
+  ui.jugar.disabled = true;
+  ui.pantalla('juego');
+  control.empezar();
+  espera(1100).then(() => conTutorial ? ensenarTrucos() : ronda());
+}
+pulsar('jugar', () => empezar(!guarda.visto));
+pulsar('ver-tutorial', () => { document.getElementById('reglas').close(); empezar(true); });
+pulsar('saltar', saltar);
+pulsar('boton', () => ronda());
+pulsar('como', reglas);
+pulsar('ver-reglas', reglas);
+pulsar('sonido', callar);
+pulsar('pausa', pausar);
+pulsar('ver-fps', () => { ui.verFps(!ui.conFps); sonido.dormir(true); });
+pulsar('salir', () => location.reload());
+pulsar('centrar', () => control.centrar());
+control.alMover = movida => { ui.centrar.hidden = !movida; };
+addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || ui.hayDialogo()) return;
+  const t = e.key.toLowerCase();
+  if (t >= '1' && t <= '3') elegirTecla?.(Number(t) - 1);
+  else if (t === 't' && !ui.acusar.hidden) ui.acusar.click();
+  else if (t === 'b' && !ui.beber.hidden) ui.beber.click();
+  else if (t === 'n' && !ui.rechazar.hidden) ui.rechazar.click();
+  else if (t === 'c' && !ui.centrar.hidden) control.centrar();
+  else if (t === 'm') { sonido.empezar(); callar(); }
+  else if (t === 'f') ui.verFps(!ui.conFps);
+  else if (t === 'd' && dev) dev.abrir();
+  else if (t === 'escape' || t === 'p') pausar();
+  else if ((t === 'enter' || t === ' ') && !ui.saltar.hidden && document.activeElement === document.body) ui.saltar.click();
+  else if ((t === 'enter' || t === ' ') && !ui.boton.hidden && document.activeElement === document.body) ui.boton.click();
+  else return;
+  e.preventDefault();
+});
+const dibujar = (dt = 0) => efectos.dibujar(escena, camara, dt);
+addEventListener('resize', () => { if (parado) dibujar(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); else if (parado) dibujar(); });
+ui.volumen(sonido.suena);
+
+// ---------- Cada fotograma ----------
+const pos = Object.fromEntries([...SITIOS, 'bola'].map(s => [s, new THREE.Vector3()])), q = new THREE.Vector3(), alto = {};
+function oir(dt) {
+  if (!sonido.ctx || dt <= 0) return;
+  const robando = trile.actual?.getClip().name.includes('!');     // el robo suena igual que un cruce
+  for (const s in pos) {
+    (s === 'bola' ? trile.bola : trile.sitios[s]).getWorldPosition(q);
+    const v = q.distanceTo(pos[s]) / dt, y = s === 'bola' ? 0 : q.y - trile.casa[s].y;
+    const suena = s === 'bola' ? !!trile.viaje && !trile.viaje.accion : robando || y < 0.004;        // y no deja pista
+    sonido.roce(s, !suena || v > 9 ? 0 : v, q.clone().project(camara).x);
+    if (s !== 'bola') {
+      if (alto[s] > 0.004 && y <= 0.004 && !robando) sonido.posar();
+      alto[s] = robando ? 0 : y;
+    }
+    pos[s].copy(q);
+  }
+  sonido.roce('copa', copas.roza, copas.lado);
+}
+const reloj = new THREE.Timer();
+let contados = 0, desde = 0;               // para el visor de fps
+function fotograma(t) {
+  reloj.update(t);
+  const dt = THREE.MathUtils.clamp(reloj.getDelta(), 0, 0.1);
+  if (!desde) desde = t;
+  else if (++contados && t - desde >= 500) { ui.fps(Math.round(contados * 1000 / (t - desde))); contados = 0; desde = t; }
+  ahora += dt;
+  for (const e of esperas) if (ahora >= e.hasta) { esperas.delete(e); e.ok(); }
+  if (dt) trile.update(dt);
+  control.update(dt);
+  copas.update(dt, camara);
+  tono.update(dt);
+  oir(dt);
+  for (const v of trile.vasos) v.traverse(o => {
+    if (o.isMesh) o.material.emissiveIntensity += ((v.name.endsWith(resaltado) ? 0.42 : 0) - o.material.emissiveIntensity) * Math.min(dt * 14, 1);
+  });
+  dibujar(dt);
+}
+renderer.setAnimationLoop(fotograma);
+
+pintar();
+ui.pantalla('menu');
+ui.jugar.textContent = 'Jugar';
+ui.jugar.disabled = false;
+window.trile = trile;     // para probar cosas desde la consola del navegador
+window.vista = { escena, camara, renderer, control, efectos, copas };
