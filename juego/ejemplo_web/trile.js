@@ -41,6 +41,8 @@ export class Trile {
     this.topeRobo = Infinity;              // velocidad máxima del gesto de robar o de fingir
     this.lento = this.paso = 1;            // cámara lenta: parte de la velocidad normal a la que se quiere ir, y a la que va
     this.alRobar = null;                   // se llama una vez, cuando empieza el próximo gesto de robar o de fingir
+    this.sinTapar = false;                 // en los cambios en que roba o finge: que ningún vaso fantasma pase por delante
+    this.soplo = null;                     // mientras echa el aliento: { t: segundos que lleva, antes: cómo tenía el cuello y la cabeza }
     this.ritmo = null;                     // velocidad en cada fotograma del movimiento, si no es siempre la misma
     this.cogido = null;                    // último movimiento, si las manos siguen en los vasos
     this.actual = null;
@@ -49,6 +51,8 @@ export class Trile {
   }
 
   update(dt) {
+    const real = dt;
+    for (const [h, q] of this.soplo?.antes ?? []) h.quaternion.copy(q);       // el mixer solo escribe lo que cambia
     this.paso += (this.lento - this.paso) * (1 - Math.exp(-30 * dt));
     dt *= this.paso;
     if (this.ritmo && dt) {                // a pasos cortos: con pocos fps, en un solo dibujo caben varios fotogramas
@@ -57,11 +61,23 @@ export class Trile {
       this.actual.timeScale = (t - this.actual.time) / dt;
     }
     this.mixer.update(dt);
+    if (this.soplo) this.adelantar(real);
     const v = this.viaje;
     if (!v) return;
     const x = Math.min(v.accion ? v.accion.time * FPS : (v.t += dt) * FPS, v.puntos.length - 1), i = Math.min(Math.floor(x), v.puntos.length - 2);
     this.bola.position.lerpVectors(v.puntos[i], v.puntos[i + 1], x - i);
     if (!v.accion && x === v.puntos.length - 1) { this.viaje = null; v.fin(); }
+  }
+
+  // Echa el aliento hacia el jugador: adelanta la cabeza un momento, haga lo que haga con las manos
+  soplar() { this.soplo = { t: 0, antes: [] }; }
+  adelantar(dt) {
+    const s = this.soplo, { smoothstep } = THREE.MathUtils, { Neck, Head } = this.enlaces.hueso;
+    s.t += dt;
+    const va = smoothstep(s.t, 0, 0.18) * (1 - smoothstep(s.t, 0.40, 0.85));
+    s.antes = [Neck, Head].map(h => [h, h.quaternion.clone()]);
+    Neck.rotateX(0.34 * va); Head.rotateX(-0.24 * va);
+    if (s.t > 0.85) this.soplo = null;
   }
 
   punos() { return LADOS.filter(l => this.cerradas[l]); }
@@ -106,14 +122,18 @@ export class Trile {
   async seguir(nombre, velocidad, trucos = {}) {
     const { ini, fin, n } = this.enlaces.tramo[nombre], de = this.cogido, suelta = !nombre.startsWith('levantar_');
     const sigueArriba = nombre.startsWith('bajar_');          // bajar_X empieza donde acabó levantar_X
+    const truco = !!(trucos.Right || trucos.Left), izquierda = !!trucos.Left;
+    this.sinTapar ||= truco;
     this.cogido = null;
     if (de && this.pesca) await this.pescar(de, nombre, velocidad);
     else if (de) await this.tocar(this.enlaces.clip(de, nombre), velocidad);
     else if (!sigueArriba) await this.tocar(this.enlaces.clip('reposo', nombre), Math.max(velocidad, VACIAS));
+    this.sinTapar = truco;
     trucos = Object.fromEntries(LADOS.filter(l => trucos[l] && !this.cerradas[l]).map(l => [l, trucos[l]]));
     const robo = trucos.Right || trucos.Left ? this.trampa.robo(nombre, trucos) : null;
     await this.tocar(this.trozo(nombre, sigueArriba ? 0 : ini, robo ? robo.ini : suelta ? fin : n), velocidad);
     if (robo) await this.robar(robo, trucos, frenado(velocidad, this.topeRobo));
+    this.sinTapar = izquierda;                                // si ha sido la izquierda, hasta que suelte el vaso: es cuando recoge la bola
     if (suelta) this.cogido = nombre;
   }
 
@@ -195,7 +215,9 @@ export class Trile {
   // Corta lo que esté haciendo y vuelve al reposo, con la bola debajo de un vaso. Lo que se estuviera esperando no acaba nunca
   parar() {
     if (this.oir) this.mixer.removeEventListener('finished', this.oir);
-    this.cogido = this.viaje = this.alRobar = null;
+    for (const [h, q] of this.soplo?.antes ?? []) h.quaternion.copy(q);
+    this.cogido = this.viaje = this.alRobar = this.soplo = null;
+    this.sinTapar = false;
     this.lento = this.paso = 1;
     this.cerradas = { Right: false, Left: false };
     this.ponerBola(this.sitioBola ?? 'B');

@@ -18,7 +18,7 @@ const LUCES = [[0, 1], [0.8, 1], [1, 0.1], [1.2, 0.9], [1.6, 1], [1.8, 0], [3.1,
 const FLASH = 5.2;                                  // segundos entre fotos
 
 // Lo que hace cada cosa que ofrece Remy: b son sus números, en ajustes.js. Lo que allí no se ponga vale esto
-export const NADA = { ritmo: 1, balanceo: 0, vueltas: 0, temblor: 0, latido: 0, ondas: 0, doble: 0, copias: 2, borroso: 0, rastro: 0, tirones: 0, tunel: 0, sueno: 0, colores: 0, verde: 0, luz: 0, gris: 0 };
+export const NADA = { ritmo: 1, balanceo: 0, vueltas: 0, temblor: 0, latido: 0, ondas: 0, doble: 0, copias: 2, fantasmas: 0, borroso: 0, rastro: 0, tirones: 0, tunel: 0, sueno: 0, colores: 0, verde: 0, luz: 0, gris: 0 };
 for (const b of Object.values(INVITACIONES)) for (const k in NADA) b[k] ??= NADA[k];
 const colocon = (o, f, t, b) => {
   o.rueda += f * (b.balanceo * (0.10 * sin(t * 0.9) + 0.04 * sin(t * 2.1)) + b.vueltas / 180 * PI * sin(t * 0.55));
@@ -50,7 +50,7 @@ const colocon = (o, f, t, b) => {
 export const EFECTOS = {
   cerveza: { grupo: 'Bebidas', nombre: 'Cerveza', nota: 'Todo se balancea, se ve algo doble y los bordes se emborronan.', receta: colocon },
   chupitos: { grupo: 'Bebidas', nombre: 'Chupitos', nota: 'La sala da vueltas. Al 100 % llega a ponerse boca abajo.', receta: colocon },
-  absenta: { grupo: 'Bebidas', nombre: 'Absenta', nota: 'Ves triple: las copias se separan hasta caer encima del vaso de al lado.', receta: colocon },
+  absenta: { grupo: 'Bebidas', nombre: 'Absenta', nota: 'Salen vasos que no existen y se cruzan con los de verdad. Y todo se ve verde.', receta: colocon },
   cafe: { grupo: 'Bebidas', nombre: 'Café', nota: 'Te tiembla el pulso y la vista late con el corazón.', receta: colocon },
 
   setas: { grupo: 'Drogas', nombre: 'Setas', nota: 'La mesa respira y se ondula, los colores giran y todo deja rastro.', receta: colocon },
@@ -221,11 +221,12 @@ export class Efectos {
     this.renderer = renderer;
     this.fuerza = Object.fromEntries(Object.keys(EFECTOS).map(k => [k, 0]));
     this.copa = null;                               // lo que te has bebido: { clave, fuerza }. Aparte, para no tocar las barras del panel
+    this.sorpresa = null;                           // lo que pasa en esta ronda sin que lo pidas: { clave, fuerza, abierta (si se puede notar), ... }
     this.reloj = {};                                // segundos que lleva cada uno
     this.nota = 1;                                  // cuánto se notan ahora (0 a 1), y cuánto se tienen que notar
     this.meta = 1;
     this.t = this.espera = 0;
-    this.ensayo = false;
+    this.ensayo = null;                             // estorbos que hay que probar en el próximo dibujo sin que se noten
     this.imagen = this.tapado = null;               // la escena (y los dos turnos del rastro), y con los estorbos encima
     this.raton = new THREE.Vector2(0, -0.2);
     this.estorbos = new Estorbos(mundo, this.raton);
@@ -233,10 +234,19 @@ export class Efectos {
     addEventListener('pointerdown', e => this.apunta(e));
   }
 
-  apunta(e) { this.raton.set((e.clientX - innerWidth / 2) / innerHeight, 0.5 - e.clientY / innerHeight); }
-  get hay() { return !!this.copa || Object.values(this.fuerza).some(f => f > 0); }
+  punto(e, sale = new THREE.Vector2()) { return sale.set((e.clientX - innerWidth / 2) / innerHeight, 0.5 - e.clientY / innerHeight); }
+  apunta(e) {
+    if (e.type === 'pointerdown' && e.pointerType === 'touch') this.estorbos.mundo.apoya = true;
+    this.punto(e, this.raton);
+  }
+  get hay() { return !!this.copa || !!this.sorpresa || Object.values(this.fuerza).some(f => f > 0); }
   get puestos() { return Object.fromEntries(Object.keys(EFECTOS).map(k => [k, this.cuanto(k)]).filter(([, f]) => f > 0)); }
-  cuanto(clave) { return Math.max(this.fuerza[clave], this.copa?.clave === clave ? this.copa.fuerza : 0); }
+  cuanto(clave) {
+    let f = this.fuerza[clave];
+    for (const x of [this.copa, this.sorpresa]) if (x?.clave === clave) f = max(f, x.fuerza);
+    if (clave === 'fantasmas') for (const k in INVITACIONES) f = max(f, this.cuanto(k) * INVITACIONES[k].fantasmas);
+    return min(f, 1);
+  }
 
   poner(clave, f) {
     if (!this.cuanto(clave)) this.reloj[clave] = 0;
@@ -248,24 +258,29 @@ export class Efectos {
     if (!this.cuanto(clave)) this.reloj[clave] = 0;
     this.copa = { clave, fuerza };
   }
+  // La sorpresa de la ronda. No se nota hasta que se ponga abierta a true, y se acaba sola cuando toca elegir vaso
+  sorprender(clave, datos) { this.sorpresa = { clave, abierta: false, ...datos }; }
   despejar() {
-    this.copa = null;
+    this.copa = this.sorpresa = null;
     if (!this.hay) this.soltar();
   }
+  // Gafas empañadas: qué parte de la mesa se ve limpia, o de donde apunta un dedo o el ratón
+  limpias(e) { return this.estorbos.hechos.vaho && this.cuanto('vaho') ? this.estorbos.hechos.vaho.limpias(e && this.punto(e)) : 1; }
 
-  // Prepara los programas de la tarjeta gráfica antes de que hagan falta, para que el primer trago no dé un tirón
-  async calentar(escena, camara) {
+  // Prepara los programas de la tarjeta gráfica antes de que hagan falta, para que el primer trago no dé un tirón. Y esos estorbos, si se le piden
+  async calentar(escena, camara, claves = []) {
     const r = this.renderer;
     this.preparar();
-    const listos = [];
-    for (const [destino, material] of [[this.imagen, null], [this.turnos[0], this.rastro], [null, this.final]]) {
+    for (const k of claves) this.estorbos.hecho(k);
+    const listos = [], tapa = this.estorbos.dibujo(claves);
+    for (const [destino, material] of [[this.imagen, null], [this.turnos[0], this.rastro], ...(tapa ? [[this.turnos[0], tapa]] : []), [null, this.final]]) {
       r.setRenderTarget(destino);
       if (material) this.plano.material = material;
       listos.push(material ? r.compileAsync(this.hoja, this.ojo) : r.compileAsync(escena, camara));
     }
     r.setRenderTarget(null);
     await Promise.all(listos);
-    this.ensayo = !!this.imagen;                    // y un dibujo entero sin nada que se note: algunas tarjetas no acaban de prepararse hasta que dibujan
+    this.ensayo = this.imagen && claves;            // y un dibujo entero sin nada que se note: algunas tarjetas no acaban de prepararse hasta que dibujan
   }
 
   // Dibuja la escena con los efectos que haya
@@ -273,13 +288,14 @@ export class Efectos {
     const r = this.renderer;
     this.nota += (this.meta - this.nota) * (1 - exp(-8 * dt));
     if (Math.abs(this.meta - this.nota) < 0.004) this.nota = this.meta;
+    if (this.sorpresa && !this.nota && !this.meta) { this.sorpresa = null; if (!this.hay) this.soltar(); }
     const ensayo = this.ensayo;
-    this.ensayo = false;
+    this.ensayo = null;
     if (!ensayo && (!this.hay || !this.nota)) { this.vale = false; this.estorbos.descansa(); return r.render(escena, camara); }
     this.preparar();
     this.t += dt;
     const o = this.mezcla(dt), u = this.final.uniforms;
-    this.estorbos.mueve(this.puestos, this.nota, dt, camara);
+    this.estorbos.mueve({ ...Object.fromEntries((ensayo ?? []).map(k => [k, 1e-4])), ...this.puestos }, this.nota, dt, camara, this.sorpresa);
 
     this.espera += dt;
     if (!this.vale || !o.congela || this.espera >= o.congela) {        // a tirones: algunos fotogramas repiten la imagen
@@ -312,7 +328,7 @@ export class Efectos {
     }
     this.conRastro = rastro;
     this.vale = true;
-    const { dibujo, comunes } = this.estorbos;
+    const { comunes } = this.estorbos, dibujo = this.estorbos.dibujo();
     if (dibujo) {
       this.tapado ??= this.lienzo({ depthBuffer: false });
       comunes.imagen.value = sale.texture; comunes.medida.value.copy(u.medida.value);
@@ -376,6 +392,7 @@ export class Efectos {
   soltar() {
     for (const l of this.lienzos) l.dispose();
     this.imagen = this.turnos = this.tapado = null;
-    this.vale = this.ensayo = false;
+    this.vale = false;
+    this.ensayo = null;
   }
 }

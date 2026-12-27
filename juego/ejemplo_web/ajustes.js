@@ -29,6 +29,7 @@ export const AJUSTES = {
 //   ondas      cuánto respira y se ondula la mesa
 //   doble      cuánto se separan las copias al ver doble
 //   copias     2, ves doble; 3, ves triple
+//   fantasmas  cuánto salen vasos que no existen
 //   borroso    cuánto se emborronan los bordes; a partir de 0.6, también el centro
 //   rastro     segundos que tarda en borrarse lo que se mueve
 //   tirones    cuánto se para la imagen entre tirón y tirón
@@ -41,9 +42,22 @@ export const AJUSTES = {
 export const INVITACIONES = {
   cerveza: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, balanceo: 1, doble: 0.25, borroso: 1, rastro: 0.1 },
   chupitos: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, vueltas: 180, borroso: 0.6, rastro: 0.06 },
-  absenta: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, doble: 1, copias: 3, rastro: 0.12, verde: 0.55 },
+  absenta: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, fantasmas: 1, verde: 0.55 },
   cafe: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, temblor: 1, latido: 1, borroso: 0.6, tunel: 0.65 },
   setas: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, ondas: 1, rastro: 0.28, colores: 1 },
   somnifero: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, sueno: 1 },
   pastilla: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, tirones: 1, luz: 1, gris: 0.45 },
+};
+
+// Lo que pasa mientras mezcla sin que nadie te pregunte. Como mucho una cosa por ronda, y ninguna si llevas algo bebido:
+//   desde      nivel en el que empieza
+//   sale       probabilidad de que pase en cada ronda (0: nunca)
+//   fuerza     cuánto estorba en ese nivel (0 a 1)
+//   sube       lo que estorba de más en cada nivel siguiente
+//   dos        nivel desde el que vienen de dos en dos
+//   queda      segundos que se queda cada uno
+//   seca       segundos que tarda en volver a empañarse lo que limpias
+export const SORPRESAS = {
+  mirones: { desde: 4, sale: 0.35, fuerza: 0.3, sube: 0.07, dos: 8, queda: 2 },
+  vaho: { desde: 6, sale: 0.2, fuerza: 0.5, sube: 0.05, seca: 6 },
 };

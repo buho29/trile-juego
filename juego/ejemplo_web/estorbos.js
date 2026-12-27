@@ -1,15 +1,17 @@
 // Estorbos: efectos que empeoran la vista sin marear. Tapan, confunden o quitan detalle, pero ninguno mueve la cámara,
-// ni balancea o deforma la imagen entera, ni da fogonazos. Solo los pone el panel de pruebas: sin ninguno, no se prepara nada.
+// ni balancea o deforma la imagen entera, ni da fogonazos. Todos se pueden poner en el panel de pruebas, y tres salen también en las partidas:
+// los vasos fantasma, con la absenta, y los mirones y las gafas empañadas, de sorpresa. Sin ninguno, no se prepara nada.
 // Cada uno es una pieza suelta (para quitarlo, se borra la suya) y lleva lo que le haga falta de esto:
 //   receta(o, f)        números para efectos.js, como los demás efectos
 //   glsl, mira, pinta   su dibujo: funciones; lo que cambia antes de leer la imagen (p, el punto; r, el desenfoque); y lo que le hace al color c
-//   crea(m)             se llama una vez y devuelve { u: datos para su dibujo, mueve(dt, f, nota): en cada fotograma, guarda(): al quitarlo }
+//   crea(m)             se llama una vez y devuelve { u: datos para su dibujo, mueve(dt, f, nota, s): en cada fotograma, guarda(): al quitarlo }
 // f es la fuerza (0 a 1) y nota, cuánto se nota ahora: baja a 0 cuando toca elegir vaso. En el glsl, f * nota es una variable con el nombre del estorbo.
+// s solo viene cuando es la sorpresa de una ronda: lo que manda main.js. Sin s, van a su aire.
 import * as THREE from 'three';
 import { RUIDO, MIRA } from './glsl.js';
 import { dibujo, redondo } from './copas.js';
 
-const { sin, cos, exp, floor, ceil, min, max, hypot, atan2, PI, random } = Math;
+const { sin, cos, abs, exp, floor, ceil, min, max, hypot, atan2, PI, random } = Math;
 const { smoothstep, smootherstep, lerp, clamp } = THREE.MathUtils;
 const V2 = (...a) => new THREE.Vector2(...a), V3 = (...a) => new THREE.Vector3(...a), V4 = (...a) => new THREE.Vector4(...a);
 const lista = (n, hacer) => Array.from({ length: n }, (_, i) => hacer(i));
@@ -83,11 +85,11 @@ export const ESTORBOS = {
             antes[s].copy(p);
           }
           for (const [i, c] of copias.entries()) {
-            if (c.u >= 1 && i < ceil(f * 3) && quietos < 0.5 && (c.espera -= dt) <= 0) {
+            if (c.u >= 1 && i < ceil(f * 3) && quietos < 0.5 && !trile.sinTapar && (c.espera -= dt) <= 0) {
               const de = uno(van.length ? van : SITIOS), a = uno(SITIOS.filter(s => s !== de)), largo = trile.casa[de].distanceTo(trile.casa[a]);
               Object.assign(c, { u: 0, de: trile.casa[de], a: trile.casa[a], lado: uno([-1, 1]), dura: max(largo * PI / 2 / max(rapidez * 0.8, 0.4), 0.16), espera: entre(0, 0.5 - 0.42 * f) });
             }
-            c.u = min(c.u + dt / (c.dura ?? 1), 1);
+            c.u = min(c.u + (trile.sinTapar ? 2 : 1) * dt / (c.dura ?? 1), 1);        // si va a haber un truco no sale ninguno, y los que estén de camino acaban antes
             c.g.visible = c.u < 1 && nota > 0.02;
             if (!c.g.visible) continue;
             const x = smootherstep(c.u, 0, 1), sale = min(c.u, 1 - c.u) / 0.16;       // los de verdad también dan media vuelta
@@ -110,20 +112,47 @@ export const ESTORBOS = {
   c = mix(c, velo * (.80 + .40 * gotitas) * (.92 + .16 * nube(p * 3.)), empanado * (.50 + .36 * vaho));
   c = mix(c, velo * 1.8, orilla * .55 * smoothstep(.62, .80, gotitas) * min(vaho * 2., 1.));`,
     crea(m) {
-      const W = 160, H = 90, cuanto = new Float32Array(W * H), datos = new Uint8Array(W * H), antes = V2().copy(m.raton);
-      const limpio = new THREE.DataTexture(datos, W, H, THREE.RedFormat);
+      const W = 160, H = 90, R = 0.058, SOPLO = 3.4, cuanto = new Float32Array(W * H).fill(1), datos = new Uint8Array(W * H), antes = V2(), boca = V2();
+      const limpio = new THREE.DataTexture(datos, W, H, THREE.RedFormat), equis = i => ((i + 0.5) / W - 0.5) * m.ancho, ye = j => (j + 0.5) / H - 0.5;
       limpio.minFilter = limpio.magFilter = THREE.LinearFilter;
-      return { u: { limpio: { value: limpio } }, mueve(dt, f) {
-        const R = 0.058, a = antes, b = m.raton, dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy, seca = dt / lerp(9, 2.6, f);
-        for (let i = 0; i < cuanto.length; i++) cuanto[i] = max(cuanto[i] - seca, 0);
-        if (l2 > 1e-7) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {       // el trazo, del sitio de antes al de ahora
-          const x = ((i + 0.5) / W - 0.5) * m.ancho - a.x, y = (j + 0.5) / H - 0.5 - a.y, k = clamp((x * dx + y * dy) / l2, 0, 1), d = hypot(x - k * dx, y - k * dy);
-          if (d < R) cuanto[j * W + i] = max(cuanto[j * W + i], 1 - smoothstep(d, R * 0.55, R));
-        }
-        antes.copy(b);
-        for (let i = 0; i < cuanto.length; i++) datos[i] = cuanto[i] * 255;
-        limpio.needsUpdate = true;
-      } };
+      let ola = 0;                                             // hasta dónde ha llegado el aliento; 0, que aún no ha soplado
+      return {
+        u: { limpio: { value: limpio } },
+        mueve(dt, f, nota, s) {
+          if (!ola) {                                          // sale de la boca de Remy y en un momento llega a toda la pantalla
+            const p = m.enPantalla(m.trile.enlaces.hueso.Head.getWorldPosition(V3()), 0.05);
+            boca.set(clamp(p.x, -m.ancho / 2, m.ancho / 2), p.z > 0 ? clamp(p.y, -0.5, 0.5) : 0.3);
+            antes.copy(m.raton);
+          }
+          const sopla = !s || s.abierta, cola = ola - 0.45, seca = dt / (s?.seca ?? lerp(9, 2.6, f));
+          ola = sopla ? min(ola + SOPLO * dt, 9) : 0;
+          for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+            const n = j * W + i;
+            if (!sopla) { cuanto[n] = min(cuanto[n] + 4 * dt, 1); continue; }
+            const d = cola < 3 ? hypot(equis(i) - boca.x, ye(j) - boca.y) : 0;
+            cuanto[n] = d > cola ? min(cuanto[n], clamp((d - ola + 0.45) / 0.45, 0, 1)) : max(cuanto[n] - seca, 0);
+          }
+          const a = antes, b = m.raton, dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+          if (l2 > 1e-7 && !m.apoya) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {       // el trazo, del sitio de antes al de ahora
+            const x = equis(i) - a.x, y = ye(j) - a.y, k = clamp((x * dx + y * dy) / l2, 0, 1), d = hypot(x - k * dx, y - k * dy);
+            if (d < R) cuanto[j * W + i] = max(cuanto[j * W + i], 1 - smoothstep(d, R * 0.55, R));
+          }
+          m.apoya = false;
+          antes.copy(b);
+          for (let i = 0; i < cuanto.length; i++) datos[i] = cuanto[i] * 255;
+          limpio.needsUpdate = true;
+        },
+        guarda() { ola = 0; cuanto.fill(1); },
+        // Qué parte está limpia, en un punto o donde están los vasos
+        limpias(p) {
+          let bien = 0, son = 0;
+          for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+            const x = equis(i), y = ye(j);
+            if (p ? hypot(x - p.x, y - p.y) < R : abs(x - m.foco.x) < 0.22 * m.metro && abs(y - m.foco.y) < 0.055 * m.metro) { son++; if (cuanto[j * W + i] > 0.4) bien++; }
+          }
+          return son ? bien / son : 1;
+        },
+      };
     } },
 
   tinta: { grupo: 'Por delante', nombre: 'Tinta de calamar', nota: 'Cada poco te salpica un chorro de tinta, que resbala y se va.',
@@ -222,7 +251,7 @@ vec3 chorro(vec2 d, float h, float edad) {
       }, guarda() { bichos.forEach((b, i) => Object.assign(b, { que: 'fuera', t: 0.18 * i, seva: false })); } };
     } },
 
-  mirones: { grupo: 'Por delante', nombre: 'Mirones', nota: 'La gente se te pone delante para ver la partida.',
+  mirones: { grupo: 'Por delante', nombre: 'Mirones', nota: 'La gente se te pone delante. Gira la cámara para ver por un lado.',
     glsl: `
 uniform vec4 gente[2];                                        // centro de la cabeza, su alto y quién es
 float elipse(vec2 p, vec2 c, vec2 r) { p = (p - c) / r; float l = length(p); return l * (l - 1.) / max(length(p / r), 1e-4); }
@@ -255,21 +284,45 @@ vec2 nuca(vec2 p, float quien) {
     c = mix(c, cabeza, smoothstep(.030, -.022, s.x));
   }`,
     crea(m) {
-      const gente = [V4(), V4()], CABE = 0.41;                 // metros que mide una cabeza, tan cerca, comparada con la mesa
-      const nuevo = (q, i, f) => { q.quien = (q.quien + 1 + floor(random() * 3)) % 4; Object.assign(q, { t: 0, x: entre(0.02, 0.13) * (i ? -1 : 1) * uno([1, 1, -1]), va: entre(0.07, 0.15) * uno([-1, 1]), lado: uno([-1, 1]), alza: entre(-0.02, 0.025), queda: entre(1.8, 3.0) * (0.6 + 0.6 * f), libre: entre(0.5, 1.5) * (1.8 - 1.5 * f) }); };
-      const mirones = [0, 1].map(i => { const q = { quien: floor(random() * 4) }; nuevo(q, i, 0.7); return q; });
-      mirones[1].t = -1.3;
-      return { u: { gente: { value: gente } }, mueve(dt, f, nota) {
-        for (const [i, q] of mirones.entries()) {
-          q.t += dt;
-          const fin = 0.75 + q.queda, alto = CABE * m.metro;
-          if (q.t > fin + 0.65 + q.libre) nuevo(q, i, f);
-          const sube = (q.t < fin ? 1 - (1 - clamp(q.t / 0.75, 0, 1)) ** 3 : 1 - smootherstep(q.t, fin, fin + 0.65)) * nota;
-          const x = m.foco.x + m.metro * (q.x + q.va * smootherstep(q.t, 0.75 + q.queda * 0.4, 1.35 + q.queda * 0.4) + 0.12 * q.lado * (1 - sube));
-          const arriba = m.foco.y + m.metro * (lerp(0.02, 0.115, f) + q.alza + 0.0015 * sin(q.t * 1.9));       // hasta dónde llega la coronilla
-          gente[i].set(x, lerp(-0.5 - alto * 0.8, arriba - alto * 0.5, sube), sube > 0.001 && (!i || f > 0.55) ? alto : 0, q.quien);
-        }
-      } };
+      const gente = [V4(), V4()], ALTO = 0.256, LEJOS = 0.625, CORONILLA = [0.49, 0.50, 0.55, 0.66];       // metros que mide una cabeza, a qué parte del camino entre el ojo y los vasos está, y hasta dónde llega el pelo de cada uno
+      const mirones = gente.map(() => ({ quien: floor(random() * 4), sitio: V3(), paso: V3(), fuera: true, lado: 0, lejos: 1, t: 0, fin: 0, entra: 1, sale: 1, queda: 1 })), v = V3();
+      // Llega uno. Se te pone delante de donde mires, y ahí se queda aunque gires la cámara: así se puede ver por un lado
+      const llega = (q, i, f, s) => {
+        const otro = mirones[1 - i], ox = otro.lado && otro.t < otro.fin ? (m.enPantalla(otro.sitio).x - m.foco.x) / m.metro : 1, juntos = abs(ox) < 0.25, era = q.quien;
+        do q.quien = floor(random() * 4); while (q.quien === era || juntos && q.quien === otro.quien);
+        const lado = juntos && ox > 0 ? -1 : juntos ? 1 : uno([-1, 1]);                         // si ya hay uno, se pone al otro lado
+        const x = lado * (juntos ? max(entre(0.07, 0.15), 0.21 - abs(ox)) : entre(0.02, 0.13)), y = lerp(-0.035, 0.115, f) + entre(-0.02, 0.02);
+        q.lejos = m.hondo * LEJOS;
+        m.enSala(m.foco.x + m.metro * x, m.foco.y + m.metro * y, q.lejos, q.sitio);              // hasta dónde llega la coronilla
+        q.paso.setFromMatrixColumn(m.camara.matrixWorld, 0).multiplyScalar(entre(0.07, 0.15) * (juntos ? lado : uno([-1, 1])) * LEJOS);
+        const [entra, sale] = s ? [0.45, 0.4] : [0.75, 0.65], queda = s ? s.queda * entre(0.85, 1.15) : entre(1.8, 3.0) * (0.6 + 0.6 * f);
+        Object.assign(q, { t: 0, entra, sale, queda, fin: entra + queda, libre: s ? entre(0.3, 0.8) : entre(0.5, 1.5) * (1.8 - 1.5 * f), lado: uno([-1, 1]) });
+      };
+      return {
+        u: { gente: { value: gente } },
+        mueve(dt, f, nota, s) {
+          for (const [i, q] of mirones.entries()) {
+            const viene = s ? s.abierta && i < s.cuantos : !i || f > 0.55;
+            q.t += dt;
+            if (viene && (q.fuera || q.t > q.fin + q.sale + q.libre)) {
+              const espera = q.fuera ? s ? (s.tarda ?? 0) + i * entre(0.1, 0.4) : i * 1.3 : 0;
+              llega(q, i, f, s);
+              q.t = -espera;
+            } else if (!viene && !q.fuera) {                   // se aparta deprisa; si aún no había asomado, no llega a salir
+              if (q.t <= 0) q.lado = 0;
+              else if (q.t < q.fin) { q.fin = q.t; q.sale = s?.aparta ?? 0.28; }
+            }
+            q.fuera = !viene;
+            if (s?.quietos) q.fin = max(q.fin, q.t + 0.8);
+            const p = m.enPantalla(v.copy(q.sitio).addScaledVector(q.paso, smootherstep(q.t, q.entra + q.queda * 0.4, q.entra + q.queda * 0.4 + 0.6)), 0.001 * sin(q.t * 1.9));
+            const deja = smoothstep(p.z / q.lejos, 0.35, 0.65);             // si te acercas mucho a él, se quita
+            const sube = q.lado ? (1 - (1 - clamp(q.t / q.entra, 0, 1)) ** 3) * (1 - smootherstep(q.t, q.fin, q.fin + q.sale)) * nota * deja : 0;
+            const alto = ALTO * m.lente / max(p.z, 0.1);
+            gente[i].set(p.x + 0.29 * alto * q.lado * (1 - sube), lerp(-0.5 - alto * 0.8, p.y - alto * CORONILLA[q.quien], sube), sube > 0.001 && p.z > 0.1 ? alto : 0, q.quien);
+          }
+        },
+        guarda() { for (const q of mirones) { q.fuera = true; q.lado = 0; } },
+      };
     } },
 
   cuentas: { grupo: 'Por delante', nombre: 'Cortina', nota: 'De cuentas, como la de la puerta del bar. Se abre cuando toca elegir.',
@@ -474,20 +527,32 @@ export class Estorbos {
     this.hechos = {};                              // lo que ha creado cada uno; se queda para la próxima vez
     this.dibujos = {};                             // un dibujo por cada mezcla: solo lleva los que están puestos
     this.puestos = [];
-    // foco: dónde caen los vasos en la pantalla (centro 0, alto 1); metro: lo que mide ahí un metro; ancho: el de la pantalla, en altos
-    const m = this.mundo = { escena, bar, trile, raton, camara: null, foco: V2(), metro: 1, ancho: 1, enPantalla: (p, sube = 0) => this.enPantalla(p, sube) };
+    // foco: dónde caen los vasos en la pantalla (centro 0, alto 1); hondo: a qué distancia están; metro: lo que mide ahí un metro, y a esa
+    // distancia de la cámara, lente / distancia; ancho: el de la pantalla, en altos; apoya: el dedo acaba de tocar, y no viene de donde estaba
+    const m = this.mundo = { escena, bar, trile, raton, camara: null, foco: V2(), hondo: 1, metro: 1, lente: 1, ancho: 1, apoya: false,
+      enPantalla: (p, sube = 0) => this.enPantalla(p, sube), enSala: (x, y, z, sale) => this.enSala(x, y, z, sale) };
     this.v = V3();
     this.comunes = { imagen: { value: null }, medida: { value: V2() }, foco: { value: m.foco }, metro: { value: 1 }, t: { value: 0 } };
   }
 
+  // Dónde se ve un punto de la sala; en z, a qué distancia de la cámara está
   enPantalla(p, sube) {
-    const v = this.v.copy(p); v.y += sube;
-    v.project(this.mundo.camara);
-    return V2(v.x / 2 * this.mundo.ancho, v.y / 2);
+    const { camara, ancho } = this.mundo, v = this.v.copy(p); v.y += sube;
+    const z = -v.applyMatrix4(camara.matrixWorldInverse).z;
+    v.applyMatrix4(camara.projectionMatrix);
+    return V3(v.x / 2 * ancho, v.y / 2, z);
+  }
+  // Y al revés: el punto de la sala que se ve ahí, a esa distancia
+  enSala(x, y, z, sale) {
+    const { camara, ancho } = this.mundo;
+    sale.set(2 * x / ancho, 2 * y, 0.5).applyMatrix4(camara.projectionMatrixInverse);
+    return sale.multiplyScalar(-z / sale.z).applyMatrix4(camara.matrixWorld);
   }
 
-  // Antes de dibujar la escena. fuerzas: { nombre: fuerza } de los que estén puestos; nota: cuánto se notan
-  mueve(fuerzas, nota, dt, camara) {
+  hecho(k) { return this.hechos[k] ??= { fuerza: { value: 0 }, ...ESTORBOS[k].crea?.(this.mundo) }; }
+
+  // Antes de dibujar la escena. fuerzas: { nombre: fuerza } de los que estén puestos; nota: cuánto se notan; sorpresa: la de la ronda, si la hay
+  mueve(fuerzas, nota, dt, camara, sorpresa) {
     const claves = Object.keys(fuerzas).filter(k => k in ESTORBOS);
     for (const k of this.puestos) if (!claves.includes(k)) this.hechos[k].guarda?.();
     this.puestos = claves;
@@ -495,24 +560,26 @@ export class Estorbos {
     const m = this.mundo, u = this.comunes;
     m.camara = camara; m.ancho = camara.aspect;
     m.foco.copy(this.enPantalla(m.trile.casa.B, 0.05));
-    m.metro = u.metro.value = camara.projectionMatrix.elements[5] / 2 / -this.v.copy(m.trile.casa.B).applyMatrix4(camara.matrixWorldInverse).z;
+    m.hondo = this.enPantalla(m.trile.casa.B, 0).z;
+    m.lente = camara.projectionMatrix.elements[5] / 2;
+    m.metro = u.metro.value = m.lente / m.hondo;
     u.t.value += dt;
     for (const k of claves) {
-      const h = this.hechos[k] ??= { fuerza: { value: 0 }, ...ESTORBOS[k].crea?.(m) };
+      const h = this.hecho(k);
       h.fuerza.value = fuerzas[k] * nota;
-      h.mueve?.(dt, fuerzas[k], nota);
+      h.mueve?.(dt, fuerzas[k], nota, sorpresa?.clave === k ? sorpresa : null);
       h.gira?.(camara);
     }
   }
   descansa() { if (this.puestos.length) this.mueve({}); }
 
-  // El dibujo que hay que hacer sobre la imagen, si alguno de los puestos lo necesita
-  get dibujo() {
-    const claves = ORDEN.filter(k => this.puestos.includes(k)), nombre = claves.join();
+  // El dibujo que hay que hacer sobre la imagen con esos estorbos, si alguno lo necesita
+  dibujo(puestos = this.puestos) {
+    const claves = ORDEN.filter(k => puestos.includes(k)), nombre = claves.join();
     if (!claves.length) return null;
     const trozo = que => claves.map(k => ESTORBOS[k][que] ?? '');
     return this.dibujos[nombre] ??= new THREE.ShaderMaterial({ vertexShader: VERTICE, depthTest: false, depthWrite: false, toneMapped: false,
-      uniforms: Object.assign({ ...this.comunes }, ...claves.map(k => ({ [k]: this.hechos[k].fuerza, ...this.hechos[k].u }))),
+      uniforms: Object.assign({ ...this.comunes }, ...claves.map(k => ({ [k]: this.hecho(k).fuerza, ...this.hecho(k).u }))),
       fragmentShader: `
 varying vec2 vUv;
 uniform sampler2D imagen;

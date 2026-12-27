@@ -27,6 +27,8 @@ export class Camara {
     this.arrastrando = false;
     this.alTocar = null;                           // se llama al pulsar y soltar sin arrastrar
     this.alMover = null;                           // se llama con true al apartarse de la vista inicial, con false al volver
+    this.limpia = null;                            // dice si un dedo que se apoya ahí va a limpiar las gafas: ese no gira la cámara
+    this.limpiando = false;
     this.mira = new THREE.Vector3();
     this.cine = null;                              // plano dirigido: mientras dura, el jugador no puede mover la cámara
     lienzo.style.touchAction = 'none';
@@ -46,7 +48,7 @@ export class Camara {
   pulsa(e) {
     if (e.button !== 0 || this.menu || this.cine) return;
     this.lienzo.setPointerCapture(e.pointerId);
-    if (!this.dedos.size) this.arrastrando = false;
+    if (!this.dedos.size) { this.arrastrando = false; this.limpiando = e.pointerType === 'touch' && !!this.limpia?.(e); }
     else this.arrastrando = true;                  // con dos dedos ya no es un toque
     this.dedos.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
   }
@@ -62,6 +64,7 @@ export class Camara {
     }
     d.x = e.clientX; d.y = e.clientY;
     if (this.dedos.size === 1) {
+      if (this.limpiando) return;
       this.meta.giro += dx * POR_PIXEL;
       this.meta.alto += dy * POR_PIXEL;
       this.limitar();

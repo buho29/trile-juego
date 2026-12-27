@@ -79,11 +79,13 @@ export class Sonido {
     o.start(t); o.stop(t + dura + 0.02);
   }
 
-  soplo(frecuencia, dura, volumen, cuando = 0) {
+  // entra: segundos que tarda en llegar a su volumen
+  soplo(frecuencia, dura, volumen, cuando = 0, entra = 0) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime + cuando, f = this.ctx.createBufferSource(), b = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
     f.buffer = this.ruido; b.type = 'bandpass'; b.frequency.value = frecuencia; b.Q.value = 0.9;
-    g.gain.setValueAtTime(volumen, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dura);
+    if (entra) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(volumen, t + entra); } else g.gain.setValueAtTime(volumen, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dura);
     f.connect(b).connect(g).connect(this.salida);
     f.start(t, Math.random()); f.stop(t + dura + 0.02);
   }
@@ -101,6 +103,8 @@ export class Sonido {
   mordisco() { for (let i = 0; i < 4; i++) this.soplo(1100 + 900 * Math.random(), 0.05, 0.10, i * 0.055 + 0.02 * Math.random()); this.golpe(210, 0.07, 0.08, 'triangle'); }
   sonajero() { for (let i = 0; i < 7; i++) this.golpe(2300 + 1500 * Math.random(), 0.035, 0.03, 'triangle', i * 0.04 + 0.03 * Math.random(), 0.8); }      // pastillas que chocan
   pildora() { this.sonajero(); this.trago(0.42); }
+  aliento() { for (const [f, v] of [[560, 0.24], [1150, 0.15], [2500, 0.035]]) this.soplo(f, 0.62, v, 0, 0.09); }      // «haaa», pegado a las gafas
+  gente() { this.soplo(380, 0.3, 0.09, 0, 0.08); this.soplo(900, 0.16, 0.03, 0.1, 0.04); }      // ropa que roza al asomarse
   boton() { this.golpe(320, 0.07, 0.16, 'triangle'); this.soplo(2400, 0.03, 0.06); }
   probar() { this.nota(587, 0.04, 0.12, 0.18); }          // al soltar la barra del volumen
   pasar() { this.golpe(880, 0.04, 0.025, 'sine', 0, 1); }
