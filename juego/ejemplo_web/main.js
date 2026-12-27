@@ -50,7 +50,7 @@ vestirMesa(trile.escena, bar, renderer.capabilities.getMaxAnisotropy());
 for (const v of trile.vasos) v.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive.set('#ff3a30'); o.material.emissiveIntensity = 0; } });
 
 // Efectos que estorban la vista: los ponen las invitaciones de Remy y el panel de pruebas. Se quitan mientras el jugador elige: lo que se ve tiene que ser lo que se pulsa
-const efectos = new Efectos(renderer), copas = new Copas(escena, trile);
+const efectos = new Efectos(renderer, { escena, bar, trile }), copas = new Copas(escena, trile);
 const aturdir = si => { efectos.meta = si ? 1 : 0; };
 
 // ---------- Tiempo del juego: se para con la pausa ----------

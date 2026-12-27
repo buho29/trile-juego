@@ -50,7 +50,7 @@ export async function montarEscena(renderer) {
   suelo.receiveShadow = true;
   escena.add(suelo);
 
-  return { escena, lampara, fieltro, relieve, tono: new Tono(lampara) };
+  return { escena, lampara, contra, relleno, fieltro, relieve, tono: new Tono(lampara) };
 }
 
 // Viste la mesa del modelo: tapete arriba, madera y latón en los cantos, y patas

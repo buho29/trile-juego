@@ -2,6 +2,7 @@
 // Los cambios duran hasta cerrar la pestaña; para dejarlos fijos, «Copiar configuración» y pegarlo encima de todo ajustes.js.
 import { AJUSTES, INVITACIONES } from './ajustes.js';
 import { EFECTOS, NADA } from './efectos.js';
+import { ESTORBOS } from './estorbos.js';
 
 // clave, nombre, mínimo, máximo, paso y lo que se escribe al lado en ajustes.js
 const GRUPOS = {
@@ -51,6 +52,8 @@ const DE_CADA_UNA = {
     ['luz', 'Deslumbra', 0, 2, 0.1, 'cuánto deslumbra la luz', '%'],
     ['gris', 'Gris', 0, 1, 0.05, 'cuánto se apagan los colores', '%']],
 };
+// La pestaña «Efectos», en dos tandas
+const TANDAS = { sin: 'Sin marear', resto: 'Bebidas y bar' }, tandaDe = k => k in ESTORBOS ? 'sin' : 'resto';
 const CAMPOS = Object.values(GRUPOS).flat(), MANDOS = Object.values(DE_CADA_UNA).flat(), NIVELES = 20;
 const segundos = (cambios, v) => 0.6 + 4.35 * cambios / v;       // medido: del primer cambio a la pregunta
 const FABRICA = { ...AJUSTES }, DE_FABRICA = structuredClone(INVITACIONES);
@@ -93,7 +96,8 @@ const ESTILO = `
 #dev .resumen{margin:7px 0 0}
 #dev footer{position:sticky;bottom:-11px;margin:10px -16px -11px;padding:9px 16px 11px;background:#12262a;box-shadow:0 -6px 14px #0005}#dev footer .copiar{flex:2}
 #dev .efecto{border:0;background:none;padding:0;text-align:left;font-size:16px}#dev .efecto.puesto{color:#ffd98a;font-weight:700}
-#dev .nota{min-height:2.7em;margin:8px 0 0}`;
+#dev .arriba{position:sticky;top:-9px;z-index:1;margin:0 -16px;padding:1px 16px 9px;background:#12262a}
+#dev .nota{min-height:2.7em;margin:8px 0}`;
 
 // juego: { efectos, efecto(clave, fuerza), velocidad(nivel), cambios(nivel), robo(nivel), ver(nivel), parar(), jugar(nivel), invitar(nivel, cual), tutorial(), nivel(n) }
 export class Dev {
@@ -115,7 +119,8 @@ export class Dev {
       <section class="dificultad"></section>
       <section class="invitaciones"><div class="fila vasos">${Object.keys(INVITACIONES).map(k => `<button data-cual="${k}">${EFECTOS[k].nombre}</button>`).join('')}</div><p class="resumen"></p>
         <div class="fila"><button class="probar"></button><button class="invita">Que me invite</button></div></section>
-      <section class="efectos"><p class="nota"></p><div class="fila"><button class="quitar">Quitar todos</button></div></section>
+      <section class="efectos"><div class="arriba"><div class="fila vasos">${Object.entries(TANDAS).map(([t, nombre]) => `<button data-tanda="${t}">${nombre}</button>`).join('')}</div>
+        <p class="nota"></p><div class="fila"><button class="quitar">Quitar todos</button><button class="otro">Ver el siguiente</button></div></div>${Object.keys(TANDAS).map(t => `<div data-lista="${t}"></div>`).join('')}</section>
       <footer class="fila"><button class="copiar">Copiar configuración</button><button class="restaurar">Restaurar</button></footer>`;
     document.body.append(p);
     const $ = s => p.querySelector(s);
@@ -137,6 +142,7 @@ export class Dev {
       this.pinta(); this.guarda();
     };
     this.ficha = ['invitaciones', 'efectos'].includes(g.ficha) ? g.ficha : 'dificultad';
+    this.tanda = g.tanda in TANDAS ? g.tanda : 'sin';
     for (const b of p.querySelectorAll('[data-ficha]')) b.onclick = () => { this.ficha = b.dataset.ficha; this.pinta(); this.guarda(); };
     $('.cerrar').onclick = () => this.abrir(false);
     $('.ver').onclick = () => { if (this.viendo) this.juego.parar(); else this.juego.ver(this.nivel); };
@@ -161,28 +167,35 @@ export class Dev {
   get cambiado() { return [tocados(CAMPOS, AJUSTES, FABRICA), ...Object.values(this.deInvitaciones)].some(o => Object.keys(o).length); }
   lee() { try { return JSON.parse(sessionStorage.getItem('trile.pruebas')) ?? {}; } catch { return {}; } }
   guarda() {                               // solo lo que se ha tocado: lo demás sigue siempre a ajustes.js
-    try { sessionStorage.setItem('trile.pruebas', JSON.stringify({ ...tocados(CAMPOS, AJUSTES, FABRICA), bebidas: this.deInvitaciones, cual: this.cual, efectos: this.juego.efectos.fuerza, ficha: this.ficha, abierto: !this.panel.hidden })); } catch { /* sin almacenamiento */ }
+    try { sessionStorage.setItem('trile.pruebas', JSON.stringify({ ...tocados(CAMPOS, AJUSTES, FABRICA), bebidas: this.deInvitaciones, cual: this.cual, efectos: this.juego.efectos.fuerza, ficha: this.ficha, tanda: this.tanda, abierto: !this.panel.hidden })); } catch { /* sin almacenamiento */ }
   }
 
-  // Una barra por efecto. Pulsar el nombre lo pone al 70 % o lo quita
+  // Una barra por efecto. Pulsar el nombre lo pone al 70 % o lo quita; «Ver el siguiente» los va enseñando de uno en uno
   montarEfectos(guardados) {
     const { fuerza } = this.juego.efectos, seccion = this.panel.querySelector('.efectos'), nota = seccion.querySelector('.nota');
-    const PISTA = 'Mueve una barra, o pulsa el nombre para ponerlo o quitarlo. Se pueden mezclar. Desaparecen mientras eliges vaso.';
+    const PISTA = 'Pulsa un nombre o mueve su barra. Se pueden mezclar, y se van mientras eliges vaso.';
     let grupo = '';
     nota.textContent = PISTA;
     for (const [k, e] of Object.entries(EFECTOS)) {
-      const pon = f => { this.juego.efecto(k, f); nota.textContent = e.nota; };
+      const pon = f => { this.juego.efecto(k, f); nota.textContent = e.nota; }, lista = seccion.querySelector(`[data-lista=${tandaDe(k)}]`);
       if (guardados[k] > 0 && guardados[k] <= 1) this.juego.efectos.poner(k, guardados[k]);
-      if (e.grupo !== grupo) nota.before(Object.assign(document.createElement('h3'), { textContent: grupo = e.grupo }));
+      if (e.grupo !== grupo) lista.append(Object.assign(document.createElement('h3'), { textContent: grupo = e.grupo }));
       const fila = this.barra(e.nombre, 0, 1, 0.05, '%', () => fuerza[k], pon), b = Object.assign(document.createElement('button'), { className: 'efecto', textContent: e.nombre, title: e.nota });
       b.onclick = ev => { ev.preventDefault(); pon(fuerza[k] ? 0 : 0.7); this.pinta(); this.guarda(); };
       fila.querySelector('input').setAttribute('aria-label', e.nombre);
       fila.firstChild.replaceWith(b);
       const antes = this.barras[e.nombre + 0 + 1];
       this.barras[e.nombre + 0 + 1] = () => { antes(); b.classList.toggle('puesto', fuerza[k] > 0); };
-      nota.before(fila);
+      lista.append(fila);
     }
-    seccion.querySelector('.quitar').onclick = () => { for (const k in fuerza) this.juego.efecto(k, 0); nota.textContent = PISTA; this.pinta(); this.guarda(); };
+    const quitar = () => { for (const k in fuerza) this.juego.efecto(k, 0); nota.textContent = PISTA; this.pinta(); this.guarda(); };
+    seccion.querySelector('.quitar').onclick = quitar;
+    seccion.querySelector('.otro').onclick = () => {
+      const de = Object.keys(EFECTOS).filter(k => tandaDe(k) === this.tanda), k = de[(de.findLastIndex(k => fuerza[k] > 0) + 1) % de.length];
+      quitar();
+      this.juego.efecto(k, 0.7); nota.textContent = EFECTOS[k].nota; this.pinta(); this.guarda();
+    };
+    for (const b of seccion.querySelectorAll('[data-tanda]')) b.onclick = () => { this.tanda = b.dataset.tanda; this.pinta(); this.guarda(); };
   }
 
   abrir(si = this.panel.hidden) { this.panel.hidden = !si; this.guarda(); }
@@ -201,6 +214,12 @@ export class Dev {
     for (const b of this.panel.querySelectorAll('[data-ficha]')) b.setAttribute('aria-selected', String(b.dataset.ficha === this.ficha));
     for (const s of this.panel.querySelectorAll('section')) s.hidden = s.className !== this.ficha;
     for (const b of this.panel.querySelectorAll('[data-cual]')) b.setAttribute('aria-pressed', String(b.dataset.cual === this.cual));
+    for (const b of this.panel.querySelectorAll('[data-tanda]')) {
+      const puestos = Object.entries(this.juego.efectos.fuerza).filter(([k, f]) => f && tandaDe(k) === b.dataset.tanda).length;
+      b.setAttribute('aria-pressed', String(b.dataset.tanda === this.tanda));
+      b.textContent = TANDAS[b.dataset.tanda] + (puestos ? ` (${puestos})` : '');
+    }
+    for (const l of this.panel.querySelectorAll('[data-lista]')) l.hidden = l.dataset.lista !== this.tanda;
     const { sale, fuerza, sube } = INVITACIONES[this.cual], total = Object.values(INVITACIONES).reduce((s, b) => s + b.sale, 0), pegan = [fuerza];
     while (sube && pegan.at(-1) < 1 && pegan.length < 5) pegan.push(Math.min(pegan.at(-1) + sube, 1));
     this.panel.querySelector('.resumen').innerHTML = `${sale ? `Sale en el <b>${escribe(sale / total, '%')}</b> de las veces` : 'No sale nunca'}<br>Seguidas: <b>${pegan.map(f => Math.round(f * 100)).join(', ')} %</b>`;

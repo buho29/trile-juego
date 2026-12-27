@@ -3,6 +3,8 @@
 // Con alguno activo, la escena se dibuja en una textura y un segundo dibujo la estropea; sin ninguno, no se gasta nada.
 import * as THREE from 'three';
 import { INVITACIONES } from './ajustes.js';
+import { RUIDO, MIRA } from './glsl.js';
+import { ESTORBOS, Estorbos } from './estorbos.js';
 
 const { sin, exp, floor, max, min, PI } = Math;
 const { smoothstep, lerp } = THREE.MathUtils;
@@ -70,36 +72,42 @@ export const EFECTOS = {
     receta(o, f, t) { o.luz *= lerp(1, claves(LUCES, t % 8), min(f * 1.15, 0.985)); } },
   linterna: { grupo: 'En el bar', nombre: 'Linterna', nota: 'Solo ves lo que tienes cerca del ratón. Más fuerza, círculo más pequeño.',
     receta(o, f) { o.linterna = max(o.linterna, min(f * 4, 1)); o.radio = min(o.radio, lerp(0.34, 0.10, f)); } },
+
+  ...ESTORBOS,                                      // los que no marean
 };
+
+// three pinta el fondo sin pasarlo por la curva de tonos (ACES), pero el último dibujo se la aplica a todo. Para que el bar no cambie de brillo
+// al ponerse o quitarse un efecto, en la textura el fondo va con la curva deshecha de antemano: se pide con la intensidad en negativo
+const FONDO = THREE.ShaderLib.backgroundCube;
+FONDO.fragmentShader = FONDO.fragmentShader.replace('void main() {', `
+vec3 deshacer(vec3 c) {
+  vec3 y = clamp(inverse(mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602)) * min(c, .97), 0., .97);
+  vec3 a = 1. - .983729 * y, b = .0245786 - .432951 * y;
+  y = (sqrt(b * b + 4. * a * (.000090537 + .238081 * y)) - b) / (2. * a);
+  return inverse(mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777)) * y * .6;
+}
+void main() {`).replace('#include <tonemapping_fragment>', 'if (backgroundIntensity < 0.) gl_FragColor.rgb = deshacer(-gl_FragColor.rgb);\n#include <tonemapping_fragment>');
 
 const NUMEROS = ['separa', 'triple', 'borde', 'borroso', 'onda', 'matiz', 'color', 'verde', 'gris', 'tunel', 'parpados', 'brillo', 'humo', 'gotas', 'grieta', 'flash', 'luz', 'linterna', 'radio'];
 const VERTICE = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-const RASTRO = 'varying vec2 vUv; uniform sampler2D ahora, antes; uniform float queda; void main() { gl_FragColor = mix(texture2D(ahora, vUv), texture2D(antes, vUv), queda); }';
+// Mezcla la imagen con la de antes: entera, o a trozos cuadrados que se quedan congelados un rato
+const RASTRO = `varying vec2 vUv; uniform sampler2D ahora, antes; uniform float queda, bloques, ancho, t; ${RUIDO}
+void main() {
+  vec2 lado = vec2(ancho, 1.) * 13., b = floor(vUv * lado); float q = queda, l = 0.; vec2 u = vUv;
+  if (bloques > 0.) {
+    float n = floor(t * 3.2 + 4. * az(b + .5));
+    if (az(b + n * 7.31) < bloques * .86) q = 1.;
+    else if (az(b + n * 3.17 + 40.) < bloques * .55) { u = (floor(vUv * lado * 6.) + .5) / (lado * 6.); l = 3.; }       // y otros llegan a cuadros
+  }
+  gl_FragColor = mix(textureLod(ahora, u, l), textureLod(antes, vUv, 0.), q);
+}`;
 const ESTROPEA = `
 varying vec2 vUv;
 uniform sampler2D imagen;
 uniform vec2 medida, raton;                         // tamaño en píxeles; ratón, como p
 uniform float t, ${NUMEROS.join(', ')};
 uniform vec3 manchas[3];
-
-float az(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-vec2 az2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
-float ruido(vec2 p) {
-  vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-  return mix(mix(az(i), az(i + vec2(1, 0)), f.x), mix(az(i + vec2(0, 1)), az(i + vec2(1, 1)), f.x), f.y);
-}
-float nube(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * ruido(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; } return s; }
-
-// La escena en el punto p (centro 0, alto 1), con un desenfoque de radio r
-vec3 mira(vec2 p, float r) {
-  vec2 u = p * vec2(medida.y / medida.x, 1.) + .5;
-  vec3 s = textureLod(imagen, u, 0.).rgb;
-  if (r > .0007) { float l = max(log2(r * medida.y * .45), 0.); s = vec3(0.); for (int i = 0; i < 14; i++) {
-    float k = float(i), a = k * 2.39996, d = sqrt((k + .5) / 14.) * r;
-    s += textureLod(imagen, u + d * vec2(cos(a) * medida.y / medida.x, sin(a)), l).rgb / 14.;
-  } }
-  return s;
-}
+${RUIDO}${MIRA}
 
 // Cristal roto: trozos alargados alrededor del golpe. xy: cuánto se mueve la imagen; z: distancia a la raja; w: brillo del trozo
 vec4 cristal(vec2 p) {
@@ -208,7 +216,8 @@ void main() {
 }`;
 
 export class Efectos {
-  constructor(renderer) {
+  // mundo: { escena, bar, trile }, lo que tocan los estorbos
+  constructor(renderer, mundo) {
     this.renderer = renderer;
     this.fuerza = Object.fromEntries(Object.keys(EFECTOS).map(k => [k, 0]));
     this.copa = null;                               // lo que te has bebido: { clave, fuerza }. Aparte, para no tocar las barras del panel
@@ -217,14 +226,16 @@ export class Efectos {
     this.meta = 1;
     this.t = this.espera = 0;
     this.ensayo = false;
-    this.imagen = null;                             // la escena, y los dos turnos del rastro
+    this.imagen = this.tapado = null;               // la escena (y los dos turnos del rastro), y con los estorbos encima
     this.raton = new THREE.Vector2(0, -0.2);
+    this.estorbos = new Estorbos(mundo, this.raton);
     addEventListener('pointermove', e => this.apunta(e));
     addEventListener('pointerdown', e => this.apunta(e));
   }
 
   apunta(e) { this.raton.set((e.clientX - innerWidth / 2) / innerHeight, 0.5 - e.clientY / innerHeight); }
   get hay() { return !!this.copa || Object.values(this.fuerza).some(f => f > 0); }
+  get puestos() { return Object.fromEntries(Object.keys(EFECTOS).map(k => [k, this.cuanto(k)]).filter(([, f]) => f > 0)); }
   cuanto(clave) { return Math.max(this.fuerza[clave], this.copa?.clave === clave ? this.copa.fuerza : 0); }
 
   poner(clave, f) {
@@ -264,10 +275,11 @@ export class Efectos {
     if (Math.abs(this.meta - this.nota) < 0.004) this.nota = this.meta;
     const ensayo = this.ensayo;
     this.ensayo = false;
-    if (!ensayo && (!this.hay || !this.nota)) { this.vale = false; return r.render(escena, camara); }
+    if (!ensayo && (!this.hay || !this.nota)) { this.vale = false; this.estorbos.descansa(); return r.render(escena, camara); }
     this.preparar();
     this.t += dt;
     const o = this.mezcla(dt), u = this.final.uniforms;
+    this.estorbos.mueve(this.puestos, this.nota, dt, camara);
 
     this.espera += dt;
     if (!this.vale || !o.congela || this.espera >= o.congela) {        // a tirones: algunos fotogramas repiten la imagen
@@ -277,24 +289,36 @@ export class Efectos {
       camara.zoom = zoom * (1 + o.zoom);
       camara.updateProjectionMatrix();
       r.setRenderTarget(this.imagen);
+      escena.backgroundIntensity *= -1;
       r.render(escena, camara);
+      escena.backgroundIntensity *= -1;
       camara.quaternion.copy(giro);
       camara.zoom = zoom;
       camara.updateProjectionMatrix();
       camara.updateMatrixWorld();
     }
     let sale = this.imagen;
-    if (o.estela > 0.005 || ensayo) {
+    const rastro = o.estela > 0.005 || o.bloques > 0;
+    if (rastro || ensayo) {
       const [antes, ahora] = this.turnos;
       const m = this.rastro.uniforms;
       m.ahora.value = this.imagen.texture; m.antes.value = antes.texture;
-      m.queda.value = this.vale && this.conRastro ? exp(-dt / o.estela) : 0;
+      const sigue = this.vale && this.conRastro;
+      m.queda.value = sigue && o.estela > 0.005 ? exp(-dt / o.estela) : 0;
+      m.bloques.value = sigue ? o.bloques : 0; m.ancho.value = camara.aspect; m.t.value = this.t;
       this.pasa(this.rastro, ahora);
       this.turnos.reverse();
       sale = ahora;
     }
-    this.conRastro = o.estela > 0.005;
+    this.conRastro = rastro;
     this.vale = true;
+    const { dibujo, comunes } = this.estorbos;
+    if (dibujo) {
+      this.tapado ??= this.lienzo({ depthBuffer: false });
+      comunes.imagen.value = sale.texture; comunes.medida.value.copy(u.medida.value);
+      this.pasa(dibujo, this.tapado);
+      sale = this.tapado;
+    }
     for (const k of NUMEROS) u[k].value = o[k];
     u.imagen.value = sale.texture;
     u.t.value = this.t;
@@ -304,11 +328,11 @@ export class Efectos {
   // Suma las recetas de los que estén activos
   mezcla(dt) {
     const o = Object.fromEntries(NUMEROS.map(k => [k, 0])), manchas = this.final.uniforms.manchas.value;
-    Object.assign(o, { luz: 1, radio: 1, rueda: 0, lado: 0, cabeza: 0, zoom: 0, estela: 0, congela: 0, manchas });
+    Object.assign(o, { luz: 1, radio: 1, rueda: 0, lado: 0, cabeza: 0, zoom: 0, estela: 0, bloques: 0, congela: 0, manchas });
     for (const m of manchas) m.z = 0;
     for (const k in EFECTOS) {
       const f = this.cuanto(k), b = INVITACIONES[k];
-      if (f) EFECTOS[k].receta(o, f * this.nota, this.reloj[k] += dt * (b?.ritmo ?? 1), b);
+      if (f) EFECTOS[k].receta?.(o, f * this.nota, this.reloj[k] += dt * (b?.ritmo ?? 1), b);
     }
     return o;
   }
@@ -320,32 +344,38 @@ export class Efectos {
     this.renderer.setRenderTarget(null);
   }
 
+  // Una textura del tamaño de la pantalla
+  lienzo(extra) {
+    const { x, y } = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    return new THREE.WebGLRenderTarget(x, y, { type: THREE.HalfFloatType, wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, ...extra });
+  }
+
   preparar() {
     const { x, y } = this.renderer.getDrawingBufferSize(new THREE.Vector2());
     if (!this.imagen) {
-      const lienzo = extra => new THREE.WebGLRenderTarget(x, y, { type: THREE.HalfFloatType, wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, ...extra });
-      this.imagen = lienzo({ samples: 4 });
-      this.turnos = [lienzo({ depthBuffer: false }), lienzo({ depthBuffer: false })];
+      this.imagen = this.lienzo({ samples: 4 });
+      this.turnos = [this.lienzo({ depthBuffer: false }), this.lienzo({ depthBuffer: false })];
       const u = Object.fromEntries(NUMEROS.map(k => [k, { value: 0 }]));
       this.final ??= new THREE.ShaderMaterial({ vertexShader: VERTICE, fragmentShader: ESTROPEA, depthTest: false, depthWrite: false,
         uniforms: { ...u, t: { value: 0 }, imagen: { value: null }, medida: { value: new THREE.Vector2() }, raton: { value: this.raton }, manchas: { value: [0, 1, 2].map(() => new THREE.Vector3()) } } });
       this.rastro ??= new THREE.ShaderMaterial({ vertexShader: VERTICE, fragmentShader: RASTRO, depthTest: false, depthWrite: false, toneMapped: false,
-        uniforms: { ahora: { value: null }, antes: { value: null }, queda: { value: 0 } } });
+        uniforms: { ahora: { value: null }, antes: { value: null }, queda: { value: 0 }, bloques: { value: 0 }, ancho: { value: 1 }, t: { value: 0 } } });
       this.hoja ??= new THREE.Scene();
       this.ojo ??= new THREE.OrthographicCamera();
       if (!this.plano) { this.plano = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.final); this.plano.frustumCulled = false; this.hoja.add(this.plano); }
       this.vale = false;
     } else if (this.imagen.width !== x || this.imagen.height !== y) {
-      for (const l of [this.imagen, ...this.turnos]) l.setSize(x, y);
+      for (const l of this.lienzos) l.setSize(x, y);
       this.vale = false;
     }
     this.final.uniforms.medida.value.set(x, y);
   }
 
+  get lienzos() { return [this.imagen, ...this.turnos ?? [], this.tapado].filter(Boolean); }
   // Sin efectos no se guarda nada en la tarjeta gráfica
   soltar() {
-    if (this.imagen) for (const l of [this.imagen, ...this.turnos]) l.dispose();
-    this.imagen = this.turnos = null;
+    for (const l of this.lienzos) l.dispose();
+    this.imagen = this.turnos = this.tapado = null;
     this.vale = this.ensayo = false;
   }
 }

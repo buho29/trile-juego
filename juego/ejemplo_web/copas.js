@@ -104,13 +104,13 @@ class Relleno extends THREE.Mesh {
 }
 
 // ---------- Lo que no se bebe ----------
-const dibujo = (ancho, alto, pinta) => {
+export const dibujo = (ancho, alto, pinta) => {
   const c = Object.assign(document.createElement('canvas'), { width: ancho, height: alto });
   pinta(c.getContext('2d'), ancho, alto);
   return Object.assign(new THREE.CanvasTexture(c), { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
 };
 const una = hacer => { let x; return () => x ??= hacer(); };           // los dibujos se hacen la primera vez y se comparten
-const redondo = (g, x, y, rx, ry = rx) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
+export const redondo = (g, x, y, rx, ry = rx) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
 const pieza = (geo, material) => Object.assign(new THREE.Mesh(geo, material), { castShadow: true });
 
 // El sombrero, de arriba abajo por fuera: elipse de radio R y alto H, con el borde metido hacia dentro
