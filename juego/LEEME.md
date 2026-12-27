@@ -20,7 +20,7 @@ Si ganas dos rondas seguidas, Remy empieza a invitarte antes de enseñarte la bo
 
 Al subir de nivel hay también sorpresas, sin que nadie te pregunte:
 - Desde el nivel 4, la gente se acerca a mirar mientras mezcla. Al principio solo asoman por abajo; en cada nivel te tapan los vasos un poco más. Gira la cámara para ver por un lado, o acércate. Desde el nivel 8 vienen de dos en dos.
-- Desde el nivel 6, a veces Remy te echa el aliento antes de enseñarte la bola y te empaña las gafas. Se limpian pasando por encima el ratón o, en un móvil, el dedo; si no, no verás bien dónde empieza la bola.
+- Desde el nivel 5, a veces Remy te echa el aliento antes de enseñarte la bola y te empaña las gafas. Se limpian pasando por encima el ratón o, en un móvil, el dedo; si no, no verás bien dónde empieza la bola.
 
 Hay como mucho una por ronda, ninguna si has tomado algo, y nunca tapan el momento en que Remy roba la bola: ahí los mirones se apartan y las gafas se desempañan un momento. Cuando no roba pasa lo mismo en algún cambio, así que no lo delata. No dan comodín. La primera vez que sale cada una, el juego la explica y espera unos segundos a que te la quites de encima.
 
@@ -76,7 +76,7 @@ Para ver los cambios sin empaquetar cada vez: `node servidor.js` y abre http://l
 - En pausa, o con las reglas abiertas, no se calcula ni se dibuja nada y el audio se para: ver `parar` en `main.js`.
 - Los enlaces no están en el GLB: en otro motor hay que copiar lo que hace `enlaces.js` o usar los movimientos enteros, con reposo.
 - `dedos.js` corrige los dedos en el momento, sin tocar el GLB. En otro motor los dedos de `trile.glb` siguen como estaban.
-- Para subir la dificultad, sube la velocidad de reproducción (el ejemplo va de 7 a 17; se cambia en `ajustes.js`).
+- Para subir la dificultad, sube la velocidad de reproducción (el ejemplo va de 4 a 17; se cambia en `ajustes.js`).
 
 ## Cómo funciona por dentro
 - Objetos: `Remy` (esqueleto y ropa), `mesa`, `bola`, y `sitio_A`, `sitio_B`, `sitio_C`, cada uno con su vaso dentro (`vaso_A`...).

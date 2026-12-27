@@ -2,8 +2,8 @@
 export const DEV = true;     // panel de pruebas; ponlo en false antes de publicar el juego
 
 export const AJUSTES = {
-  velocidad: 7,              // velocidad de la mezcla en el nivel 1
-  porNivel: 1,               // lo que sube en cada nivel
+  velocidad: 4,              // velocidad de la mezcla en el nivel 1
+  porNivel: 0.5,             // lo que sube en cada nivel
   maxima: 17,                // tope de velocidad para todos los niveles
   cambios: 4,                // cambios de vasos en el nivel 1
   cambiosPorNivel: 0.5,      // los que se suman en cada nivel (0.5: uno cada dos niveles)
@@ -40,12 +40,12 @@ export const AJUSTES = {
 //   luz        cuánto deslumbra la luz
 //   gris       cuánto se apagan los colores
 export const INVITACIONES = {
-  cerveza: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, balanceo: 1, doble: 0.25, borroso: 1, rastro: 0.1 },
-  chupitos: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, vueltas: 180, borroso: 0.6, rastro: 0.06 },
-  absenta: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, fantasmas: 1, verde: 0.55 },
-  cafe: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, temblor: 1, latido: 1, borroso: 0.6, tunel: 0.65 },
-  setas: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, ondas: 1, rastro: 0.28, colores: 1 },
-  somnifero: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, sueno: 1 },
+  cerveza: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, balanceo: 1.4, vueltas: 10, doble: 0.1, borroso: 0.6, rastro: 0.1 },
+  chupitos: { sale: 1, fuerza: 0.5, sube: 0.1, rondas: 1, comodines: 1, balanceo: 0.3, vueltas: 30, doble: 0.1, borroso: 0.6, rastro: 0.06 },
+  absenta: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, ondas: 0.5, fantasmas: 0.4, verde: 0.7, luz: 0.1 },
+  cafe: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, temblor: 0.2, latido: 0.2, borroso: 0.6, tunel: 0.65 },
+  setas: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, balanceo: 0.1, latido: 0.3, ondas: 1, rastro: 0.14, colores: 1 },
+  somnifero: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, balanceo: 1.1, borroso: 0.2, sueno: 0.3 },
   pastilla: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, tirones: 1, luz: 1, gris: 0.45 },
 };
 
@@ -58,6 +58,6 @@ export const INVITACIONES = {
 //   queda      segundos que se queda cada uno
 //   seca       segundos que tarda en volver a empañarse lo que limpias
 export const SORPRESAS = {
-  mirones: { desde: 4, sale: 0.35, fuerza: 0.15, sube: 0.03, dos: 8, queda: 2 },
-  vaho: { desde: 6, sale: 0.2, fuerza: 0.5, sube: 0.05, seca: 6 },
+  mirones: { desde: 4, sale: 0.2, fuerza: 0.2, sube: 0.03, dos: 8, queda: 2 },
+  vaho: { desde: 5, sale: 0.2, fuerza: 0.5, sube: 0.05, seca: 6 },
 };
