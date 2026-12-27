@@ -88,7 +88,7 @@ export const INVITACIONES = {
 ${Object.entries(INVITACIONES).map(([k, b]) => `  ${k}: { ${MANDOS.filter(([m]) => b[m] !== NADA[m]).map(([m]) => `${m}: ${b[m]}`).join(', ')} },`).join('\n')}
 };
 
-// Lo que pasa mientras mezcla sin que nadie te pregunte. Como mucho una cosa por ronda, y ninguna si llevas algo bebido:
+// Lo que pasa sin que nadie te pregunte: mirones mientras mezcla, o las gafas empañadas desde antes de enseñar la bola. Como mucho una cosa por ronda, y ninguna si llevas algo bebido:
 ${[...new Map(Object.values(DE_SORPRESA).flat().map(([k, , , , , nota]) => [k, `//   ${k.padEnd(11)}${nota}`])).values()].join('\n')}
 export const SORPRESAS = {
 ${Object.entries(DE_SORPRESA).map(([k, campos]) => `  ${k}: { ${campos.map(([m]) => `${m}: ${SORPRESAS[k][m]}`).join(', ')} },`).join('\n')}

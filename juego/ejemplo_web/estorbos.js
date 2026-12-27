@@ -99,6 +99,7 @@ export const ESTORBOS = {
           }
         },
         guarda() { for (const c of copias) { c.g.visible = false; c.u = 1; } },
+        salen: () => copias.some(c => c.g.visible),
       };
     } },
 
@@ -115,7 +116,7 @@ export const ESTORBOS = {
       const W = 160, H = 90, R = 0.058, SOPLO = 3.4, cuanto = new Float32Array(W * H).fill(1), datos = new Uint8Array(W * H), antes = V2(), boca = V2();
       const limpio = new THREE.DataTexture(datos, W, H, THREE.RedFormat), equis = i => ((i + 0.5) / W - 0.5) * m.ancho, ye = j => (j + 0.5) / H - 0.5;
       limpio.minFilter = limpio.magFilter = THREE.LinearFilter;
-      let ola = 0;                                             // hasta dónde ha llegado el aliento; 0, que aún no ha soplado
+      let ola = 0, va = 0;                                     // hasta dónde ha llegado el aliento (0, que aún no ha soplado), y lo deprisa que se frota
       return {
         u: { limpio: { value: limpio } },
         mueve(dt, f, nota, s) {
@@ -124,15 +125,16 @@ export const ESTORBOS = {
             boca.set(clamp(p.x, -m.ancho / 2, m.ancho / 2), p.z > 0 ? clamp(p.y, -0.5, 0.5) : 0.3);
             antes.copy(m.raton);
           }
-          const sopla = !s || s.abierta, cola = ola - 0.45, seca = dt / (s?.seca ?? lerp(9, 2.6, f));
-          ola = sopla ? min(ola + SOPLO * dt, 9) : 0;
+          const empana = !s || s.abierta, cola = ola - 0.45, seca = dt / (s?.seca ?? lerp(9, 2.6, f));
+          if (empana) ola = min(ola + SOPLO * dt, 9);
           for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
             const n = j * W + i;
-            if (!sopla) { cuanto[n] = min(cuanto[n] + 4 * dt, 1); continue; }
+            if (!empana) { cuanto[n] = min(cuanto[n] + dt / (2 * s.aparta), 1); continue; }      // se desempañan solas (a la mitad ya se ve bien) y luego se vuelven a empañar poco a poco, como lo que limpias
             const d = cola < 3 ? hypot(equis(i) - boca.x, ye(j) - boca.y) : 0;
             cuanto[n] = d > cola ? min(cuanto[n], clamp((d - ola + 0.45) / 0.45, 0, 1)) : max(cuanto[n] - seca, 0);
           }
           const a = antes, b = m.raton, dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+          if (dt) va += ((empana && !m.apoya ? hypot(dx, dy) / dt : 0) - va) * (1 - exp(-20 * dt));       // seguido, aunque el ratón avise menos veces que la pantalla
           if (l2 > 1e-7 && !m.apoya) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {       // el trazo, del sitio de antes al de ahora
             const x = equis(i) - a.x, y = ye(j) - a.y, k = clamp((x * dx + y * dy) / l2, 0, 1), d = hypot(x - k * dx, y - k * dy);
             if (d < R) cuanto[j * W + i] = max(cuanto[j * W + i], 1 - smoothstep(d, R * 0.55, R));
@@ -142,7 +144,8 @@ export const ESTORBOS = {
           for (let i = 0; i < cuanto.length; i++) datos[i] = cuanto[i] * 255;
           limpio.needsUpdate = true;
         },
-        guarda() { ola = 0; cuanto.fill(1); },
+        guarda() { ola = va = 0; cuanto.fill(1); },
+        frota: () => va,
         // Qué parte está limpia, en un punto o donde están los vasos
         limpias(p) {
           let bien = 0, son = 0;
@@ -284,19 +287,21 @@ vec2 nuca(vec2 p, float quien) {
     c = mix(c, cabeza, smoothstep(.030, -.022, s.x));
   }`,
     crea(m) {
-      const gente = [V4(), V4()], ALTO = 0.256, LEJOS = 0.625, CORONILLA = [0.49, 0.50, 0.55, 0.66];       // metros que mide una cabeza, a qué parte del camino entre el ojo y los vasos está, y hasta dónde llega el pelo de cada uno
-      const mirones = gente.map(() => ({ quien: floor(random() * 4), sitio: V3(), paso: V3(), fuera: true, lado: 0, lejos: 1, t: 0, fin: 0, entra: 1, sale: 1, queda: 1 })), v = V3();
-      // Llega uno. Se te pone delante de donde mires, y ahí se queda aunque gires la cámara: así se puede ver por un lado
+      const gente = [V4(), V4()], ALTO = 0.256, LEJOS = 0.625, CORONILLA = [0.49, 0.70, 0.56, 0.66];       // metros que mide una cabeza, a qué parte del camino entre el ojo y los vasos está, y hasta dónde llega el pelo de cada uno
+      const mirones = gente.map(() => ({ quien: floor(random() * 4), sitio: V3(), paso: V3(), fuera: true, vino: false, lado: 0, lejos: 1, t: 0, fin: 0, entra: 1, sale: 1, queda: 1 })), v = V3();
+      // Llega uno. Se te pone delante de donde mires, y ahí se queda aunque gires la cámara: así se puede ver por un lado.
+      // Con poca fuerza solo asoma la coronilla, más hacia un lado, y tarda en volver; con toda, te tapa de lleno y casi no descansa
       const llega = (q, i, f, s) => {
         const otro = mirones[1 - i], ox = otro.lado && otro.t < otro.fin ? (m.enPantalla(otro.sitio).x - m.foco.x) / m.metro : 1, juntos = abs(ox) < 0.25, era = q.quien;
         do q.quien = floor(random() * 4); while (q.quien === era || juntos && q.quien === otro.quien);
         const lado = juntos && ox > 0 ? -1 : juntos ? 1 : uno([-1, 1]);                         // si ya hay uno, se pone al otro lado
-        const x = lado * (juntos ? max(entre(0.07, 0.15), 0.21 - abs(ox)) : entre(0.02, 0.13)), y = lerp(-0.035, 0.115, f) + entre(-0.02, 0.02);
+        const poco = (1 - f) ** 2, tarda = 2.2 * poco;
+        const x = lado * (0.10 * poco + (juntos ? max(entre(0.07, 0.15), 0.21 - abs(ox)) : entre(0.02, 0.13))), y = lerp(-0.065, 0.115, f) + entre(-0.01, 0.01);
         q.lejos = m.hondo * LEJOS;
         m.enSala(m.foco.x + m.metro * x, m.foco.y + m.metro * y, q.lejos, q.sitio);              // hasta dónde llega la coronilla
         q.paso.setFromMatrixColumn(m.camara.matrixWorld, 0).multiplyScalar(entre(0.07, 0.15) * (juntos ? lado : uno([-1, 1])) * LEJOS);
         const [entra, sale] = s ? [0.45, 0.4] : [0.75, 0.65], queda = s ? s.queda * entre(0.85, 1.15) : entre(1.8, 3.0) * (0.6 + 0.6 * f);
-        Object.assign(q, { t: 0, entra, sale, queda, fin: entra + queda, libre: s ? entre(0.3, 0.8) : entre(0.5, 1.5) * (1.8 - 1.5 * f), lado: uno([-1, 1]) });
+        Object.assign(q, { t: 0, entra, sale, queda, fin: entra + queda, libre: s ? entre(0.3, 0.8) + tarda : entre(0.5, 1.5) * (1.8 - 1.5 * f), pausa: q.vino ? tarda : 0, vino: true, lado: uno([-1, 1]) });
       };
       return {
         u: { gente: { value: gente } },
@@ -307,7 +312,7 @@ vec2 nuca(vec2 p, float quien) {
             if (viene && (q.fuera || q.t > q.fin + q.sale + q.libre)) {
               const espera = q.fuera ? s ? (s.tarda ?? 0) + i * entre(0.1, 0.4) : i * 1.3 : 0;
               llega(q, i, f, s);
-              q.t = -espera;
+              q.t = -espera - (q.fuera && s ? q.pausa : 0);
             } else if (!viene && !q.fuera) {                   // se aparta deprisa; si aún no había asomado, no llega a salir
               if (q.t <= 0) q.lado = 0;
               else if (q.t < q.fin) { q.fin = q.t; q.sale = s?.aparta ?? 0.28; }
@@ -321,7 +326,7 @@ vec2 nuca(vec2 p, float quien) {
             gente[i].set(p.x + 0.29 * alto * q.lado * (1 - sube), lerp(-0.5 - alto * 0.8, p.y - alto * CORONILLA[q.quien], sube), sube > 0.001 && p.z > 0.1 ? alto : 0, q.quien);
           }
         },
-        guarda() { for (const q of mirones) { q.fuera = true; q.lado = 0; } },
+        guarda() { for (const q of mirones) { q.fuera = true; q.vino = false; q.lado = 0; } },
       };
     } },
 

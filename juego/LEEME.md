@@ -1,13 +1,13 @@
 # Trile: material para el juego
 
 ## Probar el ejemplo
-Doble clic en `trile.html`. Lleva todo dentro (modelo, código, imágenes, tipografía y Three.js): no necesita servidor, internet ni los demás archivos.
+Doble clic en `trile.html`. Lleva todo dentro (modelo, código, imágenes, sonidos, tipografía y Three.js): no necesita servidor, internet ni los demás archivos.
 
 Arrastra para mover la cámara y usa la rueda (o pellizca) para acercarte, también mientras mezcla. Un clic sin arrastrar elige vaso.
 
 Teclas: `1` `2` `3` eligen vaso (de izquierda a derecha, tal como los ves), `T` acusa, `C` centra la cámara, `M` quita el sonido, `F` muestra u oculta los fotogramas por segundo, `D` abre el panel de pruebas, `Esc` pausa y `Intro` pasa a la ronda siguiente. El récord se guarda en el navegador.
 
-La barra de arriba a la derecha es el volumen general; también está en la pausa (en un móvil en vertical, durante la partida solo ahí). El juego recuerda dónde la dejas.
+La barra de arriba a la derecha es el volumen general. El botón de al lado abre otras tres: música, efectos (los vasos, los botones, ganar y perder, lo que tomas) y ambiente (el murmullo del bar y los vítores). Las cuatro están también en la pausa; en un móvil en vertical, durante la partida, solo ahí. El juego recuerda dónde las dejas. La música y el ambiente empiezan al 70 %, para poder subirlos. Los navegadores no dejan sonar nada hasta el primer clic.
 
 La primera vez que juegas sale un tutorial de unos 40 segundos: enseña a cámara lenta y de cerca cómo roba la bola con cada mano. Se salta con el botón o con `Intro`, y se puede volver a ver en el menú, en «Cómo se juega».
 
@@ -16,13 +16,13 @@ A veces Remy hace trampas: al acabar un cruce inclina el vaso, saca la bola por 
 - Si lo pillas, pulsa «¡Trampa!». Subes de nivel, y si ha sido mientras movía los vasos ganas además un comodín.
 - Si pierdes (fallas el vaso, la tenía él o le acusas sin razón) vuelves al nivel 1. Con un comodín, se gasta y sigues en el mismo nivel.
 
-Si ganas dos rondas seguidas, Remy empieza a invitarte: una cerveza, un chupito, una absenta, un café, unas setas, un somnífero o una pastilla. Lo aceptas (`B`) o dices «No, gracias» (`N`). Si lo tomas, juegas la ronda viendo peor, y si la ganas te llevas un comodín. Cada cosa que tomas en la misma racha pega más. Lo que queda (vasos, taza, frasco) se queda a un lado de la mesa hasta que pierdes. La absenta hace ver vasos que no existen: si un vaso se mueve sin que lo lleve ninguna mano, es falso.
+Si ganas dos rondas seguidas, Remy empieza a invitarte antes de enseñarte la bola: una cerveza, un chupito, una absenta, un café, unas setas, un somnífero o una pastilla. Lo aceptas (`B`) o dices «No, gracias» (`N`), y entonces te enseña dónde empieza la bola. Si lo tomas, juegas toda la ronda viendo peor, y si la ganas te llevas un comodín. Cada cosa que tomas en la misma racha pega más. Lo que queda (vasos, taza, frasco) se queda a un lado de la mesa hasta que pierdes. La absenta hace ver vasos que no existen: si un vaso se mueve sin que lo lleve ninguna mano, es falso.
 
-Al subir de nivel hay también sorpresas mientras mezcla, sin que nadie te pregunte:
-- Desde el nivel 4, la gente se acerca a mirar y te tapa los vasos. Gira la cámara para ver por un lado, o acércate. Desde el nivel 8 vienen de dos en dos.
-- Desde el nivel 6, a veces Remy te echa el aliento y te empaña las gafas. Se limpian pasando por encima el ratón o, en un móvil, el dedo.
+Al subir de nivel hay también sorpresas, sin que nadie te pregunte:
+- Desde el nivel 4, la gente se acerca a mirar mientras mezcla. Al principio solo asoman por abajo; en cada nivel te tapan los vasos un poco más. Gira la cámara para ver por un lado, o acércate. Desde el nivel 8 vienen de dos en dos.
+- Desde el nivel 6, a veces Remy te echa el aliento antes de enseñarte la bola y te empaña las gafas. Se limpian pasando por encima el ratón o, en un móvil, el dedo; si no, no verás bien dónde empieza la bola.
 
-Hay como mucho una por ronda, ninguna si has tomado algo, y nunca tapan el momento en que Remy roba la bola. No dan comodín. La primera vez que sale cada una, el juego la explica antes de mezclar.
+Hay como mucho una por ronda, ninguna si has tomado algo, y nunca tapan el momento en que Remy roba la bola: ahí los mirones se apartan y las gafas se desempañan un momento. Cuando no roba pasa lo mismo en algún cambio, así que no lo delata. No dan comodín. La primera vez que sale cada una, el juego la explica y espera unos segundos a que te la quites de encima.
 
 ### Panel de pruebas
 Con la tecla `D` se abre un panel con cuatro pestañas: «Dificultad» (velocidad, número de cambios y engaños), «Invitaciones», «Sorpresas» y «Efectos».
@@ -34,7 +34,7 @@ Con la tecla `D` se abre un panel con cuatro pestañas: «Dificultad» (velocida
   - «Sin marear»: catorce que tapan, confunden o quitan detalle sin mover la cámara, sin deformar la imagen y sin fogonazos. Son sin gafas, daltónico, punto ciego, vasos fantasma, gafas empañadas (se limpian pasando el ratón o el dedo), tinta de calamar, moscas, mirones, cortina de cuentas, confeti, reflejo, videovigilancia, mala cobertura y luz de vela. El juego solo usa tres: los vasos fantasma, en la absenta, y los mirones y las gafas empañadas, de sorpresa.
   - «Bebidas y bar»: las siete cosas a las que invita Remy, con lo que se ha puesto en «Invitaciones», y seis accidentes del bar. De estos trece, el juego solo usa por su cuenta los siete primeros.
 - La pestaña «Invitaciones» dice cuándo te invita Remy y a qué. Arriba, tras cuántas rondas ganadas seguidas empieza («Tras ganar») y con qué probabilidad («Te invita»; a 0 no invita nunca y desaparece de «Cómo se juega»). Debajo se elige una de las siete, y cada una lleva sus reglas (cuánto sale, cuánto pega, rondas que dura y comodines que da) y su aspecto, repartido en movimiento, vista y color. Todas tienen las mismas barras, así que se pueden mezclar: una cerveza que tiemble, un café que dé sueño, unas setas con vasos fantasma... «Ver el efecto» lo enseña mientras mueves las barras, con la fuerza de la primera; «Que me invite» empieza una ronda en la que Remy te sirve esa. Con «Cuánto sale» a 0, esa no sale nunca.
-- La pestaña «Sorpresas» es para los mirones y las gafas empañadas. De cada una se elige desde qué nivel sale, cuánto sale, cuánto estorba en ese nivel y cuánto más en cada nivel siguiente; de los mirones, además, desde qué nivel vienen de dos en dos y cuánto se queda cada uno, y de las gafas, cuánto tardan en volver a empañarse. «Ver en la mezcla» la enseña en bucle en el nivel elegido, aunque ahí todavía no salga; «Jugar con esto» empieza una ronda de verdad con ella; «Volver a explicarla» hace que el juego la explique otra vez como si fuera la primera. Con «Cuánto sale» a 0, no sale nunca.
+- La pestaña «Sorpresas» es para los mirones y las gafas empañadas. De cada una se elige desde qué nivel sale, cuánto sale, cuánto estorba en ese nivel y cuánto más en cada nivel siguiente; de los mirones, además, desde qué nivel vienen de dos en dos y cuánto se queda cada uno, y de las gafas, cuánto tardan en volver a empañarse. Lo que estorban los mirones va de menos a más: al 5 % solo asoman, al 50 % tapan de media la cuarta parte de los vasos y al 100 %, más de la mitad. «Ver en la mezcla» la enseña en bucle en el nivel elegido, aunque ahí todavía no salga; «Jugar con esto» empieza una ronda de verdad con ella; «Volver a explicarla» hace que el juego la explique otra vez como si fuera la primera. Con «Cuánto sale» a 0, no sale nunca.
 - Si algo dura varias rondas, no te invita a otra hasta que se te pasa. El premio llega al ganar la última; si pierdes antes, se te pasa y no hay premio.
 - «Foto con flash» y «Apagones» dan cambios bruscos de luz. Si acaban en el juego, conviene avisar de ello y poder quitarlos, por la epilepsia fotosensible.
 - Los cambios duran hasta cerrar la pestaña del navegador. Para dejarlos fijos: «Copiar configuración», abajo del todo, pega lo copiado encima de todo `ejemplo_web/ajustes.js` y vuelve a empaquetar. Si había algún efecto encendido, va apuntado en la última línea.
@@ -54,8 +54,9 @@ Para ver los cambios sin empaquetar cada vez: `node servidor.js` y abre http://l
 | `assets/trile.json` | Medidas, posiciones de los sitios y tiempos de cada movimiento |
 | `assets/trile.blend` | Lo mismo para tocarlo en Blender (cada movimiento es una pista NLA, silenciada) |
 | `ejemplo_web/` | Juego mínimo que funciona. `trile.js` maneja el modelo, `enlaces.js` une los movimientos, `camara.js` mueve la cámara (límites y suavidad, al principio del archivo), `trampa.js` calcula el robo de la bola y cómo la enseña, `dedos.js` separa al cargar los dedos que se atravesaban, `main.js` son las reglas, `mezcla.js` decide cada mezcla antes de empezarla (qué vasos cambian, cuándo roba o finge y cuándo se nota la sorpresa), `ajustes.js` los números de la dificultad, de cada invitación y de las sorpresas, `tutorial.js` el tutorial (planos de cámara, velocidades y textos), `dev.js` el panel de pruebas, `efectos.js` los efectos que estorban la vista (cada uno es una receta corta, al principio del archivo), `estorbos.js` los que no marean (cada uno es una pieza suelta: para quitarlo, se borra la suya), `glsl.js` lo que comparten los dibujos de esos dos y `copas.js` lo que ofrece Remy: cómo es cada cosa (todo hecho con código, sin modelos aparte), el gesto al servirla y cómo te la tomas |
-| `ejemplo_web/` (aspecto) | `index.html` y `estilo.css` son las pantallas; `interfaz.js` pinta marcador, mensajes y naipes (en los mensajes, `*así*` se resalta, `{así}` va encima en pequeño y `#` es un naipe); `escena.js` pone la luz, el bar, el tapete y la mesa; `sonido.js` calcula todos los sonidos (no hay archivos de audio); `gorro.js` le pone a Remy el gorro de Navidad, con su pelusa, y le aplasta el pelo de debajo (sitio, tamaño e inclinación, al principio del archivo) |
+| `ejemplo_web/` (aspecto) | `index.html` y `estilo.css` son las pantallas; `interfaz.js` pinta marcador, mensajes y naipes (en los mensajes, `*así*` se resalta, `{así}` va encima en pequeño y `#` es un naipe); `escena.js` pone la luz, el bar, el tapete y la mesa; `sonido.js` pone los sonidos (el volumen de cada uno, en decibelios, está al principio del archivo); `gorro.js` le pone a Remy el gorro de Navidad, con su pelusa, y le aplasta el pelo de debajo (sitio, tamaño e inclinación, al principio del archivo) |
 | `ejemplo_web/arte/` | Logo, naipe del comodín, fondo de 360°, tapete y su relieve, el gorro en 3D (`gorro.glb`) y la tipografía Cuprum. Para cambiar una imagen, sustitúyela con el mismo nombre y vuelve a empaquetar |
+| `ejemplo_web/sonidos/` | Las grabaciones, en MP3. No está en este repositorio, porque los sonidos no se pueden repartir sueltos: van dentro del juego (`index.html`). Para cambiar una, sustitúyela con el mismo nombre y vuelve a empaquetar. Las cinco que se repiten (`roce`, `bola`, `gafas`, `murmullo` y `musica`) llevan 0,1 segundos de más por delante y por detrás, y lo que dura su vuelta va en `VUELTAS`, en `sonido.js` |
 | `fuente/` | Con lo que se ha generado. El juego no lo necesita |
 
 ## Movimientos (velocidad 1, 24 fotogramas por segundo)
@@ -93,6 +94,8 @@ Para ver los cambios sin empaquetar cada vez: `node servidor.js` y abre http://l
 
 ## Licencias
 Three.js es MIT (`ejemplo_web/lib/LICENSE`). La tipografía Cuprum, de Jovanny Lemonad, es SIL OFL 1.1 (`ejemplo_web/arte/Cuprum-OFL.txt`; hay que repartirla con ese texto). Las imágenes de `arte/` están generadas con ComfyUI en este equipo (Krea 2 y CHORD), y el gorro también (Pixal3D), a partir de una foto de un gorro: mira las condiciones de esos modelos y de la foto antes de publicar o vender el juego.
+
+Los sonidos son de [Soundza](https://soundza.com): se pueden usar gratis, también en un juego que se venda, y no hay que citarlos, aunque agradecen un enlace a su página. No se pueden revender ni repartir sueltos tal cual, ni usar para entrenar modelos de IA ([condiciones](https://soundza.com/license)). Ocho están hechos con IA: la música, los tres golpes de vaso, el roce, la bola, las gafas y el botón.
 
 Remy viene de Mixamo (condiciones consultadas el 25-12-2026: [FAQ de Mixamo](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html), [condiciones generales de Adobe](https://www.adobe.com/legal/terms.html) y [mensaje del foro de Adobe](https://community.adobe.com/questions-696/mixamo-faq-licensing-royalties-ownership-eula-and-tos-589400)):
 - Se puede publicar y vender el juego con Remy dentro, sin pagar ni citar a Adobe.

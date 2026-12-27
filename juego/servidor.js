@@ -1,7 +1,7 @@
 // Servidor local sin instalar nada:  node servidor.js  ->  http://localhost:5173/ejemplo_web/
 const http = require('http'), fs = require('fs'), path = require('path');
 const RAIZ = __dirname, PUERTO = process.env.PORT || 5173;
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ttf': 'font/ttf' };
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ttf': 'font/ttf', '.mp3': 'audio/mpeg' };
 http.createServer((req, res) => {
   let ruta;
   try { ruta = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400).end(); return; }

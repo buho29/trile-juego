@@ -15,5 +15,7 @@ También puedes descargar `index.html` y abrirlo con doble clic: lleva todo dent
 ## Qué falta
 Remy es un personaje de Mixamo (Adobe) y sus archivos no se pueden repartir sueltos. Por eso no están `juego/assets/trile.glb`, `trile.blend`, las texturas de Remy ni las carpetas `trile_...` que nombra el LEEME. Sin `trile.glb` no funcionan ni `empaquetar.js` ni la versión de `ejemplo_web/`; para jugar, usa `index.html`.
 
+Tampoco está `juego/ejemplo_web/sonidos/`: los sonidos son de [Soundza](https://soundza.com) y no se pueden repartir sueltos. Van dentro de `index.html`.
+
 ## Licencias
 Los componentes de terceros conservan su licencia. Están en «Licencias», en [`juego/LEEME.md`](juego/LEEME.md).

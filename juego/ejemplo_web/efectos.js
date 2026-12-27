@@ -226,6 +226,8 @@ export class Efectos {
     this.nota = 1;                                  // cuánto se notan ahora (0 a 1), y cuánto se tienen que notar
     this.meta = 1;
     this.t = this.espera = 0;
+    this.alOir = () => {};                          // (qué, cuánto se nota): lo que se oye de lo que has tomado. Lo pone main.js
+    this.aCiegas = false;                           // tienes los ojos tan cerrados que no ves la mesa
     this.ensayo = null;                             // estorbos que hay que probar en el próximo dibujo sin que se noten
     this.imagen = this.tapado = null;               // la escena (y los dos turnos del rastro), y con los estorbos encima
     this.raton = new THREE.Vector2(0, -0.2);
@@ -248,14 +250,21 @@ export class Efectos {
     return min(f, 1);
   }
 
+  // Empieza a notarse, si no se notaba ya
+  estrenar(clave) {
+    if (this.cuanto(clave)) return;
+    this.reloj[clave] = 0;
+    this.hipo = 1 + 1.5 * Math.random();            // en qué segundo toca el siguiente
+    this.vistos = false;                            // si ya ha salido algún vaso fantasma
+  }
   poner(clave, f) {
-    if (!this.cuanto(clave)) this.reloj[clave] = 0;
+    this.estrenar(clave);
     this.fuerza[clave] = f;
     if (!this.hay) this.soltar();
   }
 
   beber(clave, fuerza) {
-    if (!this.cuanto(clave)) this.reloj[clave] = 0;
+    this.estrenar(clave);
     this.copa = { clave, fuerza };
   }
   // La sorpresa de la ronda. No se nota hasta que se ponga abierta a true, y se acaba sola cuando toca elegir vaso
@@ -266,6 +275,18 @@ export class Efectos {
   }
   // Gafas empañadas: qué parte de la mesa se ve limpia, o de donde apunta un dedo o el ratón
   limpias(e) { return this.estorbos.hechos.vaho && this.cuanto('vaho') ? this.estorbos.hechos.vaho.limpias(e && this.punto(e)) : 1; }
+
+  // Lo deprisa que se están limpiando ahora mismo, en altos de la pantalla por segundo
+  get frota() { return this.cuanto('vaho') ? (this.estorbos.hechos.vaho?.frota() ?? 0) * this.nota : 0; }
+
+  // Lo que se oye de una cosa que has tomado. de y a: los segundos que llevaba en el fotograma anterior y los que lleva ahora
+  oye(b, f, de, a) {
+    const nota = min(2 * f, 1), ritmo = 2.1, golpe = t => floor(t * ritmo - 0.06);      // el corazón, a la vez que late la vista
+    if (b.latido && golpe(a) > golpe(de)) this.alOir('latido', nota * min(b.latido, 1));
+    if (b.sueno && de < 1.4 && a >= 1.4) this.alOir('bostezo', nota);                    // la primera vez que se cierran los ojos
+    if ((b.balanceo || b.vueltas) && a > this.hipo) { this.alOir('hipo', nota); this.hipo = a + 5 + 6 * Math.random(); }
+    if (b.fantasmas && !this.vistos && this.estorbos.hechos.fantasmas?.salen()) { this.vistos = true; this.alOir('fantasma', nota); }
+  }
 
   // Prepara los programas de la tarjeta gráfica antes de que hagan falta, para que el primer trago no dé un tirón. Y esos estorbos, si se le piden
   async calentar(escena, camara, claves = []) {
@@ -291,10 +312,12 @@ export class Efectos {
     if (this.sorpresa && !this.nota && !this.meta) { this.sorpresa = null; if (!this.hay) this.soltar(); }
     const ensayo = this.ensayo;
     this.ensayo = null;
+    this.aCiegas = false;
     if (!ensayo && (!this.hay || !this.nota)) { this.vale = false; this.estorbos.descansa(); return r.render(escena, camara); }
     this.preparar();
     this.t += dt;
     const o = this.mezcla(dt), u = this.final.uniforms;
+    this.aCiegas = o.parpados > 0.6;
     this.estorbos.mueve({ ...Object.fromEntries((ensayo ?? []).map(k => [k, 1e-4])), ...this.puestos }, this.nota, dt, camara, this.sorpresa);
 
     this.espera += dt;
@@ -348,7 +371,10 @@ export class Efectos {
     for (const m of manchas) m.z = 0;
     for (const k in EFECTOS) {
       const f = this.cuanto(k), b = INVITACIONES[k];
-      if (f) EFECTOS[k].receta?.(o, f * this.nota, this.reloj[k] += dt * (b?.ritmo ?? 1), b);
+      if (!f) continue;
+      const antes = this.reloj[k];
+      EFECTOS[k].receta?.(o, f * this.nota, this.reloj[k] += dt * (b?.ritmo ?? 1), b);
+      if (b) this.oye(b, f * this.nota, antes, this.reloj[k]);
     }
     return o;
   }

@@ -5,10 +5,10 @@ import { LADOS } from './trampa.js';
 const CRUCES = ['AB', 'BA', 'BC', 'CB', 'AC', 'CA'];
 const cual = cuantos => Math.floor(Math.random() * cuantos), azar = lista => lista[cual(lista.length)];
 
-// Puede robar la bola con una mano. La otra (o las dos, si no roba) dobla los dedos muchas veces sin tener nada
-function inventar(cambios, sitio, roba, puede) {
+// Puede robar la bola con una mano, desde el cruce primero. La otra (o las dos, si no roba) dobla los dedos muchas veces sin tener nada
+function inventar(cambios, sitio, roba, puede, primero) {
   let ladron = roba ? azar(LADOS) : null, robo = -1;
-  const robaEn = cual(cambios - 1);             // deja un cruce de margen: la izquierda no puede robar desde A
+  const robaEn = primero + cual(cambios - 1 - primero);      // deja un cruce de margen: la izquierda no puede robar desde A
   const farolEn = Object.fromEntries(LADOS.map(l => [l, l !== ladron && Math.random() < AJUSTES.farol ? cual(cambios) : -1]));
   let va = sitio;                               // dónde está la bola, o dónde estaría si la ha robado
   let vacios = Math.max(Math.ceil(cambios * (1 - AJUSTES.conBola) - 1e-9) - 1, 0);     // cuántos cruces pueden ir sin ella
@@ -28,18 +28,15 @@ function inventar(cambios, sitio, roba, puede) {
   return { pasos, robo };
 }
 
-// pasos: un cambio de vasos cada uno, { de, a, trucos, tapa }. tapa: si la sorpresa se puede notar en ese cambio; antes: si ya se nota al empezar.
-// La sorpresa nunca tapa el cambio en el que Remy roba. Y no lo delata: cuando no roba, pasa lo mismo
+// Devuelve un cambio de vasos detrás de otro: { de, a, trucos, tapa }. tapa: si la sorpresa se puede notar en ese cambio.
+// La sorpresa nunca tapa el cambio en el que Remy roba. Y no lo delata: cuando no roba, hay otro en el que pasa lo mismo
 export function planear({ cambios, sitio, roba, puede, sorpresa }) {
-  const aliento = sorpresa === 'vaho' ? Math.min(2 + cual(Math.max(cambios - 4, 1)), cambios - 1) : Infinity;    // cuándo te empaña las gafas: si roba, ya lo ha hecho
-  if (aliento < 2) roba = false;
-  let plan;
-  do plan = inventar(cambios, sitio, roba, puede); while (sorpresa && roba && (plan.robo < 0 || plan.robo > aliento - 2));
-  const hueco = plan.robo < 0 ? Math.max(inventar(cambios, sitio, true, puede).robo, 0) : plan.robo;      // el cambio en el que los mirones se apartan
-  const tapa = { vaho: i => i >= aliento, mirones: i => i < hueco || i > hueco && cambios - hueco > 2 }[sorpresa] ?? (() => false);
-  plan.pasos.forEach((p, i) => { p.tapa = tapa(i); });
-  plan.antes = sorpresa === 'mirones' && hueco > 0;
-  return plan;
+  const vaho = sorpresa === 'vaho', primero = vaho ? Math.min(1, cambios - 2) : 0;      // las gafas siguen empañadas por lo menos en el primero
+  const inventa = si => inventar(cambios, sitio, si, puede, primero), conRobo = () => { let p; do p = inventa(true); while (p.robo < 0); return p; };
+  if (!sorpresa) return inventa(roba).pasos;
+  const plan = roba ? conRobo() : inventa(false), hueco = roba ? plan.robo : conRobo().robo;      // el cambio en el que los mirones se apartan y las gafas se desempañan
+  plan.pasos.forEach((p, i) => { p.tapa = i < hueco || i > hueco && (vaho || cambios - hueco > 2); });      // si queda poco, los mirones ya no vuelven
+  return plan.pasos;
 }
 
 // Qué sorpresa toca en un nivel, o ninguna

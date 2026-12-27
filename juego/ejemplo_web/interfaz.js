@@ -59,12 +59,19 @@ export const ui = {
   cruces(total) { $('cruces').replaceChildren(...Array.from({ length: total }, () => document.createElement('li'))); },
   cruce(i) { [...$('cruces').children].forEach((li, k) => { li.className = k < i ? 'ya' : k === i ? 'ahora' : ''; }); },
 
-  // Barras de volumen (la de arriba y la de la pausa), de 0 a 1
-  barras: document.querySelectorAll('.volumen input'),
-  volumen(v) {
-    document.body.classList.toggle('callado', !v);
-    $('sonido').setAttribute('aria-pressed', String(!v));
-    for (const b of this.barras) { b.value = v * 100; b.style.setProperty('--v', v); }
+  // Barras de volumen, de 0 a 1: la general y la de cada canal, arriba y en la pausa
+  barras: document.querySelectorAll('input[data-canal]'),
+  volumen(canal, v) {
+    if (canal === 'general') {
+      document.body.classList.toggle('callado', !v);
+      $('sonido').setAttribute('aria-pressed', String(!v));
+    }
+    for (const b of this.barras) if (b.dataset.canal === canal) { b.value = v * 100; b.style.setProperty('--v', v); }
+  },
+  // Abre o cierra las barras de música, efectos y ambiente que cuelgan de la de arriba
+  mezclador(si = $('mezclador').hidden) {
+    $('mezclador').hidden = !si;
+    $('mezcla').setAttribute('aria-expanded', String(si));
   },
 
   // Visor de fotogramas por segundo; se recuerda si está oculto
@@ -86,4 +93,5 @@ export const ui = {
   hayDialogo() { return !!document.querySelector('dialog[open]'); },
 };
 
+addEventListener('pointerdown', e => { if (!e.target.closest?.('#iconos .volumen')) ui.mezclador(false); });
 try { ui.verFps(localStorage.getItem('trile.fps') !== '0'); } catch { ui.verFps(true); }

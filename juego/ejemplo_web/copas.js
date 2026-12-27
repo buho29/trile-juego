@@ -349,14 +349,14 @@ export class Copas {
     return this.hecho = { clip: e.hacerClip('invitar', poses), puntos };
   }
 
-  // Deja hecho lo que tarda (el gesto, la copa y sus programas de la tarjeta gráfica) para que no entre a tirones
+  // Deja hecho lo que tarda (el gesto, la copa y sus programas de la tarjeta gráfica) para que no entre a tirones. Hay que esperar a que acabe
   preparar(clave, renderer, camara) {
     this.gesto();
     const copa = this.lista = new Copa(clave);
     copa.position.y = -4;                                  // bajo el suelo: se dibuja, pero no se ve
     copa.traverse(o => { o.frustumCulled = false; });
     this.escena.add(copa);
-    renderer.compileAsync(this.escena, camara);
+    return renderer.compileAsync(this.escena, camara);
   }
 
   // Remy te la sirve (hay que estar en reposo)
