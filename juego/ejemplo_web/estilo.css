@@ -160,9 +160,7 @@ body:has(#saltar:not([hidden])) #marcador{opacity:0}      /* en el tutorial y la
 #accion button{pointer-events:auto;animation:llega .4s var(--salta)}
 #saltar{border:0;border-radius:12px;padding:11px 26px;font-size:20px;background:#0c1517c4;transition:background .2s}
 #saltar:hover{background:#1d3236}
-[data-pantalla=juego] #ver-tutorial{display:none}   /* solo desde el menú: cortaría la ronda */
 #reglas{width:min(92vw,660px)}#reglas form{display:inline-block;margin-right:22px}
-#ver-tutorial{margin-top:10px}
 @keyframes llega{from{opacity:0;transform:translateY(22px)}}
 
 /* Apostar: fichas de verdad, con las marcas del canto, que se hunden al pulsar. Cada una con su nombre al lado */
@@ -188,7 +186,7 @@ body:has(#saltar:not([hidden])) #marcador{opacity:0}      /* en el tutorial y la
 .moneda:is(:hover,.marcada) small{color:#ffcf5c}
 #banca{margin:0;font-size:clamp(16px,1.25vw,18px);color:var(--humo)}#banca b{color:var(--marfil)}
 #plantarse{padding:8px 0;font-size:clamp(16px,1.25vw,18px);color:var(--humo)}#plantarse:hover{color:var(--marfil)}#plantarse b{color:inherit}
-#borrar-record{padding:4px 0;font-size:inherit;line-height:1.2;color:var(--humo)}#borrar-record:disabled{text-decoration:none;cursor:default}
+dd .enlace{display:block;padding:2px 0;font-size:inherit;line-height:1.2;color:var(--humo)}dd .enlace:hover{color:var(--marfil)}#borrar-record:disabled{text-decoration:none;cursor:default}
 .enlace.duda,#plantarse.duda,#borrar-record.duda{color:#ffcf5c;text-decoration-color:#ffcf5c}
 #jugar small{display:block;margin-top:.22em;font-size:.6em;font-weight:400;line-height:1}
 
@@ -292,7 +290,8 @@ kbd{font:inherit;font-weight:700;color:var(--marfil);background:#0c1517;border-r
 #descanso .ficha{width:100%}
 #descanso .canales{margin-top:18px;font-size:clamp(18px,1.7vw,21px)}
 #descanso .enlace{display:block;margin-top:12px;padding-left:0}
-#descanso :is(#ver-fps:has(+#ver-pruebas:not([hidden])),#ver-pruebas){display:inline-block;margin-right:28px}
+#descanso :is(#ver-reglas,#pausa-tutorial,#ver-fps:has(+#ver-pruebas:not([hidden])),#ver-pruebas){display:inline-block;margin-right:28px}
+@media (min-height:521px){#descanso :is(#pausa-tutorial,#ver-pruebas){margin-right:0!important}}
 .tactil{display:none}
 @media (pointer:coarse){.tactil{display:inline}.raton{display:none!important}}
 

@@ -26,7 +26,7 @@ Empiezas con 100 €. Antes de cada ronda eliges cuánto te juegas: la mínima, 
 
 La partida se guarda sola en el navegador, y al volver el menú ofrece «Seguir»: nivel, dinero, comodines, lo que has bebido y su efecto, las copas vacías y la gente del bar. Se apunta al ir a apostar, al poner la ficha, al beber y en cuanto se sabe el resultado, así que da igual cómo salgas. Si sales con una apuesta en la mesa, al volver Remy mezcla otra vez con esa misma apuesta; si ya habías fallado, has fallado. Las partidas que empieza el panel de pruebas no se guardan ni tocan la guardada.
 
-El tutorial de la primera vez dura unos 40 segundos: enseña a cámara lenta y de cerca cómo roba la bola con cada mano. Se salta con el botón o con `Intro`, y se puede volver a ver en el menú, en «Cómo se juega».
+El tutorial de la primera vez dura unos 40 segundos: enseña a cámara lenta y de cerca cómo roba la bola con cada mano. Se salta con el botón o con `Intro`, y se puede volver a ver desde la pausa o en «Cómo se juega»; si estabas jugando, al acabar sigues donde ibas.
 
 A veces Remy hace trampas: al acabar un cruce inclina el vaso, saca la bola por detrás y se la guarda en una mano. Con la derecha la coge en el momento; con la izquierda la deja detrás del vaso y la recoge al soltarlo. Desde enfrente casi no se ve; desde un lado o por detrás, sí. Muchas veces dobla los dedos de una mano, o de las dos, sin tener nada: ver dos dedos doblados no significa nada.
 

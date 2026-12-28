@@ -111,6 +111,7 @@ let caja = Promise.resolve();                  // Remy, cobrando o pagando la ro
 let cuentas = null;                            // lo que va a salir en la cuenta
 let decidida = null;                           // la ronda ya tiene resultado, pero aún no se ha cobrado: { bien, por, comodin (si te has ganado uno al pillarle) }
 let suelta = false;                            // la ha empezado el panel de pruebas: ni se guarda ni toca la que tuvieras guardada
+let ultima = null;                             // lo último que se apuntó de esta partida, también si es suelta
 let porSeguir = null;                          // la guardada, hasta que se vuelve a sentar a la mesa
 const explicadas = new Set(guarda.explicadas); // sorpresas que ya sabe cómo quitarse de encima
 // Si cambias de modo a media partida, el récord es el del más fácil de los que hayas usado
@@ -185,8 +186,9 @@ function comentar(tema, { a = 1, siempre = false } = {}) {
 // Se apunta cada vez que cambia algo que cuenta: al ir a apostar, al poner la ficha, al beber y en cuanto se sabe quién ha ganado la ronda. Así da igual cómo salgas,
 // y salir a medias no sirve para librarse: la apuesta sigue en la mesa y, si ya habías fallado, has fallado
 function apuntar() {
-  if (suelta || !cuentas || !cuentas.rondas && !apuesta) return;
-  guarda.partida = { v: VERSION, nivel, rondas, comodines, racha, dinero, banca, apuesta, elegida, trago, decidida, cuentas, probando, copas: copas.vacias.map(c => c.clave), corro: corrillo.apuntes };
+  if (!cuentas || !cuentas.rondas && !apuesta) return;
+  ultima = structuredClone({ v: VERSION, nivel, rondas, comodines, racha, dinero, banca, apuesta, elegida, trago, decidida, cuentas, probando, copas: copas.vacias.map(c => c.clave), corro: corrillo.apuntes });
+  if (!suelta) guarda.partida = ultima;
 }
 const animoDe = () => dinero > 6 * cuentas.empezo ? 'preocupado' : dinero < cuentas.empezo / 2 ? 'pillo' : 'tranquilo';
 // Lo deja todo como estaba, encima de una partida recién estrenada
@@ -273,7 +275,7 @@ async function apostar() {
 
 // Una partida nueva: dinero, nivel y gente del bar
 function estrenar(n = 1) {
-  cuentas = null;                               // de la partida de antes ya no se guarda nada, tampoco en qué modo iba
+  cuentas = ultima = null;                      // de la partida de antes ya no se guarda nada, tampoco en qué modo iba
   nivel = n; rondas = comodines = racha = apuesta = 0;
   trago = decidida = null;
   dinero = Math.max(AJUSTES.dinero, n > 1 ? 5 * minima(n) : 0); banca = AJUSTES.banca;
@@ -777,6 +779,13 @@ async function ensenarTrucos() {
   sentarse();
 }
 
+// Desde la pausa: deja la partida como está apuntada y, al acabar, la sigue
+function tutorialEnPartida() {
+  for (const id of ['reglas', 'descanso']) document.getElementById(id).close();
+  cortar();
+  porSeguir = ultima;
+  ensenarTrucos();
+}
 // A jugar: por donde ibas, si había una partida guardada
 function sentarse() {
   if (porSeguir) retomar(porSeguir);
@@ -965,7 +974,8 @@ function menu() {
 }
 ui.alEmpezarOtra = () => { sonido.empezar(); sonido.boton(); guarda.partida = null; ui.menu(null); empezar(false); };
 pulsar('jugar', () => empezar(!guarda.visto));
-pulsar('ver-tutorial', () => { document.getElementById('reglas').close(); empezar(true); });
+pulsar('ver-tutorial', () => { if (document.body.dataset.pantalla === 'juego') return tutorialEnPartida(); document.getElementById('reglas').close(); empezar(true); });
+pulsar('pausa-tutorial', tutorialEnPartida);
 pulsar('saltar', () => alSaltar());
 pulsar('boton', () => { ui.boton.hidden = true; estrenar(nivel); partida(); });
 pulsar('otra', otraVez);
