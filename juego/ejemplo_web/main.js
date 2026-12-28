@@ -13,6 +13,7 @@ import { INVITACIONES, DEV } from './ajustes.js';
 import { AJUSTES, SORPRESAS, GANCHO, MODOS, CLAVES, modo, ponerModo, masFacil } from './dificultad.js';
 import { planear, queSorpresa, cuantoEstorba, donde } from './mezcla.js';
 import { Dev } from './dev.js';
+import { Aviso } from './aviso.js';
 import { tutorial } from './tutorial.js';
 import { Efectos } from './efectos.js';
 import { Copas, COPAS } from './copas.js';
@@ -210,7 +211,7 @@ async function apostar() {
   vida.estado = 'espera';
   await Promise.race([caja, espera(600)]);
   ui.fueraGancho();                             // las fichas de apostar salen por ese lado
-  ui.apostar(lista, { marcada: cual < 0 ? 0 : cual, banca: `A Remy le quedan *${euros(banca)}*`, plantarse: primera ? 0 : dinero });
+  ui.apostar(lista, { marcada: cual < 0 ? 0 : cual, banca: `A Remy le quedan *${euros(banca)}*`, plantarse: primera ? 0 : dinero, primera });
   const elige = await new Promise(ok => {
     for (const [i, b] of ui.monedas.entries()) b.onclick = () => { sonido.empezar(); espera(0).then(() => ok(lista[i])); };      // con espera, para que cortar() también lo pare
     ui.plantarse.onclick = () => { sonido.boton(); espera(0).then(() => ok(null)); };
@@ -928,7 +929,8 @@ addEventListener('keydown', e => {
   e.preventDefault();
 });
 control.limpia = e => efectos.sorpresa?.abierta !== false && efectos.limpias(e) < 0.5;
-const dibujar = (dt = 0) => efectos.dibujar(escena, camara, dt);
+const aviso = new Aviso(renderer), apostando = document.getElementById('apostar');
+const dibujar = (dt = 0) => { efectos.dibujar(escena, camara, dt); aviso.dibujar(ahora, ui, apostando); };
 addEventListener('resize', () => { if (parado) dibujar(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { pausar(); sonido.dormir(true); }

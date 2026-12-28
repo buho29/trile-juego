@@ -71,8 +71,8 @@ export const ui = {
   cambia(n) { const c = $('cambia'); c.textContent = (n > 0 ? '+' : '−') + euros(Math.abs(n)); c.className = n > 0 ? 'gana' : 'pierde'; reinicia(c, 'sale'); },
 
   // ---------- Apostar ----------
-  // opciones: [{ n, nombre }]; marcada: la que se elige con Intro
-  apostar(opciones, { marcada, banca, plantarse, titulo = '¿Cuánto te juegas?' }) {
+  // opciones: [{ n, nombre }]; marcada: la que se elige con Intro; primera: aún no sabes que hay que pulsar aquí (mira aviso.js)
+  apostar(opciones, { marcada, banca, plantarse, primera = false, titulo = '¿Cuánto te juegas?' }) {
     $('apostar-titulo').textContent = titulo;
     this.monedas = opciones.map(({ n, nombre }, i) => {
       const cuanto = n.toLocaleString('es-ES', { useGrouping: 'always' }), color = opciones.length - i <= 1 ? 'todo' : ['minimo', 'cuarto', 'mitad'][i];
@@ -87,6 +87,8 @@ export const ui = {
     $('plantarse').hidden = !plantarse;
     if (plantarse) escribe($('plantarse'), `Me planto con *${euros(plantarse)}*`);
     $('apostar').hidden = false;
+    this.primera = primera;
+    this.encima = false;
   },
   noApostar() { $('apostar').hidden = true; this.monedas = []; },
   monedas: [],
@@ -108,12 +110,15 @@ export const ui = {
     const a = $('apostar'), borde = a.offsetLeft > innerWidth / 2 ? a.offsetLeft : innerWidth;      // sin pisar las fichas, si están a la derecha
     const hueco = medio * 1.15 + 16, derecha = borde - x - hueco, izquierda = x - hueco;
     this.lado ||= derecha >= 230 || derecha > izquierda ? 1 : -1;
-    b.dataset.lado = this.lado;
+    if (b.dataset.lado !== String(this.lado)) b.dataset.lado = this.lado;
     const tope = Math.round(Math.max((this.lado > 0 ? derecha : izquierda) - 10, 96) / 12) * 12;
     if (tope !== this.tope) { this.tope = tope; b.style.setProperty('--tope', `${tope}px`); cenir(b.firstElementChild); }
     const { offsetWidth: w, offsetHeight: h } = b;
     const px = this.lado > 0 ? Math.min(x + hueco, borde - w - 8) : Math.max(x - hueco - w, 8);
-    b.style.transform = `translate(${px}px,${Math.min(Math.max(y - h * 0.62, 70), innerHeight - h - 90)}px)`;
+    // Con la cabeza de Remy se mueve un poco todo el rato: solo la sigue si se aparta de verdad, y hasta que se para. Recolocarlo en cada fotograma baja los fps en Firefox
+    const py = Math.min(Math.max(y - h * 0.62, 70), innerHeight - h - 90), p = this.puesto, lejos = p && !b.style.visibility ? Math.hypot(px - p.x, py - p.y) : Infinity;
+    if (lejos > 9) this.sigue = true; else if (lejos < 0.6) this.sigue = false;
+    if (this.sigue) { this.puesto = { x: px, y: py }; b.style.transform = `translate(${px}px,${py}px)`; }
     if (b.style.visibility) { b.style.visibility = ''; reinicia(b, 'dice'); }
   },
 
@@ -294,6 +299,8 @@ const TRAZO = Array.from({ length: 49 }, (_, i) => {
 }).join('');
 
 addEventListener('pointerdown', e => { if (!e.target.closest?.('#iconos .volumen')) ui.mezclador(false); });
+$('monedas').addEventListener('pointerenter', e => { ui.encima = e.pointerType === 'mouse'; });
+$('monedas').addEventListener('pointerleave', () => { ui.encima = false; });
 addEventListener('fullscreenchange', () => ui.verCompleta());
 ui.verCompleta();
 try { ui.verFps(localStorage.getItem('trile.fps') !== '0'); } catch { ui.verFps(true); }
