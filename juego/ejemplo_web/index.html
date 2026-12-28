@@ -15,12 +15,13 @@
   <div class="nivel">Nivel <b id="nivel">1</b></div>
   <div class="record">Récord <b id="record">0 €</b></div>
   <div class="juego" id="juego" hidden>En juego <b id="jugado"></b></div>
+  <div id="comodines" aria-label="Comodines"></div>
 </header>
 
 <nav id="iconos" aria-label="Opciones">
   <button id="centrar" class="icono" hidden aria-label="Centrar la cámara" title="Centrar la cámara (C)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.6"/></svg></button>
-  <div class="volumen"><button id="sonido" class="icono" aria-label="Sonido" title="Sonido (M)"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="ondas" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="mudo" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg></button><input type="range" min="0" max="100" step="2" value="100" data-canal="general" aria-label="Volumen general" title="Volumen general"><button id="mezcla" class="icono" aria-expanded="false" aria-controls="mezclador" aria-label="Música, efectos, voces y ambiente" title="Música, efectos, voces y ambiente"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><g class="lleno"><circle cx="15" cy="7" r="2.300"/><circle cx="8" cy="12" r="2.300"/><circle cx="13" cy="17" r="2.300"/></g></svg></button>
-    <div id="mezclador" class="canales" hidden><label>Música<input type="range" min="0" max="100" step="2" value="100" data-canal="musica"></label><label>Efectos<input type="range" min="0" max="100" step="2" value="100" data-canal="efectos"></label><label>Voces<input type="range" min="0" max="100" step="2" value="100" data-canal="voces"></label><label>Ambiente<input type="range" min="0" max="100" step="2" value="100" data-canal="ambiente"></label></div>
+  <div class="volumen"><button id="sonido" class="icono" aria-label="Sonido" title="Sonido (M)"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="ondas" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="mudo" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg></button><button id="mezcla" class="icono" aria-expanded="false" aria-controls="mezclador" aria-label="Volumen" title="Volumen"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><g class="lleno"><circle cx="15" cy="7" r="2.300"/><circle cx="8" cy="12" r="2.300"/><circle cx="13" cy="17" r="2.300"/></g></svg></button>
+    <div id="mezclador" class="canales" hidden><label>General<input type="range" min="0" max="100" step="2" value="100" data-canal="general"></label><label>Música<input type="range" min="0" max="100" step="2" value="100" data-canal="musica"></label><label>Efectos<input type="range" min="0" max="100" step="2" value="100" data-canal="efectos"></label><label>Voces<input type="range" min="0" max="100" step="2" value="100" data-canal="voces"></label><label>Ambiente<input type="range" min="0" max="100" step="2" value="100" data-canal="ambiente"></label></div>
   </div>
   <button id="pausa" class="icono" aria-label="Pausa" title="Pausa (Esc)"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
 </nav>
@@ -32,7 +33,6 @@
 <div id="bocadillo" hidden><p></p></div>
 <aside id="gancho" hidden><img alt=""><div class="dice"><small></small><p></p></div></aside>
 
-<div id="comodines" aria-label="Comodines"></div>
 <section id="apostar" hidden aria-labelledby="apostar-titulo">
   <h2 id="apostar-titulo">¿Cuánto te juegas?</h2>
   <p id="banca"></p>
@@ -50,7 +50,7 @@
 </div>
 <div id="carta" aria-hidden="true"><div class="giro"><img class="cara" src="./arte/comodin.webp" alt=""><i class="dorso"></i></div></div>
 
-<div id="camara" hidden aria-hidden="true"><span class="rec">Repetición</span><span id="cam-nombre"></span><span id="cam-hora"></span><svg id="rotulador"></svg></div>
+<div id="camara" hidden aria-hidden="true"><p><span class="rec">Repetición</span><span id="cam-nombre"></span><span id="cam-hora"></span></p><svg id="rotulador"></svg></div>
 <div id="corte" aria-hidden="true"></div>
 
 <section id="cuenta" hidden aria-labelledby="cuenta-titulo">

@@ -75,7 +75,7 @@ export const ui = {
     $('apostar-titulo').textContent = titulo;
     this.monedas = opciones.map(({ n, nombre }, i) => {
       const cuanto = n.toLocaleString('es-ES', { useGrouping: 'always' }), color = opciones.length - i <= 1 ? 'todo' : ['minimo', 'cuarto', 'mitad'][i];
-      const b = nuevo('button', { className: `moneda ${color}`, title: `Apostar ${euros(n)} (${i + 1})` }, nuevo('b', { textContent: cuanto }), nuevo('small', { textContent: nombre }));
+      const b = nuevo('button', { className: `moneda ${color}`, title: `Apostar ${euros(n)} (${i + 1})` }, nuevo('i', { className: 'disco' }, nuevo('b', { textContent: cuanto })), nuevo('small', { textContent: nombre }));
       b.style.setProperty('--letras', cuanto.length);
       b.setAttribute('aria-label', `Apostar ${euros(n)}: ${nombre}`);
       if (i === marcada) b.classList.add('marcada');
@@ -98,20 +98,22 @@ export const ui = {
     escribe(b.firstElementChild, texto);
     b.style.setProperty('--ancho', `${Math.min(Math.max(texto.length * 0.32, 5.5), 11.5)}em`);
     this.lado = this.tope = 0;
-    reinicia(b, 'dice');
+    b.style.visibility = 'hidden';                 // no se ve hasta que está en su sitio
   },
   // x, y: la boca en la pantalla; medio: media cabeza. Se pone al lado donde haya más sitio
   situarBocadillo(x, y, medio) {
     const b = $('bocadillo');
     if (b.hidden) return;
-    const hueco = medio * 1.15 + 16, derecha = innerWidth - x - hueco, izquierda = x - hueco;
+    const a = $('apostar'), borde = a.offsetLeft > innerWidth / 2 ? a.offsetLeft : innerWidth;      // sin pisar las fichas, si están a la derecha
+    const hueco = medio * 1.15 + 16, derecha = borde - x - hueco, izquierda = x - hueco;
     this.lado ||= derecha >= 230 || derecha > izquierda ? 1 : -1;
     b.dataset.lado = this.lado;
     const tope = Math.round(Math.max((this.lado > 0 ? derecha : izquierda) - 10, 96) / 12) * 12;
     if (tope !== this.tope) { this.tope = tope; b.style.setProperty('--tope', `${tope}px`); cenir(b.firstElementChild); }
     const { offsetWidth: w, offsetHeight: h } = b;
-    const px = this.lado > 0 ? Math.min(x + hueco, innerWidth - w - 8) : Math.max(x - hueco - w, 8);
+    const px = this.lado > 0 ? Math.min(x + hueco, borde - w - 8) : Math.max(x - hueco - w, 8);
     b.style.transform = `translate(${px}px,${Math.min(Math.max(y - h * 0.62, 70), innerHeight - h - 90)}px)`;
+    if (b.style.visibility) { b.style.visibility = ''; reinicia(b, 'dice'); }
   },
 
   // ---------- Quien te chiva dónde está ----------
@@ -150,6 +152,7 @@ export const ui = {
   corte() { reinicia($('corte'), 'corta'); },
   camara(nombre) {
     document.body.classList.toggle('repite', !!nombre);
+    document.body.classList.toggle('techo', !!nombre?.includes('TECHO'));
     $('camara').hidden = !nombre;
     if (!nombre) { this.marcas([]); return; }
     const d = new Date(), dos = n => String(n).padStart(2, '0');
@@ -196,16 +199,15 @@ export const ui = {
   },
   sinCuenta() { $('cuenta').hidden = true; },
 
-  // Hasta cinco naipes en abanico; sin ninguno, el hueco donde irían
+  // Hasta cinco naipes en abanico
   naipes(cuantos) {
-    const c = $('comodines'), n = Math.min(Math.max(cuantos, 1), 5);
+    const c = $('comodines'), n = Math.min(cuantos, 5);
     c.setAttribute('aria-label', cuantos === 1 ? '1 comodín' : `${cuantos} comodines`);
     c.style.setProperty('--n', n);
     c.replaceChildren(...Array.from({ length: n }, (_, i) => {
       const x = document.createElement('i');
       x.style.setProperty('--i', i);
-      if (!cuantos) x.className = 'hueco';
-      else if (cuantos > this.comodines && i === n - 1) x.className = 'nuevo';
+      if (cuantos > this.comodines && i === n - 1) x.className = 'nuevo';
       return x;
     }));
     this.comodines = cuantos;
@@ -218,7 +220,7 @@ export const ui = {
   cruces(total) { $('cruces').replaceChildren(...Array.from({ length: total }, () => document.createElement('li'))); },
   cruce(i) { [...$('cruces').children].forEach((li, k) => { li.className = k < i ? 'ya' : k === i ? 'ahora' : ''; }); },
 
-  // Barras de volumen, de 0 a 1: la general y la de cada canal, arriba y en la pausa
+  // Barras de volumen, de 0 a 1: la general y la de cada canal, en el desplegable de arriba y en la pausa
   barras: document.querySelectorAll('input[data-canal]'),
   volumen(canal, v) {
     if (canal === 'general') {
@@ -227,7 +229,7 @@ export const ui = {
     }
     for (const b of this.barras) if (b.dataset.canal === canal) { b.value = v * 100; b.style.setProperty('--v', v); }
   },
-  // Abre o cierra las barras de música, efectos y ambiente que cuelgan de la de arriba
+  // Abre o cierra el desplegable con todas las barras
   mezclador(si = $('mezclador').hidden) {
     $('mezclador').hidden = !si;
     $('mezcla').setAttribute('aria-expanded', String(si));

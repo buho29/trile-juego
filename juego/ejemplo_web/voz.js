@@ -1,161 +1,136 @@
-// La voz de Remy y de la gente del bar. No hay grabaciones: lee la frase letra a letra (en español se pronuncia casi como se escribe) y hace
-// cada sonido con números, como un sintetizador antiguo. De ahí sale también lo que abre la boca. Los números están afinados con el reconocedor
-// de voz de Windows, que entiende unas ocho de cada diez frases de Remy.
-const HZ = 22050, PASO = 0.004;                 // muestras por segundo, y cada cuánto cambian la boca y el tono
+// La voz de Remy. Está grabada: sonidos/remy.mp3 lleva todas las frases de frases.js seguidas, y aquí se dice dónde está cada una y cómo mueve la boca.
+// Una frase que no esté en esta tabla (nueva o cambiada) sale en el bocadillo, pero no suena.
 
-// Cada voz: tono (hercios), largo (de la garganta: por encima de 1, más grave y grande), ritmo, melodía (cuánto sube y baja) y aire
-export const VOCES = {
-  remy: { tono: 118, largo: 1, ritmo: 0.92, melodia: 1.35, aire: 0.10 },
-  paco: { tono: 96, largo: 1.06, ritmo: 0.80, melodia: 0.9, aire: 0.22 },
-  juani: { tono: 205, largo: 0.86, ritmo: 0.94, melodia: 1.35, aire: 0.12 },
-  rizos: { tono: 138, largo: 0.97, ritmo: 1.0, melodia: 1.25, aire: 0.08 },
-  anselmo: { tono: 88, largo: 1.08, ritmo: 0.78, melodia: 0.7, aire: 0.14 },
+// frase: [segundo en que empieza, lo que dura, lo que abre la boca, lo agudo que suena]. Los dos últimos, de 0 a 9 y 25 veces por segundo
+const FRASES = {
+  "Siéntate, que hay sitio.": [0.25, 1.71, '0112225251178321000000000025578247123100000', '4994431211534633244444444494222992162344444'],
+  "Tres vasos y una bolita. ¿Qué puede salir mal?": [2.21, 2.97, '017666225764117521100343566775342211021000000000001471045542242421221000000', '491211921235991299644912111112122331455444444444449820422225621222136344444'],
+  "¿Una partidita? Es solo por pasar el rato.": [5.43, 2.38, '015652362046562351000000000012211158381741531635323200000000', '421111122441111124444444444492289992124221219223122347444444'],
+  "Hoy me siento generoso.": [8.06, 1.21, '0289785114322512421110011000000', '4311111994005156112223499444444'],
+  "Pasa, pasa. Que no muerdo.": [9.52, 1.94, '0373156510000005511741000000000014544346553300000', '4829961114444442299111444444444497111112222144444'],
+  "Justo a tiempo. Acabo de abrir.": [11.71, 1.94, '0000177211751554202100000000003300475564422100000', '4447511999413521112244444444444214621121212344444'],
+  "¿Solo eso? Qué prudencia.": [13.9, 1.66, '126537663352000000000157201344544324300000', '999222239912444444444972141122441894344444'],
+  "Con eso no pago ni la luz.": [15.81, 1.47, '0227488531625201564534545323321000000', '4573211999422005421212323211219944444'],
+  "Vale. Vamos calentando.": [17.53, 1.62, '01368534310000013434411636441853363000000', '44025523104444422311485332212452121044444'],
+  "Poquito a poco, ¿eh?": [19.4, 0.91, '00523416715512663200000', '44212316212213223144444'],
+  "Eso es la propina, ¿no?": [20.56, 1.43, '048332457654247513541554321232000000', '453399322222323203210252342131144444'],
+  "Se nota que miras por tu dinero.": [22.24, 1.51, '00111853530650366657104304443332100000', '46999221211722621112542134111232244444'],
+  "Eso ya es jugar.": [24, 1.22, '0000045335385258521132542100000', '4494466799913133298311233444444'],
+  "Esto me va gustando.": [25.47, 1.2, '013842201945557523222621100000', '463349947211433211699311144444'],
+  "Así se empieza.": [26.92, 0.91, '00542431654286244100000', '44259299211242981144444'],
+  "Ni mucho ni poco. Muy bien.": [28.08, 1.82, '0255566754201574443027300100000000034553100000', '4100110112149522122012244244444444411132144444'],
+  "Dinero a la mesa.": [30.15, 1.04, '01226546644764645411100000', '41013211231222422399444444'],
+  "¡La mitad! Ahora sí.": [31.44, 1.73, '01474332100444553100000000000035767245200000', '44131112144523443544444444444432223962144444'],
+  "Uy, uy. Qué nervios.": [33.42, 1.26, '02677632474100015355345421100000', '43111121111144494102112159994444'],
+  "Me gusta cómo juegas.": [34.93, 1.33, '0155664355210850355413632111100000', '4200111111994421411133222399944444'],
+  "Aquí hay confianza.": [36.51, 1.09, '0002441575164216655233100000', '4449412732321292311931144444'],
+  "Con lo tuyo a medias, ¿eh?": [37.85, 1.11, '0001544630563753455565313210', '4445321114623131343222262314'],
+  "¿Todo? ¿Seguro?": [39.21, 1.74, '02446117410000000000012223432124498574200000', '49222191134444444444499994331111112112144444'],
+  "¡Luego no me llores!": [41.2, 1.35, '0011366536666453126745632101000000', '4411213322312123272212221599944444'],
+  "Madre mía. Todo o nada.": [42.8, 2.68, '0073253453443223344411000000000587983694100454322233246753212210000', '4431211233342112665202899944444933221122544211111011133321256554444'],
+  "A eso lo llamo yo valentía.": [45.73, 2.08, '0112234226565267444422576219854655664113632111100000', '4933232993222123111312222112442221110005233457554444'],
+  "¿Y cómo vuelves a casa?": [48.06, 1.22, '0024345565477564253143114100000', '4467133111123136931322961044444'],
+  "Aquí está la bolita.": [49.53, 1.81, '0000000000000000000231177215676675321011000000', '4444444444444444444723922999222222232666544444'],
+  "Míralo bien, que no repito.": [51.59, 1.53, '013556768645654542001224332052021000000', '431112322213331111449313221421493444444'],
+  "No le quites ojo.": [53.37, 1.15, '01454445665015116228310000000', '41012222122494391995297444444'],
+  "La ves, ¿no?": [54.77, 0.69, '003737751001221100', '442334543442230044'],
+  "Mírala. Despídete de ella.": [55.71, 1.97, '02569632000000000003211000025421621646643121100000', '41444324444444444442799944422216313312343237444444'],
+  "¡Y venga, y dale!": [57.93, 1.08, '002464111010000269651110000', '442431487447444644435774444'],
+  "La mano es más rápida que la vista.": [59.26, 1.76, '01222133455325631224685048674267543212210000', '42123123222211429322342463433533232999354444'],
+  "Aquí está, aquí no está…": [61.27, 1.67, '000421432148100000000000262019752100100000', '447307539992544444444444943493111949554444'],
+  "¡Hala, a bailar!": [63.19, 1.31, '011344343100000235528653685100000', '474554324244444344322433133444444'],
+  "No pestañees.": [64.75, 0.93, '013221520876654311000000', '421121294931124299944444'],
+  "De aquí para allá, y de allá para acá.": [65.93, 1.84, '0011064566547410000000000014658524224211210000', '4441931445423224444444444464333232114425554444'],
+  "Tú mira, tú mira.": [68.02, 0.94, '026453243100000665543200', '482124232144444211213244'],
+  "¿Dónde está la bolita?": [69.21, 1.19, '116433551067464473331055210000', '011211229493332121111422114444'],
+  "Tú dirás.": [70.65, 0.81, '004434664853211100000', '441111222222899944444'],
+  "Sin prisa, pero elige.": [71.71, 1.51, '00000454330333321671084894331034310000', '44999232111113199421222232329972124444'],
+  "¿Cuál te gusta?": [73.47, 0.74, '0176127444103200000', '4421152111998344444'],
+  "Venga, que se enfría.": [74.46, 1.08, '0134444531231342377852000000', '4112531331629803111231444444'],
+  "Una de tres. Casi nada.": [75.79, 1.66, '002564455547301487321100552233365354100000', '441111113222145132499946439942263233044444'],
+  "Yo no digo nada.": [77.7, 1, '0123664474552544321420000', '4311122122241221432324444'],
+  "¿Sigues ahí?": [78.95, 0.73, '0005262475544200000', '4492129922221144444'],
+  "Que me cierran el bar.": [79.93, 1.07, '002112215633346438873100000', '493111993233125313332544444'],
+  "Si quieres te lo dibujo.": [81.25, 1.38, '00011254115496100764622424204210000', '44499922196223944422222111252114444'],
+  "Tic, tac, tic, tac.": [82.88, 1.28, '00320000153000000000430001730000', '49314444832444444444524447434444'],
+  "Suerte. Eso es suerte.": [84.41, 1.73, '00112345642015420002445314841158952033100000', '44992112221472214442444999139912231461044444'],
+  "Bah, te he dejado.": [86.39, 1.24, '0255521000000044334510773620000', '4233457444444463212245332214444'],
+  "Vaya vista que tienes.": [87.88, 1.29, '023644565345313616214623611100000', '411331112112999243152211199944444'],
+  "Vale, esa era fácil.": [89.42, 1.24, '0144433400003435766604422210000', '4233433244445599223355299154444'],
+  "Bien visto, hay que reconocerlo.": [90.91, 1.72, '0124843443203433100146305551165318534410000', '4212531216949221144243239322321993222204444'],
+  "Disfruta, que dura poco.": [92.88, 1.4, '014411245502531002424676157115200000', '422299911147211447211221012121244444'],
+  "Me habré despistado.": [94.53, 1.12, '0253434244484210316303262310', '4323322332123994399948322234'],
+  "¿Tú de dónde has salido?": [95.9, 1.19, '573456556435622163244422100000', '711222222112269944332132324444'],
+  "Me estás dejando tieso.": [97.34, 1.49, '02454113762461065334731002573221100000', '41134994333237454212221443557999244444'],
+  "Esto ya no me hace gracia.": [99.08, 1.18, '002420556736353044463033200000', '443394644414243734222442144444'],
+  "Todo de golpe. Qué dolor.": [100.51, 2.47, '00001342352482189540013210000000000011100000004433347821100000', '44446242242222223214423424444444444456544444943223321237884444'],
+  "A ver si va a ser que ves.": [103.23, 1.17, '003546411345721410226851100000', '483333399612399224733229944444'],
+  "Pero ¿tú cuántos ojos tienes?": [104.65, 1.72, '0142320274100000354430831950640343111100000', '4243224412144444333115399259494733212444444'],
+  "¡Casi, casi!": [106.62, 1.11, '0112222420024694434655310000', '4896999214486539999662104444'],
+  "Otra vez será.": [107.98, 0.85, '0156324866411322100000', '4822233323299522344444'],
+  "Para casa.": [109.08, 0.8, '04842320166113210000', '45353224333996344444'],
+  "Ay, qué pena más grande.": [110.13, 1.55, '012456554565204403545354234544343310000', '433344333111042143213123222311122214444'],
+  "¿Ves? No era tan fácil.": [111.93, 1.53, '025644100000000012235605430771242200000', '421211944444444411222242134329924244444'],
+  "Frío, frío.": [113.71, 0.98, '0213223565101445875100000', '4623322222145222222244444'],
+  "Ahí no. Ahí nunca está.": [114.94, 1.66, '023255767751000003333210357642371021100000', '473364101321444444532114111011339945444444'],
+  "¡A la saca!": [116.85, 0.83, '024443248517602210000', '456564323594445434444'],
+  "Hoy invito yo. Con lo tuyo.": [117.93, 1.76, '02465554771562220000000000043111012138410000', '47333311211755334444444444423222461233204444'],
+  "Gracias, gracias. Muy amable.": [119.94, 1.98, '00012232002457762112254105569510222343466459300000', '44122233445244432952234641233494111331133113114444'],
+  "Ya tengo para las vacaciones.": [122.17, 1.31, '012343143354275756457151355553110', '441433133121132354114243345433994'],
+  "¿Buscabas esto?": [123.73, 0.95, '235521157463255201510000', '201199622229932949214444'],
+  "¡Magia!": [124.93, 0.55, '02673003310000', '42123444214444'],
+  "La tenía yo. Qué cosas.": [125.73, 1.93, '0157820656775424410000000001151134121112200000000', '4534214421222211114444444449942432999599949444444'],
+  "Anda, mira dónde estaba.": [127.91, 1.83, '0167358555300000000004322455543452035444200000', '4712311122144444444441112222221129472212144444'],
+  "¡Anda! ¿Y esto?": [129.99, 1.28, '01444645200000000001464104720000', '45231112244444444449222949214444'],
+  "¿Eh? ¿Cómo ha llegado eso ahí?": [131.52, 1.48, '03544000000003454436436466325553200000', '45221444444443112122112111994111144444'],
+  "¡Chsss! Baja la voz.": [133.25, 1.23, '0112110000003624545467533210000', '4999994444464475123011299964444'],
+  "Vale, vale. Toma, y no digas nada.": [134.73, 2.2, '0067874000000232100000000045431000044434653543332210000', '4311111444444343744444444472224444421121111194231474444'],
+  "Se me habrá caído.": [137.18, 0.99, '0123434544671165542210000', '4499411222221622111124444'],
+  "Eso… eso es de otro.": [138.42, 1.52, '01433552100000000001242442597414210000', '44199311114444444442779939912152234444'],
+  "¿Trampas, yo? ¡Qué ofensa!": [140.19, 2.08, '0013544158541110032896300000000001653112521231100000', '4492431123229994413222194444444449434999422997664444'],
+  "Manos limpias. ¿Ves?": [142.52, 1.23, '0254454454316511000001753100000', '4213111111111169444441226994444'],
+  "Me duele que pienses eso.": [144, 1.47, '0036674378655520520344323223222000000', '4410111111221115214121992993399444444'],
+  "¡Pero bueno! ¡Qué poca fe!": [145.72, 1.66, '014746413654444555300000610530251006310000', '431221111122111222124447214124429491154444'],
+  "Mucha imaginación tienes tú.": [147.63, 1.34, '0166631465630555411441544410154100', '4211119712225111399112211194910044'],
+  "¿Qué miras por ahí?": [149.22, 1, '4445655201546555442100000', '7111121144222222310044444'],
+  "Eh, que te veo.": [150.47, 1.19, '012565345300310323355666310000', '461233354344214222222222224444'],
+  "Por delante se ve mejor.": [151.91, 1.22, '0253455244215524665342167400000', '4522123433123294232122733264444'],
+  "¿Se te ha perdido algo?": [153.38, 1.11, '0010105417446564444354310000', '4499143111111112211112114444'],
+  "Oye, la silla está para algo.": [154.74, 1.88, '012663565420000000431143484105612534454553100000', '422256545444444444229931222945213333322112044444'],
+  "A esta invito yo.": [156.87, 0.88, '0144530255731743310000', '4454224811117233224444'],
+  "Te veo con mala cara. Toma.": [158, 1.77, '014124611554565401543531000000000006576100000', '432111212111222246231222444444444494212144444'],
+  "Toma algo, que hay confianza.": [160.02, 1.31, '014334565427521622641165323510000', '462112432221217312216922599224444'],
+  "Para que se te aclare la vista.": [161.58, 1.32, '005443031335503763546444105610000', '442212429913343221212211945214444'],
+  "¡Eso no vale!": [163.15, 0.86, '0262453654653454200000', '4939432233443233144444'],
+  "Creía que no te quedaban.": [164.26, 1.33, '0023444465105563140043564554100000', '4452322333143111421821231220144444'],
+  "Siempre con el comodín…": [165.84, 1.52, '00111233698159515553202422322321110000', '49999122000111131112144211221221134444'],
+  "Esa carta la he visto yo antes.": [167.61, 1.77, '007542221243200574553132201421559886022122110', '442699554523314431122115999222122200132599994'],
+  "¿Ya te vas? Con lo bien que lo pasábamos.": [169.63, 2.53, '3366237454456511110000000002664534665446741652144334433211100000', '1223021123331199994444444444222221242143221239944233111279944444'],
+  "Vuelve cuando quieras. Y trae dinero.": [172.41, 2.34, '01246778316675117854311110000000000133210233223644431100000', '42012211121111163433469974444444444833314824432421212244444'],
+  "Hala, con cuidado.": [175, 1.69, '0000232333210000000000000231466775762100000', '4444123442344444444444446111212342220044444'],
+  "¡Eh, eh! ¿Adónde vas con mi dinero?": [176.94, 2.17, '0035655545443100000000013343235456302545557566443100000', '4444233332221244444444443222112223544112112113222244444'],
+  "Eso, tú gana y vete.": [179.361, 1.58, '0364233100000000000542666666432111100000', '4956943344444444449211131242246149944444'],
+  "No le cuentes a nadie cómo lo has hecho.": [181.191, 1.71, '0122342025642422654557526876532143012100000', '4212121031114294102211122101126921496344444'],
+  "Mañana te quiero aquí. Con eso.": [183.151, 1.74, '01132467163177951121000000000013234220210000', '42412433032922231946444444444452221994114444'],
+  "Gracias por venir. El autobús pasa a las doce.": [185.141, 2.41, '0124421220042255651000000000002345156661056228484245213100000', '4214399634421121214444444444449221031119431992222442993544444'],
+  "No es nada personal. Es negocio.": [187.801, 2.38, '013334456555113655530632144443200000000000332666775225300000', '420010111111993122214219941131144444444444567122226981244444'],
+  "¿Te presto algo? Es broma.": [190.431, 2.66, '0005606531067742131000000000001110000000000000970000531221111100000', '4444113379423321111444444444449694444444444499413444231123223544444'],
+  "Ha sido un placer. Para mí.": [193.341, 1.74, '01311387864147422541000000000001434235200000', '49199911110112399535744444444446223121144444'],
+  "No me queda ni para el autobús.": [195.331, 1.54, '026557510454666421434444214434521100000', '431101109521111301122133114211159974444'],
+  "¿Y ahora qué le digo a mi madre?": [197.121, 1.47, '0112222201433323224686565443311110000', '4699547849625735622111112211378674444'],
+  "Quédate los vasos, si quieres.": [198.841, 1.36, '0000256411958644852132111035342110', '4444522214323321229926960473233994'],
 };
+const POR_SEGUNDO = 25;
 
-// Resonancias de la garganta (hercios), cuánta voz lleva y cuánto dura (segundos). Luego la boca: lo que se abre, lo que se junta en morros y lo que se estira
-const VOCALES = {
-  a: { f: [780, 1400, 2550], v: 1, d: 0.074, boca: [0.72, 0, 0.1] },
-  e: { f: [450, 1950, 2600], v: 0.95, d: 0.066, boca: [0.42, 0, 0.45] },
-  i: { f: [300, 2200, 2950], v: 0.82, d: 0.060, boca: [0.24, 0, 0.6] },
-  o: { f: [500, 950, 2450], v: 0.95, d: 0.070, boca: [0.46, 0.7, 0] },
-  u: { f: [330, 760, 2350], v: 0.80, d: 0.062, boca: [0.22, 1, 0] },
-};
-// ruido: [frecuencia, anchura, fuerza]. calla: silencio antes del golpe
-const LABIOS = [0, 0.1, 0], FLOJA = [0.18, 0.1, 0.1];
-const CONSONANTES = {
-  p: { f: [250, 900, 2200], v: 0, d: 0.016, calla: 0.040, ruido: [900, 900, 0.10], boca: LABIOS },
-  t: { f: [250, 1700, 2650], v: 0, d: 0.014, calla: 0.036, ruido: [3800, 1800, 0.12], boca: FLOJA },
-  k: { f: [250, 1500, 2100], v: 0, d: 0.020, calla: 0.036, ruido: [1800, 700, 0.14], boca: FLOJA },
-  b: { f: [260, 950, 2250], v: 0.42, d: 0.038, boca: LABIOS },
-  d: { f: [270, 1600, 2600], v: 0.46, d: 0.034, boca: FLOJA },
-  g: { f: [280, 1500, 2150], v: 0.44, d: 0.036, boca: FLOJA },
-  m: { f: [250, 1000, 2200], v: 0.46, d: 0.052, nasal: true, boca: LABIOS },
-  n: { f: [260, 1650, 2600], v: 0.46, d: 0.044, nasal: true, boca: FLOJA },
-  ñ: { f: [260, 2050, 2750], v: 0.46, d: 0.056, nasal: true, boca: FLOJA },
-  l: { f: [330, 1300, 2700], v: 0.62, d: 0.040, boca: FLOJA },
-  r: { f: [360, 1400, 2350], v: 0.26, d: 0.022, boca: FLOJA },
-  R: { f: [360, 1350, 2300], v: 0.45, d: 0.084, vibra: true, boca: FLOJA },
-  y: { f: [280, 2100, 2900], v: 0.52, d: 0.044, boca: [0.2, 0, 0.4] },
-  s: { f: [300, 1650, 2600], v: 0, d: 0.074, ruido: [4700, 1500, 0.20], boca: [0.12, 0, 0.35] },
-  z: { f: [300, 1500, 2600], v: 0, d: 0.068, ruido: [5600, 3200, 0.10], boca: [0.16, 0, 0.1] },
-  f: { f: [280, 1100, 2300], v: 0, d: 0.064, ruido: [4200, 3600, 0.08], boca: [0.05, 0, 0.1] },
-  x: { f: [420, 1500, 2400], v: 0, d: 0.070, ruido: [1700, 800, 0.17], boca: [0.28, 0.1, 0] },
-  C: { f: [280, 1900, 2700], v: 0, d: 0.056, calla: 0.030, ruido: [3300, 1100, 0.22], boca: [0.16, 0.4, 0] },
-};
-const PAUSAS = { ',': 0.13, ';': 0.18, ':': 0.18, '…': 0.30, '.': 0.24, '!': 0.24, '?': 0.24 };
-const FLOJAS = new Set('de la el en y a que se te me lo un los las al del mi tu su con por o e le les os nos una es no si ya'.split(' '));       // palabras que se dicen de corrido
-const PREGUNTAN = /^(qué|quién|dónde|cuánto|cuántos|cuándo|cómo|cuál)$/;
-
-// ---------- De la frase a los sonidos ----------
-const UNIDADES = 'cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte veintiuno veintidós veintitrés veinticuatro veinticinco veintiséis veintisiete veintiocho veintinueve'.split(' ');
-const DECENAS = '_ _ _ treinta cuarenta cincuenta sesenta setenta ochenta noventa'.split(' '), CIENTOS = '_ ciento doscientos trescientos cuatrocientos quinientos seiscientos setecientos ochocientos novecientos'.split(' ');
-export function enLetras(n) {
-  if (n < 30) return UNIDADES[n];
-  if (n < 100) return DECENAS[Math.floor(n / 10)] + (n % 10 ? ' y ' + UNIDADES[n % 10] : '');
-  if (n === 100) return 'cien';
-  if (n < 1000) return CIENTOS[Math.floor(n / 100)] + (n % 100 ? ' ' + enLetras(n % 100) : '');
-  if (n < 1e6) return (n < 2000 ? 'mil' : enLetras(Math.floor(n / 1000)) + ' mil') + (n % 1000 ? ' ' + enLetras(n % 1000) : '');
-  return enLetras(Math.floor(n / 1e6)) + ' millones';
-}
-
-// Letras de una palabra a sonidos: [sonido, acento]
-function sonidos(palabra) {
-  const salen = [], p = palabra.normalize('NFC');
-  for (let i = 0; i < p.length; i++) {
-    const c = p[i], s = p[i + 1] ?? '', suave = 'eiéí'.includes(s) && s;
-    const tilde = 'áéíóú'.indexOf(c);
-    if (tilde >= 0) salen.push(['aeiou'[tilde], true]);
-    else if ('aeio'.includes(c)) salen.push([c]);
-    else if (c === 'u' || c === 'ü') salen.push(['u']);
-    else if (c === 'c') { if (s === 'h') { salen.push(['C']); i++; } else salen.push([suave ? 'z' : 'k']); }
-    else if (c === 'q') { salen.push(['k']); if (s === 'u') i++; }
-    else if (c === 'g') { if (s === 'u' && 'eiéí'.includes(p[i + 2] ?? '-')) { salen.push(['g']); i++; } else salen.push([suave ? 'x' : 'g']); }
-    else if (c === 'l' && s === 'l') { salen.push(['y']); i++; }
-    else if (c === 'r') { if (s === 'r') { salen.push(['R']); i++; } else salen.push([i && !'nls'.includes(p[i - 1]) ? 'r' : 'R']); }
-    else if (c === 'y') salen.push([s && 'aeiouáéíóú'.includes(s) ? 'y' : 'i']);
-    else if (c === 'x') salen.push(['k'], ['s']);
-    else if (c !== 'h') { const k = { j: 'x', v: 'b', w: 'u' }[c] ?? c; if (k in CONSONANTES || k in VOCALES) salen.push([k]); }
-  }
-  // La sílaba fuerte: la de la tilde; si no la lleva, la penúltima si acaba en vocal, n o s, y si no, la última
-  const nucleos = salen.map(([k], i) => i).filter(i => salen[i][0] in VOCALES && !(!salen[i][1] && 'iu'.includes(salen[i][0]) && (salen[i + 1]?.[0] in VOCALES || salen[i - 1]?.[0] in VOCALES)));
-  if (!salen.some(([, a]) => a) && nucleos.length) salen[nucleos[Math.max(nucleos.length - (nucleos.length > 1 && /[aeiouns]$/.test(p) ? 2 : 1), 0)]][1] = true;
-  if (FLOJAS.has(p)) for (const s of salen) s[1] = false;
-  return salen.map(([k, fuerte], i) => ({ k, fuerte: !!fuerte, corta: 'iu'.includes(k) && !nucleos.includes(i) }));
-}
-
-// La frase entera, a trozos separados por pausas: { son: [...], pausa, pregunta (termina subiendo), grito }
-function trozos(texto) {
-  const limpio = texto.replace(/[*{}#«»"()]/g, ' ').replace(/(\d)\.(?=\d{3})/g, '$1').replace(/\d+/g, n => enLetras(+n)).replace(/€/g, ' euros').replace(/\.\.\./g, '…').toLowerCase(), lista = [];
-  let resto = limpio;
-  while (resto) {
-    const m = resto.match(/^([^,;:…!?.]*)([,;:…!?.]*)/), palabras = m[1].replace(/[¿¡]/g, ' ').split(/\s+/).filter(Boolean), fin = m[2][0] ?? '';
-    resto = resto.slice(Math.max(m[0].length, 1));
-    if (!palabras.length) continue;
-    lista.push({ son: palabras.flatMap(sonidos), pausa: PAUSAS[fin] ?? 0.1, pregunta: m[2].includes('?') && !palabras.some(p => PREGUNTAN.test(p)), grito: m[2].includes('!') || m[1].includes('¡') });
-  }
-  return lista;
-}
-
-// ---------- De los sonidos a la onda ----------
-// Devuelve { muestras, hz, dura, boca(t) }; boca da [abre, morros, estira] en ese segundo
-export function decir(texto, quien = 'remy', azar = Math.random) {
-  const voz = VOCES[quien], cuadros = [];         // lo que toca en cada paso: resonancias, voz, ruido, tono y boca
-  const nada = { f: [500, 1500, 2500], v: 0, ruido: null, boca: [0.04, 0, 0.1] };
-  const mete = (s, segundos, tono, extra = {}) => { for (let i = Math.max(Math.round(segundos / PASO), 1); i > 0; i--) cuadros.push({ ...s, tono, ...extra }); };
-  mete(nada, 0.03, 1);
-  for (const { son, pausa, pregunta, grito } of trozos(texto)) {
-    const n = son.length, ancho = voz.melodia * (grito ? 1.45 : 1), ultimaFuerte = son.findLastIndex(s => s.fuerte);
-    for (const [i, { k, fuerte, corta }] of son.entries()) {
-      const s = VOCALES[k] ?? CONSONANTES[k], u = i / Math.max(n - 1, 1), sigue = VOCALES[son[i + 1]?.k];
-      // la melodía: baja poco a poco, sube en las sílabas fuertes, y acaba subiendo si pregunta y cayendo si no
-      let tono = 1 + ancho * ((grito ? 0.16 : 0.08) - 0.20 * u + (fuerte ? 0.17 : 0));
-      if (i > ultimaFuerte) tono = pregunta ? 1 + ancho * 0.42 * (0.5 + 0.5 * u) : tono - ancho * 0.10;
-      else if (i === ultimaFuerte && pregunta) tono = 1 - ancho * 0.05;
-      const f = k in VOCALES || !sigue ? s.f : s.f.map((x, j) => x + (sigue.f[j] - x) * ('gkx'.includes(k) ? 0.6 : 0.25));        // la consonante ya se parece a la vocal que viene
-      const largo = (corta ? 0.55 : 1) * (fuerte ? 1.55 : 1.1) * (i >= n - 2 ? 1.35 : 1) / voz.ritmo;
-      if (s.calla) mete({ ...nada, f, boca: s.boca }, s.calla / voz.ritmo, tono);
-      mete({ f, v: s.v, ruido: s.ruido, nasal: s.nasal, vibra: s.vibra, boca: s.boca }, s.d * largo, tono, { grito });
-    }
-    mete(nada, pausa / voz.ritmo, 1);
-  }
-  mete(nada, 0.06, 1);
-
-  const total = cuadros.length, porPaso = Math.round(HZ * PASO), muestras = new Float32Array(total * porPaso), bocas = new Float32Array(total * 3);
-  // Cada número va detrás del que toca, sin saltos: así un sonido se funde con el siguiente
-  const va = { f: [500, 1500, 2500], b: 1, v: 0, r: [4000, 1500, 0], tono: 1, boca: [0, 0, 0] }, hacia = (x, meta, tarda) => x + (meta - x) * (1 - Math.exp(-PASO / tarda));
-  const filtros = Array.from({ length: 5 }, () => ({ a: 0, b: 0, c: 0, y1: 0, y2: 0 })), soplo = { a: 0, b: 0, c: 0, y1: 0, y2: 0 };
-  const afina = (q, f, ancho) => { q.c = -Math.exp(-2 * Math.PI * ancho / HZ); q.b = 2 * Math.exp(-Math.PI * ancho / HZ) * Math.cos(2 * Math.PI * f / HZ); q.a = 1 - q.b - q.c; };
-  const pasa = (q, x) => { const y = q.a * x + q.b * q.y1 + q.c * q.y2; q.y2 = q.y1; q.y1 = y; return y; };
-  let fase = 0, temblor = 0, brillo = 0, t = 0;
-  for (let c = 0; c < total; c++) {
-    const q = cuadros[c];
-    for (let j = 0; j < 3; j++) { va.f[j] = hacia(va.f[j], q.f[j], 0.021); va.boca[j] = hacia(va.boca[j], q.boca[j], 0.030); bocas[c * 3 + j] = va.boca[j]; }
-    va.v = hacia(va.v, q.v * (q.vibra ? 0.35 + 0.65 * (Math.sin(2 * Math.PI * 27 * c * PASO) > 0 ? 1 : 0) : 1), q.v > va.v ? 0.009 : 0.007);
-    va.b = hacia(va.b, q.nasal ? 1.6 : 1, 0.012);
-    if (q.ruido) { va.r[0] = q.ruido[0]; va.r[1] = q.ruido[1]; }
-    va.r[2] = hacia(va.r[2], q.ruido ? q.ruido[2] : 0, 0.006);
-    va.tono = hacia(va.tono, q.tono, 0.045);
-    temblor += (azar() - 0.5) * 0.006 - temblor * 0.12;
-    const k = 1 / voz.largo, tono = voz.tono * va.tono * (1 + temblor);
-    [va.f[0], va.f[1], va.f[2], 3450, 4300].forEach((f, j) => afina(filtros[j], Math.min(f * k, HZ * 0.45), [55, 72, 112, 205, 265][j] * (j ? va.b : 1)));
-    afina(soplo, Math.min(va.r[0] * k, HZ * 0.46), va.r[1]);
-    for (let i = 0; i < porPaso; i++, t++) {
-      fase += tono / HZ;
-      if (fase >= 1) fase -= 1;
-      const abierta = 0.52, x = fase / abierta, aire = azar() * 2 - 1;
-      const pulso = x < 1 ? 2 * x - 3 * x * x : 0;                     // cómo se abre y se cierra la garganta en cada vibración
-      let y = (pulso + aire * voz.aire * (x < 1 ? 1 : 0.35)) * va.v;
-      brillo += (y - brillo) * 0.7;                                    // la voz de verdad tiene poco agudo
-      y = brillo;
-      for (const f of filtros) y = pasa(f, y);
-      muestras[t] = y * 0.30 + pasa(soplo, aire) * va.r[2] * 0.28;
-    }
-  }
-  // Todas las frases, igual de fuertes
-  let suma = 0, cuantas = 0;
-  for (const m of muestras) if (Math.abs(m) > 0.004) { suma += m * m; cuantas++; }
-  const sube = 0.11 / Math.max(Math.sqrt(suma / Math.max(cuantas, 1)), 1e-4);
-  for (let i = 0; i < muestras.length; i++) muestras[i] = Math.tanh(muestras[i] * sube * 1.1) / 1.1;
-  const dura = muestras.length / HZ;
-  return { muestras, hz: HZ, dura, boca: s => { const c = Math.min(Math.max(Math.floor(s / PASO), 0), total - 1) * 3; return s >= dura ? [0, 0, 0] : [bocas[c], bocas[c + 1], bocas[c + 2]]; } };
+// Devuelve { de, dura, boca(t) }: desde qué segundo de la grabación (null si no está grabada), cuánto dura, y [abre, morros, estira] en ese segundo
+export function decir(texto) {
+  const f = FRASES[texto];
+  if (!f) { const dura = 0.8 + texto.length * 0.055; return { de: null, dura, boca: t => t < dura ? [0.22 + 0.2 * Math.sin(t * 22), 0, 0.1] : [0, 0, 0] }; }
+  const [de, dura, abre, agudo] = f;
+  const lee = (n, t) => { const x = Math.min(Math.max(t * POR_SEGUNDO - 0.5, 0), n.length - 1), i = Math.floor(x); return +n[i] + ((n[i + 1] ?? n[i]) - n[i]) * (x - i); };
+  return { de, dura, boca(t) {
+    if (t >= dura) return [0, 0, 0];
+    const a = lee(abre, t), z = lee(agudo, t);          // lo agudo (e, i, s) estira los labios, y lo grave (o, u) los junta
+    return [Math.min(a * 0.12, 0.75), a > 1 ? Math.min(Math.max(3 - z, 0) * 0.28, 0.7) : 0, Math.min(Math.max(z - 3.5, 0) * 0.15, 0.6)];
+  } };
 }

@@ -130,6 +130,7 @@ const ESTILO = `
   padding:9px 16px 11px;border-radius:14px;background:#12262af2;box-shadow:0 18px 44px #000a;font-size:16px}
 #dev header{display:flex;justify-content:space-between;align-items:center}
 #dev h2{margin:0;font-size:21px}#dev h3{margin:9px 0 0;font-size:16px;color:#ffd98a}
+body:has(#dev:not([hidden])){--derecha:calc(var(--margen) * 1.6 + 326px)}      /* los botones de la partida, al lado del panel */
 #dev .suelto{border:0;background:none;padding:4px 8px;font-size:16px;color:var(--humo)}#dev .suelto:hover{color:var(--marfil)}#dev .tutorial{margin-left:auto}#dev .cerrar{margin-right:-8px}
 #dev label:has([data-ancha]){grid-template-columns:1fr 92px 68px}
 #dev label{display:grid;grid-template-columns:1fr 100px 42px;gap:8px;align-items:center;min-height:25px;line-height:1.1}

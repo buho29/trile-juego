@@ -1,5 +1,5 @@
 // Todo lo que se oye: efectos, voces, ambiente (el bar) y música, cada uno con su volumen. Las grabaciones están en sonidos/, y de dónde sale cada una, en
-// SOUNDZA-LICENSE.txt. Las voces (voz.js) y unos pocos ruidos (ruidos.js) no son grabaciones: se calculan.
+// SOUNDZA-LICENSE.txt. Unos pocos ruidos (ruidos.js) no son grabaciones: se calculan al cargar.
 // Están guardadas todas igual de fuertes: lo que se oye cada una se decide aquí, en decibelios (3 más se nota; 10 más suena el doble).
 import { RUIDOS, grabar } from './ruidos.js';
 
@@ -10,7 +10,7 @@ const GOLPES = {
   aliento: -4.1, ropa: -12.1, latido: -6, hipo: 4.2, fantasma: -5.3, bostezo: -4.3,
   ficha1: -13, ficha2: -13, ficha3: -13, ficha4: -13, arrastra: -22, zoom: -20, corte: -20, rotulador: -29, imprime: -30, sello: -15,
 };
-const VOZ = -9;                            // decibelios de las voces
+const VOZ = -9;                            // decibelios de la voz de Remy
 // Lo que suena sin parar mientras algo se mueve. claro: lo agudo que suena despacio, en hercios (más deprisa, más agudo)
 const ROCES = {
   A: { de: 'roce', db: -10.6 }, B: { de: 'roce', db: -10.6 }, C: { de: 'roce', db: -10.6 },
@@ -49,6 +49,7 @@ export class Sonido {
 
   // Se abren al cargar la página, sin esperar al primer clic. Si falta alguna, el juego sigue sin ella
   async cargar() {
+    this.cargarVoz();
     const c = new OfflineAudioContext(1, 1, 48000);
     await Promise.all([...Object.keys(GOLPES), ...Object.keys(VUELTAS)].filter(n => !(n in RUIDOS)).map(async n => {
       try {
@@ -60,6 +61,12 @@ export class Sonido {
     this.rodar();
   }
 
+  // Todo lo que dice Remy, en una sola grabación. Va aparte: es la más larga y no tiene que retrasar a las demás
+  async cargarVoz() {
+    try { this.grabado.remy = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(await (await fetch(archivo('remy'))).arrayBuffer()); }
+    catch (e) { console.warn('Sin la voz de Remy', e); }
+  }
+
   // Los navegadores solo dejan sonar después de un clic
   empezar() {
     if (this.ctx) return void this.ctx.resume();
@@ -68,7 +75,7 @@ export class Sonido {
     limite.connect(c.destination);
     this.salida = nodo(this.cuanto('general', this.suena), limite);
     this.canales = Object.fromEntries(['musica', 'efectos', 'voces', 'ambiente'].map(k => [k, nodo(this.cuanto(k, this.volumen[k]), this.salida)]));
-    // Las voces, con un poco del eco del bar
+    // La voz, con un poco del eco del bar
     const eco = c.createConvolver(), sala = c.createBuffer(1, c.sampleRate * 0.32, c.sampleRate), q = sala.getChannelData(0);
     for (let i = 0, y = 0; i < q.length; i++) q[i] = (y += ((Math.random() * 2 - 1) * Math.exp(-i / c.sampleRate / 0.075) - y) * 0.35);
     eco.buffer = sala;
@@ -160,15 +167,14 @@ export class Sonido {
     s.start(this.ctx.currentTime + cuando, this.entra[n]);
   }
 
-  // Una frase hecha por voz.js. lado, de -1 a 1. Si alguien estaba hablando, se calla
-  decir({ muestras, hz }, lado = 0, f = 1) {
+  // Una frase de Remy: de qué segundo de su grabación, y cuánto dura (voz.js). lado, de -1 a 1. Si estaba diciendo otra, la deja
+  decir({ de, dura }, lado = 0) {
     this.callarVoz();
-    if (!this.ctx) return;
-    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), pan = c.createStereoPanner(), b = c.createBuffer(1, muestras.length, hz);
-    b.copyToChannel(muestras, 0);
-    s.buffer = b; g.gain.value = f * fuerza(VOZ); pan.pan.value = Math.max(-0.7, Math.min(0.7, lado));
+    if (!this.ctx || de === null || !this.grabado.remy) return;
+    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), pan = c.createStereoPanner();
+    s.buffer = this.grabado.remy; g.gain.value = fuerza(VOZ); pan.pan.value = Math.max(-0.7, Math.min(0.7, lado));
     s.connect(g).connect(pan).connect(this.boca);
-    s.start();
+    s.start(0, de, dura);
     this.hablando = { s, g };
   }
   callarVoz() {

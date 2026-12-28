@@ -88,9 +88,9 @@ export class Vida {
   hacer(cual) { this.haciendo = this.haciendo.filter(h => h.cual !== cual).concat({ cual, t: 0 }); }
   mirar(a, segundos = 1) { this.mirada = { a, queda: segundos, manda: true }; }
   // Dice algo. La promesa se cumple al acabar; si dice otra cosa antes, la primera se corta
-  hablar(texto, quien = 'remy') {
+  hablar(texto) {
     this.callar();
-    const hecho = decir(texto, quien);
+    const hecho = decir(texto);
     this.alHablar(texto, hecho);
     return new Promise(ok => { this.voz = { ...hecho, t: 0, ok }; });
   }

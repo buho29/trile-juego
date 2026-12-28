@@ -29,22 +29,23 @@ export class Repeticion {
     await this[toma.que]({ pasos, sitio, ...toma });
   }
 
-  plano(sitio, giro, [dist, alto]) { const c = this.trile.casa[sitio]; return { giro: giro * RAD, alto: alto * RAD, dist, mira: V(c.x * 0.92, -0.285, c.z + 0.045) }; }
+  // La izquierda trabaja por encima del vaso: se apunta más arriba, para que no la tapen los textos
+  plano(sitio, giro, [dist, alto], lado) { const c = this.trile.casa[sitio]; return { giro: giro * RAD, alto: alto * RAD, dist, mira: V(c.x * 0.92, lado === 'Left' ? -0.25 : -0.285, c.z + 0.045) }; }
 
   // Empieza el cambio de vasos y espera a que empiece el truco. A partir de ahí, a cámara lenta y con el zoom a tirones
   async truco({ de, a }, lado, que, lento) {
     const { trile, control, espera } = this, sitio = lado === 'Right' ? a : de, giro = DESDE[lado][de + a];
-    control.fijar(this.plano(sitio, giro, LEJOS));
+    control.fijar(this.plano(sitio, giro, LEJOS, lado));
     this.ui.camara('CAM 2 · BARRA');
     const empieza = new Promise(ok => { trile.alRobar = ok; }), cambio = trile.cruzar(de, a, 3, { [lado]: que });
     await espera(260);
     await empieza;
     trile.lento = lento;
     this.sonido.zoom();
-    await control.plano(this.plano(sitio, giro, MEDIO), 0.10);
+    await control.plano(this.plano(sitio, giro, MEDIO, lado), 0.10);
     await espera(230);
     this.sonido.zoom();
-    await control.plano(this.plano(sitio, giro, CERCA), 0.10);
+    await control.plano(this.plano(sitio, giro, CERCA, lado), 0.10);
     return cambio;
   }
 

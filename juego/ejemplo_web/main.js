@@ -17,7 +17,6 @@ import { Efectos } from './efectos.js';
 import { Copas, COPAS } from './copas.js';
 import { Fichas, SITIO } from './fichas.js';
 import { Vida, CARAS } from './vida.js';
-import { decir } from './voz.js';
 import { REMY, GENTE } from './frases.js';
 import { Corrillo } from './gancho.js';
 import { Repeticion } from './repeticion.js';
@@ -135,12 +134,12 @@ function elegir() {
 const dichas = {};
 // Una frase de ese tema (mira frases.js), con su cara o su gesto. Unas veces habla y otras no: a es cuánto apetece, comparado con lo normal.
 // Con siempre habla seguro, si no le han quitado la voz en ajustes.js
-function comentar(tema, { n = 0, a = 1, siempre = false } = {}) {
+function comentar(tema, { a = 1, siempre = false } = {}) {
   if (!AJUSTES.habla || !siempre && Math.random() >= AJUSTES.habla * a) return Promise.resolve();
   const [texto, hace] = (dichas[tema] = azar(REMY[tema].filter(f => f !== dichas[tema]))).split('@');
   if (hace in CARAS) vida.poner(hace, 2.4);
   else if (hace) vida.hacer(hace);
-  return vida.hablar(texto.replace('{n}', euros(n)));
+  return vida.hablar(texto);
 }
 
 // ---------- Apostar ----------
@@ -162,7 +161,7 @@ async function jugarse({ n, nombre }) {
   pintar();
   vida.callar();
   vida.mirar('apuesta', 1.1);
-  comentar(COMENTA[nombre], { n, siempre: nombre === 'todo' && cuentas.rondas > 0 });
+  comentar(COMENTA[nombre], { siempre: nombre === 'todo' && cuentas.rondas > 0 });
   await fichas.pasar('mio', 'apuesta', n);
 }
 
@@ -171,6 +170,7 @@ async function apostar() {
   const lista = opciones(), cual = lista.findIndex(o => o.nombre === elegida), primera = !cuentas.rondas;
   vida.estado = 'espera';
   await Promise.race([caja, espera(600)]);
+  ui.fueraGancho();                             // las fichas de apostar salen por ese lado
   ui.apostar(lista, { marcada: cual < 0 ? 0 : cual, banca: `A Remy le quedan *${euros(banca)}*`, plantarse: primera ? 0 : dinero });
   const elige = await new Promise(ok => {
     for (const [i, b] of ui.monedas.entries()) b.onclick = () => { sonido.empezar(); espera(0).then(() => ok(lista[i])); };      // con espera, para que cortar() también lo pare
@@ -428,8 +428,6 @@ async function acercarse(vaso, robada, yaEsta) {
   ui.gancho({ foto: retratos[c.quien.clave], nombre, texto, historia: c.quien.dichos });
   sonido.gente();
   await espera(330);
-  if (yaEsta()) return;
-  sonido.decir(decir(texto, c.quien.clave), 0.55, 0.9);
   // a Remy a veces se le nota si es de los suyos
   if (Math.random() < GANCHO.delata) {
     await espera(350);
@@ -559,10 +557,10 @@ async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
     if (bien || !robada) juzgar();
     if (bien) {
       celebra(); ui.anunciar('¡Acertaste!', '', 'bien');
-      comentar(racha >= 3 || apuesta >= dinero ? 'aciertaMucho' : 'acierta', { n: apuesta });
+      comentar(racha >= 3 || apuesta >= dinero ? 'aciertaMucho' : 'acierta');
     } else {
       lamenta(); ui.anunciar('Aquí no está', '', 'mal');
-      if (!robada) comentar(apuesta >= dinero ? 'fallaMucho' : 'falla', { n: apuesta });
+      if (!robada) comentar(apuesta >= dinero ? 'fallaMucho' : 'falla');
     }
     await espera(1100);
     await trile.bajar(s, 1.85);
@@ -751,7 +749,7 @@ const dev = DEV && new Dev({
   jugada: verRepeticion,
   chivar(n) { entrar(n); dev.mirando(false); quevenga = true; partida([null, null]); },
   compinches: () => corrillo.compinches,
-  remy: { hacer: m => vida.hacer(m), poner: c => vida.poner(c, 3), hablar: t => comentar(t, { n: 50, siempre: true }) },
+  remy: { hacer: m => vida.hacer(m), poner: c => vida.poner(c, 3), hablar: t => comentar(t, { siempre: true }) },
   estorba: (clave, n) => cuantoEstorba(SORPRESAS[clave], n),
   // Los números de una sorpresa han cambiado: si se está viendo, que se note ya
   retocar() { const s = efectos.sorpresa; if (s) Object.assign(s, comoEs(s.clave)); },
