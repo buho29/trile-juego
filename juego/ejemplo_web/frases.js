@@ -9,6 +9,7 @@ export const REMY = {
   bastante: ['Eso ya es jugar.@pillo', 'Esto me va gustando.@contento', 'Así se empieza.@asiente', 'Ni mucho ni poco. Muy bien.@asiente', 'Dinero a la mesa.@tranquilo'],
   mucho: ['¡La mitad! Ahora sí.@contento', 'Uy, uy. Qué nervios.@sorprendido', 'Me gusta cómo juegas.@guino', 'Aquí hay confianza.@pillo', 'Con lo tuyo a medias, ¿eh?@pillo'],
   todo: ['¿Todo? ¿Seguro?@sorprendido', '¡Luego no me llores!@rie', 'Madre mía. Todo o nada.@sorprendido', 'A eso lo llamo yo valentía.@pillo', '¿Y cómo vuelves a casa?@rie'],
+  tope: ['Uy, uy. Qué nervios.@sorprendido', 'Me gusta cómo juegas.@guino', 'Aquí hay confianza.@pillo', 'Eso ya es jugar.@pillo', 'Esto me va gustando.@contento', '¡Luego no me llores!@rie', 'A eso lo llamo yo valentía.@pillo'],      // lo máximo de la mesa, pero no todo lo que tienes
   // al enseñar la bola y al empezar a mezclar
   ensena: ['Aquí está la bolita.@tranquilo', 'Míralo bien, que no repito.@pillo', 'No le quites ojo.@avisa', 'La ves, ¿no?@pillo', 'Mírala. Despídete de ella.@pillo'],
   mezcla: ['¡Y venga, y dale!@pillo', 'La mano es más rápida que la vista.@pillo', 'Aquí está, aquí no está…@pillo', '¡Hala, a bailar!@contento', 'No pestañees.@guino', 'De aquí para allá, y de allá para acá.@pillo', 'Tú mira, tú mira.@pillo'],

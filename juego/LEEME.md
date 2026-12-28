@@ -14,6 +14,7 @@ La primera vez que juegas eliges la dificultad (viene marcada la media) y despu�
 | Rondas en las que roba la bola | 35 % | 40 % | 45 % |
 | Veces que se mira la mano al robarla | 60 % | 40 % | 20 % |
 | Dinero que tiene Remy | 20.000 € | 50.000 € | 100.000 € |
+| Lo máximo que puedes apostar por ronda | 20 veces la mínima | 20 veces la mínima | 15 veces la mínima |
 
 También cambian la apuesta mínima, los faroles, la gente que se acerca a hablarte, los mirones y las gafas empañadas. Las invitaciones son iguales en los tres. La dificultad se cambia cuando quieras, en el mismo desplegable que el volumen o en la pausa; si hay una ronda en marcha, se nota en la siguiente. Cada modo tiene su récord; si cambias a media partida, cuenta para el más fácil de los que hayas usado.
 
@@ -21,7 +22,7 @@ Teclas: `1` a `4` eligen ficha al apostar y `P` te planta; `1` `2` `3` eligen va
 
 Arriba a la derecha hay un botón para la pantalla completa (en los iPhone no se puede y no sale) y otro que abre la dificultad y los volúmenes: el general, música, efectos (los vasos, las fichas, los botones, ganar y perder, lo que tomas), voces (Remy) y ambiente (el murmullo del bar y los vítores). Todo está también en la pausa; en un móvil en vertical, durante la partida, solo ahí. El juego recuerda dónde las dejas. La música y el ambiente empiezan al 70 %, para poder subirlos. Los navegadores no dejan sonar nada hasta el primer clic.
 
-Empiezas con 100 €. Antes de cada ronda eliges cuánto te juegas: la mínima, un cuarto, la mitad o todo. Si aciertas, ganas otro tanto y subes de nivel; si fallas, pierdes lo apostado y sigues en el mismo nivel. Entre ronda y ronda puedes plantarte y llevarte lo que tengas. La partida acaba ahí, o cuando te quedas sin nada, o cuando le ganas a Remy todo lo que tiene. Al final sale la cuenta del bar, con lo que ha pasado y con quién iba compinchado con Remy.
+Empiezas con 100 €. Antes de cada ronda eliges cuánto te juegas: la mínima, un cuarto, la mitad o todo. Hay un tope por ronda, que sube con el nivel (en medio, 200 € en el nivel 1 y 2.900 € en el 10): si tienes más, la ficha «todo» pasa a ser «el tope», y el cuarto y la mitad son del tope. Lo que cobras de más por una copa o por pillarlo no tiene tope. Si aciertas, ganas otro tanto y subes de nivel; si fallas, pierdes lo apostado y sigues en el mismo nivel. Entre ronda y ronda puedes plantarte y llevarte lo que tengas. La partida acaba ahí, o cuando te quedas sin nada, o cuando le ganas a Remy todo lo que tiene. Al final sale la cuenta del bar, con lo que ha pasado y con quién iba compinchado con Remy.
 
 El tutorial de la primera vez dura unos 40 segundos: enseña a cámara lenta y de cerca cómo roba la bola con cada mano. Se salta con el botón o con `Intro`, y se puede volver a ver en el menú, en «Cómo se juega».
 
@@ -33,7 +34,7 @@ A veces Remy hace trampas: al acabar un cruce inclina el vaso, saca la bola por 
 
 Al perder se repite la jugada, como la grabó la cámara del bar: cómo te robó la bola, en qué cambio se te fue el vaso (el último en que se cruzaron el bueno y el que elegiste) o que solo fingía. Dura unos cinco segundos y se puede saltar.
 
-Desde el nivel 2, a veces se acerca alguien a decirte dónde está la bola. En cada partida hay tres personas de cuatro (Paco, La Juani, El Rizos y Don Anselmo), y una o dos van con Remy. Quien te ayuda acierta casi siempre, aunque no siempre ve si Remy ha robado la bola. Quien va con él miente más cuanto más te juegas, y nunca lo descubre. Al lado de su nombre sale si acertó las otras veces. A Remy a veces se le nota: guiña un ojo a los suyos y pone mala cara a los demás.
+Desde el nivel 2, a veces se acerca alguien a decirte dónde está la bola. En cada partida hay tres personas de cuatro (Paco, La Juani, El Rizos y Don Anselmo), y una o dos van con Remy. Quien te ayuda acierta casi siempre, aunque no siempre ve si Remy ha robado la bola. Quien va con él miente más cuanto más te acercas a lo máximo que podías jugarte, y nunca lo descubre. Al lado de su nombre sale si acertó las otras veces. A Remy a veces se le nota: guiña un ojo a los suyos y pone mala cara a los demás.
 
 Si ganas dos rondas seguidas, Remy empieza a invitarte antes de enseñarte la bola: una cerveza, un chupito, una absenta, un café, unas setas, un somnífero o una pastilla. Lo aceptas (`B`) o dices «No, gracias» (`N`), y entonces te enseña dónde empieza la bola. Si lo tomas, juegas toda la ronda viendo peor, y si la ganas cobras el doble y te llevas un comodín. Cada cosa que tomas en la misma racha pega más. Lo que queda (vasos, taza, frasco) se queda a un lado de la mesa hasta que pierdes. La absenta hace ver vasos que no existen: si un vaso se mueve sin que lo lleve ninguna mano, es falso.
 
@@ -51,7 +52,7 @@ Con la tecla `D`, o con el botón «Pruebas» en un móvil, se abre un panel con
 - «Ver la mezcla» enseña en bucle la mezcla del nivel que elijas, sin jugar. La velocidad cambia mientras mueves la barra; el número de cambios y los engaños, en la vuelta siguiente.
 - «Jugar este nivel» empieza una partida de verdad en ese nivel, con dinero para cinco apuestas mínimas como poco. Después de usar el panel no se guardan récords, hasta volver al menú con los valores de fábrica.
 - «Tutorial» vuelve a poner el tutorial.
-- La pestaña «Apuestas» dice con cuánto empiezas, cuánto tiene Remy, la apuesta mínima y por cuánto te paga si lo pillas.
+- La pestaña «Apuestas» dice con cuánto empiezas, cuánto tiene Remy, la apuesta mínima, el tope por ronda (en veces la mínima; a 0, sin tope) y por cuánto te paga si lo pillas. Debajo dice en cuántos aciertos seguidos lo arruinas jugándote siempre lo máximo.
 - La pestaña «Gancho» es para quien se acerca a chivarte dónde está la bola: desde qué nivel, cuánto viene, cuánto acierta el que te ayuda, cuánto miente el otro y cuánto se le nota a Remy. Debajo pone quién va con él en esa partida. «Que venga alguien» empieza una ronda en la que viene seguro.
 - La pestaña «Remy» dice cuánto habla, cuánto se le van los ojos y cuántas veces se repite la jugada. Con sus botones hace un gesto, pone una cara o dice algo, y se ve cada una de las cuatro repeticiones sin tener que perder.
 - La pestaña «Efectos» tiene veintisiete cosas que estorban la vista, cada una con su barra de fuerza. Pulsar el nombre la pone al 70 % o la quita, y se pueden mezclar; «Ver el siguiente» las enseña de una en una. Se van cuando Remy suelta el último vaso, para que elegir sea limpio, y vuelven en la ronda siguiente. Van en dos grupos:

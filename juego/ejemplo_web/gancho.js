@@ -20,7 +20,7 @@ export class Corrillo {
   viene(nivel) { return nivel >= GANCHO.desde && random() < GANCHO.sale; }
 
   // Quién viene y qué dice: el sitio de un vaso, o 'mano' si dice que la tiene Remy.
-  // vaso: donde está la bola, o donde estaría si no la hubiera robado; robada; parte: qué parte de lo que tienes te juegas (0 a 1)
+  // vaso: donde está la bola, o donde estaría si no la hubiera robado; robada; parte: qué parte de lo que podías jugarte te juegas (0 a 1)
   chivar({ vaso, robada, parte }) {
     const otros = this.gente.filter(g => g !== this.ultimo), menos = Math.min(...otros.map(g => g.dichos.length));
     const quien = this.ultimo = uno(otros.filter(g => g.dichos.length === menos || random() < 0.4));

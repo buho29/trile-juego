@@ -28,6 +28,7 @@ const GRUPOS = {
     ['banca', 'Remy tiene', 1000, 100000, 1000, 'euros que tiene Remy: si se los ganas todos, has ganado'],
     ['minima', 'Mínima', 5, 200, 5, 'apuesta mínima en el nivel 1'],
     ['minimaSube', 'Sube por nivel', 0, 100, 5, 'lo que sube la mínima en cada nivel'],
+    ['tope', 'Tope por ronda', 0, 60, 1, 'lo máximo que puedes jugarte en una ronda: tantas veces la mínima de ese nivel (0: sin tope)'],
     ['pagaTrampa', 'Pillarlo paga', 1, 5, 1, 'por cuánto te paga lo apostado si le pillas la trampa (acertar el vaso paga 1)']],
   'Lo que se le nota': [
     ['habla', 'Habla', 0, 1, 0.05, 'cuánto habla Remy (0: nada; 1: siempre que puede)'],
@@ -87,7 +88,7 @@ const DE_GANCHO = [
   ['desde', 'Desde el nivel', 1, 20, 1, 'nivel en el que empieza', ''],
   ['sale', 'Cuánto viene', 0, 1, 0.05, 'probabilidad de que venga alguien en cada ronda (0: nunca)', '%'],
   ['acierta', 'Acierta el bueno', 0, 1, 0.05, 'cuántas veces acierta quien no va con Remy', '%'],
-  ['miente', 'Miente el gancho', 0, 1, 0.05, 'cuántas veces miente quien va con él si apuestas poco; si te lo juegas todo, siempre', '%'],
+  ['miente', 'Miente el gancho', 0, 1, 0.05, 'cuántas veces miente quien va con él si apuestas poco; si te juegas todo lo que puedes, siempre', '%'],
   ['delata', 'Se le nota', 0, 1, 0.05, 'cuántas veces se le nota en la cara a Remy si es de los suyos o no', '%']];
 // Lo que se le puede pedir a Remy en su pestaña
 const GESTOS = { hacer: { rie: 'Reír', guino: 'Guiño', susto: 'Susto', niega: 'Negar', asiente: 'Asentir', encoge: 'Encogerse', resopla: 'Resoplar' }, poner: { pillo: 'Pillo', contento: 'Contento', enfadado: 'Enfadado', preocupado: 'Preocupado', desconfiado: 'Desconfiado', sorprendido: 'Sorprendido', hundido: 'Hundido' },
@@ -163,7 +164,7 @@ body:has(#dev:not([hidden])){--derecha:calc(var(--margen) * 1.6 + 326px)}      /
   body:has(#dev:not([hidden])){--derecha:var(--margen)}}
 @media (max-height:520px) and (min-aspect-ratio:4/5){#dev{top:calc(var(--margen) * .8 + 54px);max-height:calc(100dvh - var(--margen) * .8 - 62px)}#dev footer{position:static}}`;
 
-// juego: { efectos, efecto(clave, fuerza), velocidad(nivel), cambios(nivel), robo(nivel), ver(nivel, sorpresa), parar(), jugar(nivel), invitar(nivel, cual),
+// juego: { efectos, efecto(clave, fuerza), velocidad(nivel), cambios(nivel), robo(nivel), minima(nivel), tope(nivel), ver(nivel, sorpresa), parar(), jugar(nivel), invitar(nivel, cual),
 //          sorprender(nivel, clave), estorba(clave, nivel), retocar(), repetir(clave), tutorial(), nivel(n), jugada(nivel, cual), chivar(nivel), compinches(),
 //          tapar({ abajo, lado }), modo(clave), preguntar(),
 //          remy: { hacer(movimiento), poner(cara), hablar(tema) } }
@@ -209,7 +210,7 @@ export class Dev {
     $('.nivel-dev').append(this.barra('Nivel', 1, NIVELES, 1, '', () => this.nivel, n => { this.nivel = n; if (this.viendo) juego.nivel(n); }));
     const grupo = (titulo, barras) => [Object.assign(document.createElement('h3'), { textContent: titulo }), ...barras];
     for (const [titulo, campos] of Object.entries(GRUPOS)) {
-      const euros = titulo === 'El dinero', barras = grupo(titulo, campos.map(([k, nombre, min, max, paso]) => this.barra(nombre, min, max, paso, euros ? k === 'pagaTrampa' ? ' ×' : ' €' : max <= 1 ? '%' : '', () => AJUSTES[k], n => { AJUSTES[k] = n; })));
+      const euros = titulo === 'El dinero', barras = grupo(titulo, campos.map(([k, nombre, min, max, paso]) => this.barra(nombre, min, max, paso, euros ? ['tope', 'pagaTrampa'].includes(k) ? ' ×' : ' €' : max <= 1 ? '%' : '', () => AJUSTES[k], n => { AJUSTES[k] = n; })));
       if (EN[titulo]) $('.' + EN[titulo]).prepend(...barras); else $('.preguntar').parentElement.before(...barras);
     }
     $('.gancho').prepend(...grupo('Quien te lo chiva', DE_GANCHO.map(([k, nombre, min, max, paso, , unidad]) => this.barra(nombre, min, max, paso, unidad, () => GANCHO[k], n => { GANCHO[k] = n; }))));
@@ -349,8 +350,10 @@ export class Dev {
     const s = SORPRESAS[this.sorpresa], estorba = n => this.juego.estorba(this.sorpresa, n), lleno = s.fuerza >= 1 ? s.desde : s.sube ? s.desde + Math.ceil((1 - s.fuerza) / s.sube - 1e-9) : 0;
     this.panel.querySelector('.sorpresas .resumen').innerHTML = `En el nivel <b>${this.nivel}</b> ${this.nivel < s.desde ? `no sale: empieza en el <b>${s.desde}</b>` : `estorba un <b>${escribe(estorba(this.nivel), '%')}</b>${this.nivel >= s.dos ? ', de dos en dos' : ''}`}<br>${lleno ? `Al 100 % en el nivel <b>${lleno}</b>` : 'Estorba siempre lo mismo'}`;
     this.panel.querySelector('.mirar').textContent = this.viendo === this.sorpresa ? 'Parar' : 'Ver en la mezcla';
-    const { dinero, banca, minima, minimaSube } = AJUSTES, suyos = this.juego.compinches();
-    this.panel.querySelector('.apuestas .resumen').innerHTML = `Mínima en el nivel ${this.nivel}: <b>${escribe(Math.max(Math.round((minima + (this.nivel - 1) * minimaSube) / 5) * 5, 5), ' €')}</b><br>Jugándotelo todo siempre, lo arruinas en <b>${Math.ceil(Math.log2(banca / dinero + 1))}</b> aciertos seguidos`;
+    const { minima, tope: topeDe } = this.juego, suyos = this.juego.compinches(), max = topeDe(this.nivel);
+    let aciertos = 0;
+    for (let tuyo = AJUSTES.dinero, suyo = AJUSTES.banca; suyo > 0; aciertos++) { const n = Math.min(tuyo, suyo, topeDe(aciertos + 1)); tuyo += n; suyo -= n; }
+    this.panel.querySelector('.apuestas .resumen').innerHTML = `En el nivel ${this.nivel}, de <b>${escribe(minima(this.nivel), ' €')}</b> a <b>${max === Infinity ? 'todo' : escribe(max, ' €')}</b><br>Jugándote siempre lo máximo, lo arruinas en <b>${aciertos}</b> aciertos seguidos`;
     this.panel.querySelector('.gancho .resumen').innerHTML = `${GANCHO.sale ? `Jugándote la mitad, el gancho miente el <b>${escribe(GANCHO.miente + (1 - GANCHO.miente) / 2, '%')}</b> de las veces` : 'No viene nadie nunca'}<br>En esta partida ${suyos.length > 1 ? 'van' : 'va'} con Remy <b>${suyos.join('</b> y <b>')}</b>`;
     const { velocidad, cambios } = this.juego, v = velocidad(this.nivel), c = cambios(this.nivel);
     let tope = 1;

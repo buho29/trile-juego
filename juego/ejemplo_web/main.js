@@ -174,14 +174,24 @@ function comentar(tema, { a = 1, siempre = false } = {}) {
 // ---------- Apostar ----------
 const minima = n => Math.max(Math.round((AJUSTES.minima + (n - 1) * AJUSTES.minimaSube) / 5) * 5, 5);
 const redonda = n => { const p = n < 200 ? 5 : n < 2000 ? 10 : n < 10000 ? 50 : 100; return Math.floor(n / p) * p; };
-// Lo que puedes jugarte: la mínima, un cuarto, la mitad o todo. Nunca más de lo que Remy puede pagar
+// El tope de la mesa sube con la mínima: sin él, jugándotelo todo, Remy se quedaba sin nada en ocho o nueve rondas
+const tope = n => AJUSTES.tope > 0 ? minima(n) * AJUSTES.tope : Infinity;
+const topado = () => tope(nivel) < Math.min(dinero, banca);
+// Lo que puedes jugarte: la mínima, un cuarto, la mitad o todo. Si tienes más que el tope, las partes son del tope. Nunca más de lo que Remy puede pagar
 function opciones() {
-  const todo = Math.min(dinero, banca), menos = Math.min(minima(nivel), todo), lista = [{ n: menos, nombre: 'mínimo' }];
-  for (const [n, nombre] of [[redonda(dinero / 4), 'un cuarto'], [redonda(dinero / 2), 'la mitad'], [todo, 'todo']]) if (n > lista.at(-1).n && n <= todo) lista.push({ n, nombre });
-  if (lista.at(-1).n === todo) lista.at(-1).nombre = 'todo';
+  const mio = Math.min(dinero, tope(nivel)), max = Math.min(mio, banca), menos = Math.min(minima(nivel), max), lista = [{ n: menos, nombre: 'mínimo' }];
+  for (const [n, nombre] of [[redonda(mio / 4), 'un cuarto'], [redonda(mio / 2), 'la mitad'], [max, 'todo']]) if (n > lista.at(-1).n && n <= max) lista.push({ n, nombre });
+  lista.at(-1).nombre = topado() ? 'el tope' : 'todo';
   return lista;
 }
-const COMENTA = { 'mínimo': 'poco', 'un cuarto': 'bastante', 'la mitad': 'mucho', 'todo': 'todo' };
+const COMENTA = { 'mínimo': 'poco', 'un cuarto': 'bastante', 'la mitad': 'mucho', 'el tope': 'tope', 'todo': 'todo' }, MAXIMO = ['el tope', 'todo'];
+// La primera vez que tienes más que el tope, se explica
+function explicarTope() {
+  if (!topado() || explicadas.has('tope')) return null;
+  explicadas.add('tope');
+  guarda.explicar(explicadas);
+  return 'Hay *un tope* por ronda, que sube con el nivel';
+}
 
 // Pone en el aro lo que te juegas
 async function jugarse({ n, nombre }) {
@@ -190,13 +200,13 @@ async function jugarse({ n, nombre }) {
   pintar();
   vida.callar();
   vida.mirar('apuesta', 1.1);
-  comentar(COMENTA[nombre], { siempre: nombre === 'todo' && cuentas.rondas > 0 });
+  comentar(nombre === 'la mitad' && topado() ? 'bastante' : COMENTA[nombre], { siempre: nombre === 'todo' && cuentas.rondas > 0 });
   await fichas.pasar('mio', 'apuesta', n);
 }
 
 // Eliges cuánto te juegas, o te plantas. Mientras, Remy acaba de cobrar o de pagar. Devuelve false si te plantas
 async function apostar() {
-  const lista = opciones(), cual = lista.findIndex(o => o.nombre === elegida), primera = !cuentas.rondas;
+  const lista = opciones(), cual = lista.findIndex(o => o.nombre === elegida || MAXIMO.includes(o.nombre) && MAXIMO.includes(elegida)), primera = !cuentas.rondas;
   vida.estado = 'espera';
   await Promise.race([caja, espera(600)]);
   ui.fueraGancho();                             // las fichas de apostar salen por ese lado
@@ -234,7 +244,7 @@ function estrenar(n = 1) {
 // Apostar, jugar la ronda y volver a apostar, hasta que te plantas o alguno se queda sin nada. directa: la primera ronda empieza ya, con esa copa o esa sorpresa
 async function partida(directa = null) {
   if (directa) await jugarse(opciones().find(o => o.nombre === 'un cuarto') ?? opciones()[0]);
-  else { ui.anunciar(`Tienes ${euros(dinero)}`, 'Si *aciertas* dónde está la bola, ganas lo que te juegas'); espera(500).then(() => comentar('saluda', { siempre: true })); }
+  else { ui.anunciar(`Tienes ${euros(dinero)}`, explicarTope() ?? 'Si *aciertas* dónde está la bola, ganas lo que te juegas'); espera(500).then(() => comentar('saluda', { siempre: true })); }
   for (let ya = !!directa; ya || await apostar(); ya = false) {
     enRonda = true;
     await (ya && directa.length ? ronda(...directa) : ronda());
@@ -447,7 +457,7 @@ const seVeEn = s => { const x = t => trile.casa[t].clone().project(camara).x; re
 async function acercarse(vaso, robada, yaEsta) {
   await espera(500);
   if (yaEsta()) return;
-  const c = corrillo.chivar({ vaso, robada, parte: apuesta / Math.max(apuesta + dinero, 1) }), nombre = corrillo.nombre(c.quien);
+  const c = corrillo.chivar({ vaso, robada, parte: Math.min(apuesta / Math.min(apuesta + dinero, banca, tope(nivel)), 1) }), nombre = corrillo.nombre(c.quien);
   c.cual = Math.floor(Math.random() * 6);
   c.lado = c.dice === 'mano' ? null : seVeEn(c.dice);
   const texto = corrillo.texto(c, c.lado);
@@ -624,7 +634,7 @@ async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
     nivel++;
     cuentas.nivel = Math.max(cuentas.nivel, nivel);
     ui.cambia(gana);
-    if (banca) ui.anunciar(`Nivel ${nivel}`, por > 1 ? `Cobras *${VECES[por] ?? `${por} veces más`}*` : 'Ahora, un poco más rápido', 'bien');
+    if (banca) ui.anunciar(`Nivel ${nivel}`, por > 1 ? `Cobras *${VECES[por] ?? `${por} veces más`}*` : explicarTope() ?? 'Ahora, un poco más rápido', 'bien');
     liquidar(gana);
   } else {
     const pierde = apuesta;
@@ -775,7 +785,7 @@ async function verRepeticion(n, cual) {
   ui.boton.textContent = 'Jugar'; ui.boton.hidden = false;
 }
 const dev = DEV && new Dev({
-  velocidad, cambios: cambiosDe, ver,
+  velocidad, cambios: cambiosDe, minima, tope, ver,
   robo: n => ROBO / FPS / Math.min(velocidad(n), AJUSTES.maximaRobo),
   nivel(n) { nivel = n; pintar(); this.retocar(); },
   parar() { cortar(); dev.mirando(false); ui.boton.textContent = 'Jugar'; ui.boton.hidden = false; },
@@ -833,6 +843,7 @@ async function reglas() {
   for (const o of document.querySelectorAll('.con-sorpresas')) o.hidden = !Object.values(SORPRESAS).some(s => s.sale > 0);
   for (const o of document.querySelectorAll('.con-gancho')) o.hidden = !(GANCHO.sale > 0);
   document.querySelector('.con-que').textContent = euros(AJUSTES.dinero);
+  document.querySelector('.con-tope').hidden = !(AJUSTES.tope > 0);
   document.querySelector('.con-doble').hidden = !(AJUSTES.pagaTrampa > 1);
   document.querySelector('.cuanto').textContent = VECES[AJUSTES.pagaTrampa] ?? '';
   parar(true);

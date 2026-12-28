@@ -18,6 +18,7 @@ export const AJUSTES = {
   banca: [20000, 50000, 100000],      // euros que tiene Remy: si se los ganas todos, has ganado
   minima: [10, 10, 20],               // apuesta mínima en el nivel 1
   minimaSube: [10, 15, 25],           // lo que sube la mínima en cada nivel
+  tope: [20, 20, 15],                 // lo máximo que puedes jugarte en una ronda: tantas veces la mínima de ese nivel (0: sin tope)
   pagaTrampa: 2,                      // por cuánto te paga lo apostado si le pillas la trampa (acertar el vaso paga 1)
   habla: 0.6,                         // cuánto habla Remy (0: nada; 1: siempre que puede)
   delata: [0.6, 0.4, 0.2],            // probabilidad de que, al robar la bola, se le vayan los ojos a esa mano
@@ -77,6 +78,6 @@ export const SORPRESAS = {
 //   desde      nivel en el que empieza
 //   sale       probabilidad de que venga alguien en cada ronda (0: nunca)
 //   acierta    cuántas veces acierta quien no va con Remy
-//   miente     cuántas veces miente quien va con él si apuestas poco; si te lo juegas todo, siempre
+//   miente     cuántas veces miente quien va con él si apuestas poco; si te juegas todo lo que puedes, siempre
 //   delata     cuántas veces se le nota en la cara a Remy si es de los suyos o no
 export const GANCHO = { desde: 2, sale: 0.5, acierta: [0.85, 0.8, 0.7], miente: [0.35, 0.5, 0.65], delata: [0.5, 0.35, 0.2] };
