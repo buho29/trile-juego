@@ -110,13 +110,13 @@ export const ui = {
   },
 
   // ---------- Menú y pausa ----------
-  // guardada: { nivel, dinero } de la partida a medias, o null
+  // guardada: { nivel, dinero, record } de la partida a medias, o null. record: lo que se apuntaría al dejarla, o 0
   menu(guardada) {
     this.jugar.disabled = false;
     escribe(this.jugar, guardada ? 'Seguir' : 'Jugar');
     if (guardada) this.jugar.append(nuevo('small', { textContent: `Nivel ${guardada.nivel} · ${euros(guardada.dinero)}` }));
     $('nueva').hidden = !guardada;
-    if (guardada) this.conDuda($('nueva'), 'Partida nueva', `¿Seguro? Pierdes los *${euros(guardada.dinero)}*`, () => this.alEmpezarOtra());
+    if (guardada) this.conDuda($('nueva'), 'Partida nueva', `¿Seguro? ${guardada.record ? `Tu récord será *${euros(guardada.record)}*` : `Pierdes los *${euros(guardada.dinero)}*`}`, () => this.alEmpezarOtra());
   },
   // En «Cómo se juega». Con 0 no hay nada que borrar
   borrarRecord(cuanto, modo, borrar) {
@@ -277,6 +277,7 @@ export const ui = {
   },
   // Abre o cierra el desplegable con todas las barras y la dificultad
   mezclador(si = $('mezclador').hidden) {
+    if (!si && !$('mezclador').hidden) this.modo(this.modoPuesto);
     $('mezclador').hidden = !si;
     $('mezcla').setAttribute('aria-expanded', String(si));
   },
@@ -296,10 +297,11 @@ export const ui = {
       }));
     }
   },
-  // luego: no se nota hasta la ronda siguiente
-  modo(clave, luego = false) {
+  // pregunta: hay una partida a medias, así que solo se señala y se ofrece el botón que lo cambia de verdad; al cerrar sin pulsarlo, se queda el que había
+  modo(clave, pregunta = '') {
+    if (!pregunta) this.modoPuesto = clave;
     for (const r of document.querySelectorAll('.modos input')) r.checked = r.value === clave;
-    for (const p of document.querySelectorAll('.luego')) p.hidden = !luego;
+    for (const b of document.querySelectorAll('.cambiar')) { b.hidden = !pregunta; escribe(b, pregunta); b.onclick = () => this.alCambiarModo(clave); }
   },
   get cartaElegida() { return document.querySelector('.cartas input:checked').value; },
 

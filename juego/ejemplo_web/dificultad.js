@@ -19,5 +19,3 @@ export function ponerModo(clave) {
   ({ ajustes: AJUSTES, sorpresas: SORPRESAS, gancho: GANCHO } = POR_MODO[clave]);
 }
 ponerModo('medio');
-
-export const masFacil = (a, b) => CLAVES.indexOf(a) < CLAVES.indexOf(b) ? a : b;

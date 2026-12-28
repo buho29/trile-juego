@@ -22,7 +22,7 @@
   <button id="centrar" class="icono" hidden aria-label="Centrar la cámara" title="Centrar la cámara (C)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.6"/></svg></button>
   <div class="volumen"><button id="mezcla" class="icono" aria-expanded="false" aria-controls="mezclador" aria-label="Volumen y dificultad" title="Volumen y dificultad"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><g class="lleno"><circle cx="15" cy="7" r="2.300"/><circle cx="8" cy="12" r="2.300"/><circle cx="13" cy="17" r="2.300"/></g></svg></button>
     <div id="mezclador" class="canales" hidden><label>General<input type="range" min="0" max="100" step="2" value="100" data-canal="general"></label><label>Música<input type="range" min="0" max="100" step="2" value="100" data-canal="musica"></label><label>Efectos<input type="range" min="0" max="100" step="2" value="100" data-canal="efectos"></label><label>Voces<input type="range" min="0" max="100" step="2" value="100" data-canal="voces"></label><label>Ambiente<input type="range" min="0" max="100" step="2" value="100" data-canal="ambiente"></label>
-      <div class="elige-modo"><h3>Dificultad</h3><div class="modos" id="modos-volumen" role="radiogroup" aria-label="Dificultad"></div><p class="luego" hidden>Se notará en la próxima ronda</p></div></div>
+      <div class="elige-modo"><h3>Dificultad</h3><div class="modos" id="modos-volumen" role="radiogroup" aria-label="Dificultad"></div><button class="enlace cambiar" hidden></button></div></div>
   </div>
   <button id="entera" class="icono" hidden aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24"><path class="crece" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="mengua" d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg></button>
   <button id="pausa" class="icono" aria-label="Pausa" title="Pausa (Esc)"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
@@ -83,7 +83,7 @@
   <h2 id="reglas-titulo">Cómo se juega</h2>
   <dl>
     <dt>Apuesta</dt><dd>Empiezas con <b class="con-que"></b>. Si aciertas dónde está la bola, ganas lo que te juegas; si fallas, lo pierdes.<span class="con-tope"> Hay un tope por ronda, que sube con el nivel.</span> Cuando superes tu récord, puedes plantarte y llevártelo.</dd>
-    <dt>Tu récord</dt><dd>Es lo más que te has llevado. Solo cuenta si te plantas o si dejas a Remy sin nada: si te despluma, te vas con lo puesto. Si sales a medias, la partida se guarda. <button class="enlace" id="borrar-record" hidden></button></dd>
+    <dt>Tu récord</dt><dd>Es lo más que te has llevado. Solo cuenta si te plantas, si dejas a Remy sin nada o si empiezas otra partida o cambias de dificultad: si te despluma, te vas con lo puesto. Si sales a medias, la partida se guarda. <button class="enlace" id="borrar-record" hidden></button></dd>
     <dt>Vigila sus manos</dt><dd>A veces se guarda la bola en una mano. Si lo ves, pulsa «¡Trampa!»<span class="con-doble">: te paga <span class="cuanto"></span></span>. Dos dedos doblados no prueban nada; adónde mira, a veces, sí. <button class="enlace" id="ver-tutorial">Ver el tutorial</button></dd>
     <dt>Gana comodines</dt><dd>Píllalo mientras mueve los vasos y te llevas uno. Cada comodín te devuelve una apuesta perdida.</dd>
     <dt class="con-gancho" hidden>No te fíes de todos</dt><dd class="con-gancho" hidden>Hay quien se acerca a decirte dónde está la bola. Unos ayudan; otros van con Remy, y mienten más cuanto más te juegas.</dd>
@@ -98,7 +98,7 @@
   <form method="dialog">
     <h2 id="dificultad-titulo">Elige la dificultad</h2>
     <div class="modos cartas" id="modos-cartas" role="radiogroup" aria-labelledby="dificultad-titulo"></div>
-    <div class="pie"><button class="ficha roja" autofocus>Empezar</button><p>Puedes cambiarla cuando quieras, junto al volumen<span class="estrecha"> o en la pausa</span>.</p></div>
+    <div class="pie"><button class="ficha roja" autofocus>Empezar</button><p>Puedes cambiarla cuando quieras, junto al volumen<span class="estrecha"> o en la pausa</span>, pero empezarás otra partida.</p></div>
   </form>
 </dialog>
 
@@ -112,7 +112,7 @@
     <label>Voces<input type="range" min="0" max="100" step="2" value="100" data-canal="voces"></label>
     <label>Ambiente<input type="range" min="0" max="100" step="2" value="100" data-canal="ambiente"></label>
   </div>
-  <div class="elige-modo"><h3>Dificultad</h3><div class="modos" id="modos-pausa" role="radiogroup" aria-label="Dificultad"></div><p class="luego" hidden>Se notará en la próxima ronda</p></div>
+  <div class="elige-modo"><h3>Dificultad</h3><div class="modos" id="modos-pausa" role="radiogroup" aria-label="Dificultad"></div><button class="enlace cambiar" hidden></button></div>
   <button class="enlace" id="ver-reglas">Cómo se juega</button>
   <button class="enlace" id="pausa-tutorial">Ver el tutorial</button>
   <button class="enlace" id="ver-fps">Ocultar los fps</button>
