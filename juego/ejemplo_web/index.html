@@ -13,16 +13,18 @@
 <header id="marcador">
   <div class="dinero"><b id="dinero">0 €</b><span id="cambia" aria-hidden="true"></span></div>
   <div class="nivel">Nivel <b id="nivel">1</b></div>
-  <div class="record">Récord <b id="record">0 €</b></div>
+  <div class="record">Récord en <span id="record-modo">medio</span> <b id="record">0 €</b></div>
   <div class="juego" id="juego" hidden>En juego <b id="jugado"></b></div>
   <div id="comodines" aria-label="Comodines"></div>
 </header>
 
 <nav id="iconos" aria-label="Opciones">
   <button id="centrar" class="icono" hidden aria-label="Centrar la cámara" title="Centrar la cámara (C)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.6"/></svg></button>
-  <div class="volumen"><button id="sonido" class="icono" aria-label="Sonido" title="Sonido (M)"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="ondas" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="mudo" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg></button><button id="mezcla" class="icono" aria-expanded="false" aria-controls="mezclador" aria-label="Volumen" title="Volumen"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><g class="lleno"><circle cx="15" cy="7" r="2.300"/><circle cx="8" cy="12" r="2.300"/><circle cx="13" cy="17" r="2.300"/></g></svg></button>
-    <div id="mezclador" class="canales" hidden><label>General<input type="range" min="0" max="100" step="2" value="100" data-canal="general"></label><label>Música<input type="range" min="0" max="100" step="2" value="100" data-canal="musica"></label><label>Efectos<input type="range" min="0" max="100" step="2" value="100" data-canal="efectos"></label><label>Voces<input type="range" min="0" max="100" step="2" value="100" data-canal="voces"></label><label>Ambiente<input type="range" min="0" max="100" step="2" value="100" data-canal="ambiente"></label></div>
+  <div class="volumen"><button id="mezcla" class="icono" aria-expanded="false" aria-controls="mezclador" aria-label="Volumen y dificultad" title="Volumen y dificultad"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><g class="lleno"><circle cx="15" cy="7" r="2.300"/><circle cx="8" cy="12" r="2.300"/><circle cx="13" cy="17" r="2.300"/></g></svg></button>
+    <div id="mezclador" class="canales" hidden><label>General<input type="range" min="0" max="100" step="2" value="100" data-canal="general"></label><label>Música<input type="range" min="0" max="100" step="2" value="100" data-canal="musica"></label><label>Efectos<input type="range" min="0" max="100" step="2" value="100" data-canal="efectos"></label><label>Voces<input type="range" min="0" max="100" step="2" value="100" data-canal="voces"></label><label>Ambiente<input type="range" min="0" max="100" step="2" value="100" data-canal="ambiente"></label>
+      <div class="elige-modo"><h3>Dificultad</h3><div class="modos" id="modos-volumen" role="radiogroup" aria-label="Dificultad"></div><p class="luego" hidden>Se notará en la próxima ronda</p></div></div>
   </div>
+  <button id="entera" class="icono" hidden aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24"><path class="crece" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="mengua" d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg></button>
   <button id="pausa" class="icono" aria-label="Pausa" title="Pausa (Esc)"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
 </nav>
 <div id="fps" aria-hidden="true"></div>
@@ -90,6 +92,14 @@
   <button class="enlace" id="ver-tutorial">Ver cómo roba la bola</button>
 </dialog>
 
+<dialog id="dificultad" aria-labelledby="dificultad-titulo">
+  <form method="dialog">
+    <h2 id="dificultad-titulo">Elige la dificultad</h2>
+    <div class="modos cartas" id="modos-cartas" role="radiogroup" aria-labelledby="dificultad-titulo"></div>
+    <div class="pie"><button class="ficha roja" autofocus>Empezar</button><p>Puedes cambiarla cuando quieras, junto al volumen<span class="estrecha"> o en la pausa</span>.</p></div>
+  </form>
+</dialog>
+
 <dialog id="descanso" aria-labelledby="descanso-titulo">
   <h2 id="descanso-titulo">Pausa</h2>
   <form method="dialog"><button class="ficha roja" id="seguir">Seguir jugando</button></form>
@@ -100,6 +110,7 @@
     <label>Voces<input type="range" min="0" max="100" step="2" value="100" data-canal="voces"></label>
     <label>Ambiente<input type="range" min="0" max="100" step="2" value="100" data-canal="ambiente"></label>
   </div>
+  <div class="elige-modo"><h3>Dificultad</h3><div class="modos" id="modos-pausa" role="radiogroup" aria-label="Dificultad"></div><p class="luego" hidden>Se notará en la próxima ronda</p></div>
   <button class="enlace" id="ver-reglas">Cómo se juega</button>
   <button class="enlace" id="ver-fps">Ocultar los fps</button>
   <button class="enlace" id="salir">Salir al menú</button>

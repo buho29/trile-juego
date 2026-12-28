@@ -91,6 +91,7 @@ export class Camara {
     this.menu = false;
     this.lento = 1.6;
     this.meta = { ...INICIO };
+    this.alMover?.(false);
   }
   // Se levanta: vuelve al plano del menú, con Remy a un lado
   acabar() {

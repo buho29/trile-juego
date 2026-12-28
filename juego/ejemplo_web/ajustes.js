@@ -1,30 +1,31 @@
 // Los números que se pueden tocar. El panel de pruebas (tecla D) los cambia en marcha y copia este archivo entero con los nuevos.
 export const DEV = true;     // panel de pruebas; ponlo en false antes de publicar el juego
 
+// Donde hay un número, vale para los tres modos de dificultad. Donde hay tres, son [fácil, medio, difícil]
 export const AJUSTES = {
-  velocidad: 4,              // velocidad de la mezcla en el nivel 1
-  porNivel: 0.5,             // lo que sube en cada nivel
-  maxima: 17,                // tope de velocidad para todos los niveles
-  cambios: 4,                // cambios de vasos en el nivel 1
-  cambiosPorNivel: 0.5,      // los que se suman en cada nivel (0.5: uno cada dos niveles)
-  conBola: 0.7,              // más de esta parte de los cambios mueven la bola
-  trampa: 0.35,              // probabilidad de robar la bola en cada ronda (en la primera, nunca)
-  maximaRobo: 10,            // tope de velocidad del gesto de robar; el de fingir lleva el mismo, para que el ritmo no lo delate
-  farol: 0.65,               // probabilidad de doblar los dedos sin tener nada, cada mano por su cuenta
-  copaRacha: 2,              // rondas ganadas seguidas para que Remy empiece a invitarte
-  copa: 0.5,                 // probabilidad de que te invite en cada ronda, mientras sigas ganando (0: nunca)
-  dinero: 100,               // euros con los que empiezas
-  banca: 20000,              // euros que tiene Remy: si se los ganas todos, has ganado
-  minima: 10,                // apuesta mínima en el nivel 1
-  minimaSube: 10,            // lo que sube la mínima en cada nivel
-  pagaTrampa: 2,             // por cuánto te paga lo apostado si le pillas la trampa (acertar el vaso paga 1)
-  habla: 0.6,                // cuánto habla Remy (0: nada; 1: siempre que puede)
-  delata: 0.6,               // probabilidad de que, al robar la bola, se le vayan los ojos a esa mano
-  despista: 0.3,             // probabilidad de que se mire una mano sin tener nada, en cada mezcla
-  repite: 1,                 // probabilidad de que se repita la jugada al perder (0: nunca)
+  velocidad: [4, 5.5, 7],             // velocidad de la mezcla en el nivel 1
+  porNivel: [0.5, 0.75, 1],           // lo que sube en cada nivel
+  maxima: [17, 17, 20],               // tope de velocidad para todos los niveles
+  cambios: [4, 5, 6],                 // cambios de vasos en el nivel 1
+  cambiosPorNivel: [0.5, 0.5, 0.75],  // los que se suman en cada nivel (0.5: uno cada dos niveles)
+  conBola: [0.7, 0.75, 0.8],          // más de esta parte de los cambios mueven la bola
+  trampa: [0.35, 0.4, 0.45],          // probabilidad de robar la bola en cada ronda (en la primera, nunca)
+  maximaRobo: [10, 12, 14],           // tope de velocidad del gesto de robar; el de fingir lleva el mismo, para que el ritmo no lo delate
+  farol: [0.65, 0.7, 0.8],            // probabilidad de doblar los dedos sin tener nada, cada mano por su cuenta
+  copaRacha: 2,                       // rondas ganadas seguidas para que Remy empiece a invitarte
+  copa: 0.5,                          // probabilidad de que te invite en cada ronda, mientras sigas ganando (0: nunca)
+  dinero: 100,                        // euros con los que empiezas
+  banca: [20000, 50000, 100000],      // euros que tiene Remy: si se los ganas todos, has ganado
+  minima: [10, 10, 20],               // apuesta mínima en el nivel 1
+  minimaSube: [10, 15, 25],           // lo que sube la mínima en cada nivel
+  pagaTrampa: 2,                      // por cuánto te paga lo apostado si le pillas la trampa (acertar el vaso paga 1)
+  habla: 0.6,                         // cuánto habla Remy (0: nada; 1: siempre que puede)
+  delata: [0.6, 0.4, 0.2],            // probabilidad de que, al robar la bola, se le vayan los ojos a esa mano
+  despista: [0.3, 0.4, 0.5],          // probabilidad de que se mire una mano sin tener nada, en cada mezcla
+  repite: 1,                          // probabilidad de que se repita la jugada al perder (0: nunca)
 };
 
-// A lo que invita Remy, cada cosa con sus números. Si falta alguno de los de cómo se ve, es que no hace nada:
+// A lo que invita Remy, cada cosa con sus números, iguales en los tres modos. Si falta alguno de los de cómo se ve, es que no hace nada:
 //   sale       cuánto sale, comparada con las demás (0: nunca)
 //   fuerza     cuánto pega si es la primera de la racha (0 a 1)
 //   sube       lo que pega de más por cada una que ya lleves en esa racha
@@ -68,8 +69,8 @@ export const INVITACIONES = {
 //   queda      segundos que se queda cada uno
 //   seca       segundos que tarda en volver a empañarse lo que limpias
 export const SORPRESAS = {
-  mirones: { desde: 4, sale: 0.2, fuerza: 0.2, sube: 0.03, dos: 8, queda: 2 },
-  vaho: { desde: 5, sale: 0.2, fuerza: 0.5, sube: 0.05, seca: 6 },
+  mirones: { desde: [4, 3, 2], sale: [0.2, 0.25, 0.3], fuerza: [0.2, 0.25, 0.3], sube: [0.03, 0.04, 0.05], dos: [8, 7, 5], queda: 2 },
+  vaho: { desde: [5, 4, 3], sale: [0.2, 0.2, 0.25], fuerza: [0.5, 0.6, 0.7], sube: 0.05, seca: [6, 5, 4] },
 };
 
 // La gente que se acerca, cuando ya ha acabado de mezclar, a decirte dónde está la bola. En cada partida hay tres, y uno o dos van con Remy:
@@ -78,4 +79,4 @@ export const SORPRESAS = {
 //   acierta    cuántas veces acierta quien no va con Remy
 //   miente     cuántas veces miente quien va con él si apuestas poco; si te lo juegas todo, siempre
 //   delata     cuántas veces se le nota en la cara a Remy si es de los suyos o no
-export const GANCHO = { desde: 2, sale: 0.5, acierta: 0.85, miente: 0.35, delata: 0.5 };
+export const GANCHO = { desde: 2, sale: 0.5, acierta: [0.85, 0.8, 0.7], miente: [0.35, 0.5, 0.65], delata: [0.5, 0.35, 0.2] };

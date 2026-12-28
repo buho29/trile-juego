@@ -1,6 +1,6 @@
 // La gente que se acerca a decirte dónde está la bola. Unos lo dicen de buena fe y otros van con Remy: son sus ganchos.
 // Aquí se decide quién es quién, quién viene y qué dice; enseñarlo es cosa de interfaz.js, y las frases están en frases.js.
-import { GANCHO } from './ajustes.js';
+import { GANCHO } from './dificultad.js';
 import { GENTE } from './frases.js';
 
 const { random, floor } = Math;

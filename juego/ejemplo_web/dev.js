@@ -1,6 +1,8 @@
 // Panel de pruebas: cambia los números de ajustes.js en marcha y enseña cualquier nivel sin tener que llegar a él.
+// Lo que se toca vale solo para el modo de dificultad elegido arriba, menos las invitaciones, que son iguales en los tres.
 // Los cambios duran hasta cerrar la pestaña; para dejarlos fijos, «Copiar configuración» y pegarlo encima de todo ajustes.js.
-import { AJUSTES, INVITACIONES, SORPRESAS, GANCHO } from './ajustes.js';
+import { INVITACIONES } from './ajustes.js';
+import { AJUSTES, SORPRESAS, GANCHO, POR_MODO, MODOS, CLAVES, modo } from './dificultad.js';
 import { EFECTOS, NADA } from './efectos.js';
 import { ESTORBOS } from './estorbos.js';
 
@@ -96,19 +98,22 @@ const FICHAS = { dificultad: 'Dificultad', apuestas: 'Apuestas', gancho: 'Gancho
 const TANDAS = { sin: 'Sin marear', resto: 'Bebidas y bar' }, tandaDe = k => k in ESTORBOS ? 'sin' : 'resto';
 const CAMPOS = Object.values(GRUPOS).flat(), MANDOS = Object.values(DE_CADA_UNA).flat(), NIVELES = 20;
 const segundos = (cambios, v) => 0.6 + 4.35 * cambios / v;       // medido: del primer cambio a la pregunta
-const FABRICA = { ...AJUSTES }, DE_FABRICA = structuredClone(INVITACIONES), SORPRESAS_DE_FABRICA = structuredClone(SORPRESAS), GANCHO_DE_FABRICA = { ...GANCHO };
+const FABRICA = structuredClone(POR_MODO), DE_FABRICA = structuredClone(INVITACIONES);
 const escribe = (n, unidad = '') => unidad === '%' ? `${Math.round(n * 100)} %` : unidad === ' €' ? `${n.toLocaleString('es-ES', { useGrouping: 'always' })} €` : String(n).replace('.', ',') + unidad;
 const tocados = (campos, ahora, antes) => Object.fromEntries(campos.map(([k]) => [k, ahora[k]]).filter(([k, n]) => n !== antes[k]));
+// Un número de cada modo, como va en ajustes.js: uno solo si es el mismo en los tres
+const los3 = lee => { const n = CLAVES.map(m => lee(POR_MODO[m])); return n.every(x => x === n[0]) ? n[0] : `[${n.join(', ')}]`; };
 
 // ajustes.js entero, con los números de ahora. puestos: los efectos encendidos en el panel, que no van en el juego pero así quedan apuntados
 const archivo = puestos => `// Los números que se pueden tocar. El panel de pruebas (tecla D) los cambia en marcha y copia este archivo entero con los nuevos.
 export const DEV = true;     // panel de pruebas; ponlo en false antes de publicar el juego
 
+// Donde hay un número, vale para los tres modos de dificultad. Donde hay tres, son [fácil, medio, difícil]
 export const AJUSTES = {
-${CAMPOS.map(([k, , , , , nota]) => `  ${k}: ${AJUSTES[k]},`.padEnd(29) + '// ' + nota).join('\n')}
+${CAMPOS.map(([k, , , , , nota]) => `  ${k}: ${los3(m => m.ajustes[k])},`.padEnd(38) + '// ' + nota).join('\n')}
 };
 
-// A lo que invita Remy, cada cosa con sus números. Si falta alguno de los de cómo se ve, es que no hace nada:
+// A lo que invita Remy, cada cosa con sus números, iguales en los tres modos. Si falta alguno de los de cómo se ve, es que no hace nada:
 ${MANDOS.map(([k, , , , , nota]) => `//   ${k.padEnd(11)}${nota}`).join('\n')}
 export const INVITACIONES = {
 ${Object.entries(INVITACIONES).map(([k, b]) => `  ${k}: { ${MANDOS.filter(([m]) => b[m] !== NADA[m]).map(([m]) => `${m}: ${b[m]}`).join(', ')} },`).join('\n')}
@@ -117,12 +122,12 @@ ${Object.entries(INVITACIONES).map(([k, b]) => `  ${k}: { ${MANDOS.filter(([m]) 
 // Lo que pasa sin que nadie te pregunte: mirones mientras mezcla, o las gafas empañadas desde antes de enseñar la bola. Como mucho una cosa por ronda, y ninguna si llevas algo bebido:
 ${[...new Map(Object.values(DE_SORPRESA).flat().map(([k, , , , , nota]) => [k, `//   ${k.padEnd(11)}${nota}`])).values()].join('\n')}
 export const SORPRESAS = {
-${Object.entries(DE_SORPRESA).map(([k, campos]) => `  ${k}: { ${campos.map(([m]) => `${m}: ${SORPRESAS[k][m]}`).join(', ')} },`).join('\n')}
+${Object.entries(DE_SORPRESA).map(([k, campos]) => `  ${k}: { ${campos.map(([m]) => `${m}: ${los3(o => o.sorpresas[k][m])}`).join(', ')} },`).join('\n')}
 };
 
 // La gente que se acerca, cuando ya ha acabado de mezclar, a decirte dónde está la bola. En cada partida hay tres, y uno o dos van con Remy:
 ${DE_GANCHO.map(([k, , , , , nota]) => `//   ${k.padEnd(11)}${nota}`).join('\n')}
-export const GANCHO = { ${DE_GANCHO.map(([k]) => `${k}: ${GANCHO[k]}`).join(', ')} };
+export const GANCHO = { ${DE_GANCHO.map(([k]) => `${k}: ${los3(m => m.gancho[k])}`).join(', ')} };
 ${puestos.length ? `\n// Efectos encendidos en el panel: ${puestos.map(([k, f]) => `${k} ${f}`).join(', ')}\n` : ''}`;
 
 const ESTILO = `
@@ -145,6 +150,7 @@ body:has(#dev:not([hidden])){--derecha:calc(var(--margen) * 1.6 + 326px)}      /
 #dev .fichas button{background:none;border-radius:0;padding:6px 1px;font-size:15px;color:var(--humo);border-bottom:3px solid transparent}#dev .fichas button:hover{background:none;color:var(--marfil)}
 #dev .fichas [aria-selected=true]{color:var(--marfil);border-color:var(--laton)}
 #dev .vasos{margin-top:9px;gap:6px;flex-wrap:wrap}#dev .vasos button{flex:1 0 auto;padding:6px 8px;background:none;box-shadow:inset 0 0 0 1px #2f5960;color:var(--humo)}#dev .vasos [aria-pressed=true]{background:#2f5960;color:#ffd98a}
+#dev .nivel-dev{margin-top:7px}
 #dev .resumen{margin:7px 0 0}#dev [data-mandos]{margin-top:9px}
 #dev footer{position:sticky;bottom:-11px;margin:10px -16px -11px;padding:9px 16px 11px;background:#12262a;box-shadow:0 -6px 14px #0005}#dev footer .copiar{flex:2}
 #dev .efecto{border:0;background:none;padding:0;text-align:left;font-size:16px}#dev .efecto.puesto{color:#ffd98a;font-weight:700}
@@ -153,6 +159,7 @@ body:has(#dev:not([hidden])){--derecha:calc(var(--margen) * 1.6 + 326px)}      /
 
 // juego: { efectos, efecto(clave, fuerza), velocidad(nivel), cambios(nivel), robo(nivel), ver(nivel, sorpresa), parar(), jugar(nivel), invitar(nivel, cual),
 //          sorprender(nivel, clave), estorba(clave, nivel), retocar(), repetir(clave), tutorial(), nivel(n), jugada(nivel, cual), chivar(nivel), compinches(),
+//          modo(clave), preguntar(),
 //          remy: { hacer(movimiento), poner(cara), hablar(tema) } }
 export class Dev {
   constructor(juego) {
@@ -160,20 +167,24 @@ export class Dev {
     this.nivel = 1;
     this.viendo = false;                     // true, o la sorpresa que se está viendo
     const g = this.lee();
-    for (const [k] of CAMPOS) if (Number.isFinite(g[k])) AJUSTES[k] = g[k];
+    for (const m of CLAVES) {
+      const { ajustes, sorpresas, gancho } = POR_MODO[m], suyo = g.modos?.[m] ?? {};
+      for (const [k] of CAMPOS) if (Number.isFinite(suyo.ajustes?.[k])) ajustes[k] = suyo.ajustes[k];
+      for (const s in sorpresas) for (const [k] of DE_SORPRESA[s]) if (Number.isFinite(suyo.sorpresas?.[s]?.[k])) sorpresas[s][k] = suyo.sorpresas[s][k];
+      for (const [k] of DE_GANCHO) if (Number.isFinite(suyo.gancho?.[k])) gancho[k] = suyo.gancho[k];
+    }
     for (const b in INVITACIONES) for (const [k] of MANDOS) if (Number.isFinite(g.bebidas?.[b]?.[k])) INVITACIONES[b][k] = g.bebidas[b][k];
-    for (const s in SORPRESAS) for (const [k] of DE_SORPRESA[s]) if (Number.isFinite(g.sorpresas?.[s]?.[k])) SORPRESAS[s][k] = g.sorpresas[s][k];
-    for (const [k] of DE_GANCHO) if (Number.isFinite(g.gancho?.[k])) GANCHO[k] = g.gancho[k];
     this.cual = g.cual in INVITACIONES ? g.cual : Object.keys(INVITACIONES)[0];
     this.sorpresa = g.sorpresa in SORPRESAS ? g.sorpresa : Object.keys(SORPRESAS)[0];
     document.head.append(Object.assign(document.createElement('style'), { textContent: ESTILO }));
     const p = this.panel = Object.assign(document.createElement('aside'), { id: 'dev', hidden: !g.abierto });
     p.setAttribute('aria-label', 'Panel de pruebas');
     p.innerHTML = `<header><h2>Pruebas</h2><button class="suelto tutorial">Tutorial</button><button class="suelto cerrar">Cerrar (D)</button></header>
+      <div class="fila vasos modos-dev">${CLAVES.map(m => `<button data-modo="${m}">${MODOS[m].nombre}</button>`).join('')}</div>
       <div class="nivel-dev"></div><p></p>
       <div class="fila"><button class="ver"></button><button class="jugar">Jugar este nivel</button></div>
       <div class="fila fichas" role="tablist">${Object.entries(FICHAS).map(([k, nombre]) => `<button role="tab" data-ficha="${k}">${nombre}</button>`).join('')}</div>
-      <section class="dificultad"></section>
+      <section class="dificultad"><div class="fila"><button class="preguntar">Ver la pregunta del principio</button></div></section>
       <section class="apuestas"><p class="resumen"></p></section>
       <section class="gancho"><p class="resumen"></p><div class="fila"><button class="viene">Que venga alguien</button></div></section>
       <section class="remy">${Object.entries({ 'Que haga': 'hacer', 'Que ponga cara de': 'poner', 'Que diga algo': 'hablar' }).map(([t, que]) => `<h3>${t}</h3><div class="fila vasos">${Object.entries(GESTOS[que]).map(([k, nombre]) => `<button data-remy="${que}" data-que="${k}">${nombre}</button>`).join('')}</div>`).join('')}
@@ -193,9 +204,11 @@ export class Dev {
     const grupo = (titulo, barras) => [Object.assign(document.createElement('h3'), { textContent: titulo }), ...barras];
     for (const [titulo, campos] of Object.entries(GRUPOS)) {
       const euros = titulo === 'El dinero', barras = grupo(titulo, campos.map(([k, nombre, min, max, paso]) => this.barra(nombre, min, max, paso, euros ? k === 'pagaTrampa' ? ' ×' : ' €' : max <= 1 ? '%' : '', () => AJUSTES[k], n => { AJUSTES[k] = n; })));
-      $('.' + (EN[titulo] ?? 'dificultad'))[EN[titulo] ? 'prepend' : 'append'](...barras);
+      if (EN[titulo]) $('.' + EN[titulo]).prepend(...barras); else $('.preguntar').parentElement.before(...barras);
     }
     $('.gancho').prepend(...grupo('Quien te lo chiva', DE_GANCHO.map(([k, nombre, min, max, paso, , unidad]) => this.barra(nombre, min, max, paso, unidad, () => GANCHO[k], n => { GANCHO[k] = n; }))));
+    for (const b of p.querySelectorAll('[data-modo]')) b.onclick = () => juego.modo(b.dataset.modo);
+    $('.preguntar').onclick = () => juego.preguntar();
     $('.viene').onclick = () => juego.chivar(this.nivel);
     for (const b of p.querySelectorAll('[data-remy]')) b.onclick = () => juego.remy[b.dataset.remy](b.dataset.que);
     for (const b of p.querySelectorAll('[data-jugada]')) b.onclick = () => juego.jugada(this.nivel, b.dataset.jugada);
@@ -233,7 +246,7 @@ export class Dev {
     $('.invita').onclick = () => { this.probar(false); this.pinta(); this.guarda(); juego.invitar(this.nivel, this.cual); };
     $('.tutorial').onclick = () => juego.tutorial();
     $('.jugar').onclick = () => juego.jugar(this.nivel);
-    $('.restaurar').onclick = () => { Object.assign(AJUSTES, FABRICA); for (const b in INVITACIONES) Object.assign(INVITACIONES[b], DE_FABRICA[b]); for (const s in SORPRESAS) Object.assign(SORPRESAS[s], SORPRESAS_DE_FABRICA[s]); Object.assign(GANCHO, GANCHO_DE_FABRICA); if (this.probando) this.probar(true); juego.retocar(); this.pinta(); this.guarda(); };
+    $('.restaurar').onclick = () => { for (const m of CLAVES) { const { ajustes, sorpresas, gancho } = POR_MODO[m], f = FABRICA[m]; Object.assign(ajustes, f.ajustes); for (const s in sorpresas) Object.assign(sorpresas[s], f.sorpresas[s]); Object.assign(gancho, f.gancho); } for (const b in INVITACIONES) Object.assign(INVITACIONES[b], DE_FABRICA[b]); if (this.probando) this.probar(true); juego.retocar(); this.pinta(); this.guarda(); };
     $('.copiar').onclick = async e => {
       const b = e.currentTarget;
       b.textContent = await this.copia(archivo(Object.entries(juego.efectos.fuerza).filter(([k, f]) => f && !(k in INVITACIONES)))) ? 'Copiada' : 'No se ha podido';
@@ -247,12 +260,16 @@ export class Dev {
   probar(si) { this.juego.efecto(this.cual, si ? Math.max(INVITACIONES[this.cual].fuerza, 0.01) : 0); }
 
   get deInvitaciones() { return Object.fromEntries(Object.keys(INVITACIONES).map(b => [b, tocados(MANDOS, INVITACIONES[b], DE_FABRICA[b])])); }
-  get deSorpresas() { return Object.fromEntries(Object.keys(SORPRESAS).map(s => [s, tocados(DE_SORPRESA[s], SORPRESAS[s], SORPRESAS_DE_FABRICA[s])])); }
-  get deGancho() { return tocados(DE_GANCHO, GANCHO, GANCHO_DE_FABRICA); }
-  get cambiado() { return [tocados(CAMPOS, AJUSTES, FABRICA), ...Object.values(this.deInvitaciones), ...Object.values(this.deSorpresas), this.deGancho].some(o => Object.keys(o).length); }
+  get deModos() {
+    return Object.fromEntries(CLAVES.map(m => {
+      const a = POR_MODO[m], f = FABRICA[m];
+      return [m, { ajustes: tocados(CAMPOS, a.ajustes, f.ajustes), sorpresas: Object.fromEntries(Object.keys(DE_SORPRESA).map(s => [s, tocados(DE_SORPRESA[s], a.sorpresas[s], f.sorpresas[s])])), gancho: tocados(DE_GANCHO, a.gancho, f.gancho) }];
+    }));
+  }
+  get cambiado() { return [...Object.values(this.deInvitaciones), ...Object.values(this.deModos).flatMap(m => [m.ajustes, m.gancho, ...Object.values(m.sorpresas)])].some(o => Object.keys(o).length); }
   lee() { try { return JSON.parse(sessionStorage.getItem('trile.pruebas')) ?? {}; } catch { return {}; } }
   guarda() {                               // solo lo que se ha tocado: lo demás sigue siempre a ajustes.js
-    try { sessionStorage.setItem('trile.pruebas', JSON.stringify({ ...tocados(CAMPOS, AJUSTES, FABRICA), bebidas: this.deInvitaciones, cual: this.cual, sorpresas: this.deSorpresas, sorpresa: this.sorpresa, gancho: this.deGancho, efectos: this.juego.efectos.fuerza, ficha: this.ficha, tanda: this.tanda, abierto: !this.panel.hidden })); } catch { /* sin almacenamiento */ }
+    try { sessionStorage.setItem('trile.pruebas', JSON.stringify({ modos: this.deModos, bebidas: this.deInvitaciones, cual: this.cual, sorpresa: this.sorpresa, efectos: this.juego.efectos.fuerza, ficha: this.ficha, tanda: this.tanda, abierto: !this.panel.hidden })); } catch { /* sin almacenamiento */ }
   }
 
   // Una barra por efecto. Pulsar el nombre lo pone al 70 % o lo quita; «Ver el siguiente» los va enseñando de uno en uno
@@ -296,6 +313,7 @@ export class Dev {
 
   pinta() {
     for (const pinta of this.barras) pinta();
+    for (const b of this.panel.querySelectorAll('[data-modo]')) b.setAttribute('aria-pressed', String(b.dataset.modo === modo));
     for (const b of this.panel.querySelectorAll('[data-ficha]')) b.setAttribute('aria-selected', String(b.dataset.ficha === this.ficha));
     for (const s of this.panel.querySelectorAll('section')) s.hidden = s.className !== this.ficha;
     for (const b of this.panel.querySelectorAll('[data-cual]')) b.setAttribute('aria-pressed', String(b.dataset.cual === this.cual));

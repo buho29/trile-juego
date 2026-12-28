@@ -1,5 +1,5 @@
 // Decide cada mezcla antes de empezarla: qué vasos cambian, cuándo roba Remy o finge y cuándo se nota la sorpresa. Solo números; de moverlo se encarga main.js.
-import { AJUSTES, SORPRESAS } from './ajustes.js';
+import { AJUSTES, SORPRESAS } from './dificultad.js';
 import { LADOS } from './trampa.js';
 
 const CRUCES = ['AB', 'BA', 'BC', 'CB', 'AC', 'CA'];

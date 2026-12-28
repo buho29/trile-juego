@@ -80,22 +80,41 @@ body:not([data-pantalla=juego]) :is(#marcador,#anuncio,#cruces,#accion,#apostar)
 .icono{width:46px;height:46px;display:grid;place-items:center;border:0;border-radius:12px;background:#0c1517a6;transition:background .2s}
 .icono:hover{background:#1d3236}
 .icono svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.icono .mudo,.callado .icono .ondas{display:none}
-.callado .icono .mudo{display:inline}
+#entera:not(.puesta) .mengua,#entera.puesta .crece{display:none}
 
 /* Barras que se deslizan: latón hasta donde llegan (--v, de 0 a 1) */
-.volumen{display:flex;align-items:center}
-#iconos .volumen{position:relative;border-radius:12px;background:#0c1517a6}
-#iconos .volumen .icono:not(:hover){background:none}
 input[type=range]{--v:1;-webkit-appearance:none;appearance:none;margin:0;height:46px;background:none;cursor:pointer;touch-action:none}
-#mezcla{width:42px}
 #mezcla[aria-expanded=true]{color:var(--laton)}
 .icono .lleno{fill:currentColor;stroke:none}
 .canales{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:18px}
-.canales label{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center}
-.canales input{width:100%;min-width:0}
-#mezclador{position:absolute;right:0;top:calc(100% + 8px);width:252px;padding:4px 18px;border-radius:12px;background:#12262a;box-shadow:0 14px 30px #0009;font-size:18px}
-[data-pantalla=juego] #mezclador{right:-54px}      /* hasta el borde, por debajo de la pausa */
+.canales>label{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center}
+.canales>label>input{width:100%;min-width:0}
+#mezclador{position:absolute;right:0;top:calc(100% + 8px);width:264px;max-height:calc(100vh - var(--margen) - 66px);overflow:auto;scrollbar-width:none;padding:4px 18px 16px;border-radius:12px;background:#12262a;box-shadow:0 14px 30px #0009;font-size:18px}
+
+/* Dificultad: tres tramos en el desplegable y en la pausa; la primera vez, tres cartas con uno, dos o tres vasos */
+.elige-modo{grid-column:1/-1;margin-top:4px}.elige-modo h3{margin:0 0 7px;font-size:inherit;font-weight:400;line-height:1.2}
+.modos label{position:relative;cursor:pointer}
+.modos input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.modos:not(.cartas){display:grid;grid-template-columns:repeat(3,1fr);padding:3px;border-radius:10px;background:#0c1517}
+.modos:not(.cartas) label{padding:8px 2px 9px;border-radius:8px;text-align:center;font-size:18px;line-height:1;color:var(--humo);transition:background .2s,color .2s}
+.modos:not(.cartas) label:hover{color:var(--marfil)}
+.modos:not(.cartas) label:has(:checked){background:var(--laton);color:#20170a;font-weight:700}
+.modos label:has(:focus-visible){outline:3px solid var(--laton);outline-offset:3px}
+.luego{margin:8px 0 0;font-size:16px;line-height:1.2;color:#ffd98a}
+#descanso .elige-modo{margin-top:12px;font-size:clamp(18px,1.7vw,21px)}
+#dificultad{width:min(94vw,860px);margin-bottom:max(3vh,14px);padding:clamp(18px,2.4vw,30px)}
+#dificultad::backdrop{background:linear-gradient(#060b0c00 30%,#060b0cb8 70%)}      /* que se vea la cara de Remy */
+#dificultad h2{margin-bottom:24px}
+.cartas{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.cartas label{display:grid;justify-items:center;align-content:start;gap:3px;padding:20px 14px 18px;border-radius:13px;text-align:center;color:#1a2426;background:linear-gradient(100deg,#f7f2e4,#e9dfc6);box-shadow:0 10px 22px #0008;filter:brightness(.72);transition:transform .22s var(--salta),filter .2s,box-shadow .2s}
+.cartas label:hover{filter:brightness(.88)}
+.cartas label:has(:checked){filter:none;transform:translateY(-7px);box-shadow:0 0 0 4px var(--laton),0 18px 30px #000a}
+.cartas i{width:calc(var(--n) * 40px);height:44px;margin-bottom:8px;background:0 0/40px 44px repeat-x url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 44'%3E%3Cpath d='M11 5q0-2 2-2h14q2 0 2 2l5 31H6z' fill='%23cf2430'/%3E%3Cpath d='M13 3h4l-4 33H6l5-31q0-2 2-2z' fill='%23fff' opacity='.22'/%3E%3Crect x='3.500' y='34' width='33' height='7' rx='3.500' fill='%23a81a26'/%3E%3C/svg%3E")}
+.cartas b{font-size:clamp(25px,2.4vw,31px);line-height:1}
+.cartas span{font-size:clamp(17px,1.4vw,19px);line-height:1.22;color:#4d4f40;text-wrap:balance}
+.pie{display:flex;align-items:center;gap:8px 24px;margin-top:24px}.pie p{margin:0;font-size:18px;line-height:1.3;color:var(--humo)}
+.estrecha{display:none}
+
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(var(--laton),var(--laton)) 0/calc(9px + (100% - 18px) * var(--v)) 100% no-repeat,#f4ecda38}
 input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(var(--laton),var(--laton)) 0/calc(9px + (100% - 18px) * var(--v)) 100% no-repeat,#f4ecda38}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:var(--marfil);box-shadow:0 1px 4px #000a}
@@ -293,6 +312,9 @@ kbd{font:inherit;font-weight:700;color:var(--marfil);background:#0c1517;border-r
   [data-pantalla=fin] #sombra::after{background:#0c1517a8}
   #apostar::before{inset:-26px 0 -40px;background:linear-gradient(#0c151700,#0c1517c9 45%)}
   [data-pantalla=juego] :is(#mezcla,#mezclador){display:none}   /* no caben: están en la pausa */
+  .estrecha{display:inline}
+  #dificultad{padding:18px 16px}#dificultad h2{margin-bottom:18px;font-size:27px}.cartas{gap:11px}.cartas label{padding:14px 6px 13px}.cartas i{width:calc(var(--n) * 27px);height:30px;margin-bottom:5px;background-size:27px 30px}.cartas b{font-size:23px}.cartas span{font-size:16px;line-height:1.14}
+  .pie{margin-top:16px;flex-wrap:wrap}.pie .ficha{width:100%}.pie p{margin-inline:auto;font-size:16px;text-align:center;text-wrap:balance}
   [data-pantalla=menu] #fps{right:auto;left:var(--margen);top:calc(var(--margen) * .8 + 13px)}
   #comodines{--alto:42px;position:absolute;left:126px;top:41px;margin:0}#carta{--alli:translate(-12vw,-40vh) scale(.12)}
 }
@@ -312,9 +334,10 @@ kbd{font:inherit;font-weight:700;color:var(--marfil);background:#0c1517;border-r
   #gancho .dice{font-size:16px;right:calc(29vh - 12px);bottom:14vh;max-width:calc(50vw - 62vh)}#gancho .dice::after{right:-7px;bottom:38%;transform:rotate(-45deg) skew(12deg,12deg)}#bocadillo{font-size:16px}
   #cuenta{grid-template-columns:1fr auto;width:min(72vw,520px);align-items:center}.papel{padding:10px 20px 26px;font-size:15px;grid-row:span 2}.papel dt,.papel dd{font-size:15px}.papel h2{margin:5px 0;padding:4px 0;font-size:20px}.total{margin-top:5px!important;padding-top:4px}.total b{font-size:26px}.bar{font-size:18px}.fecha,.gracias{display:none}.papel .nota{margin-top:4px;font-size:14px}
   #descanso{width:min(88vw,660px)}#descanso .canales{grid-template-columns:repeat(2,auto minmax(0,1fr));margin-top:10px}#descanso .canales label{grid-column:span 2}
-  #descanso .enlace{display:inline-block;margin:6px 28px 0 0}
+  #descanso .enlace{display:inline-block;margin:2px 28px 0 0}#descanso .elige-modo{display:grid;grid-template-columns:auto 1fr;gap:0 18px;align-items:center;margin-top:6px}#descanso .elige-modo h3{margin:0}#descanso .luego{grid-column:2;margin-top:5px}#descanso h2{font-size:26px;margin-bottom:8px}
+  .canales input[type=range]{height:34px}#dificultad h2{margin-bottom:17px;font-size:24px}.cartas label{padding:10px 10px 11px}.cartas i{width:calc(var(--n) * 28px);height:31px;margin-bottom:4px;background-size:28px 31px}.cartas b{font-size:22px}.cartas span{font-size:16px;line-height:1.15}.pie{margin-top:14px}
   #menu h1 img{width:min(44vw,48vh * 2)}.lema{margin:8px 0 16px}#menu .enlace{margin-top:10px}
 }
-@media (max-height:760px){dialog{padding-block:20px;max-height:94vh}dialog h2{margin-bottom:10px}dt{margin-top:6px}dd{line-height:1.3}dialog dl{margin-bottom:14px}.teclas{margin-bottom:16px}}
+@media (max-height:760px){#descanso .canales>label>input{height:36px}#descanso .canales{margin-top:12px}#descanso .enlace{margin-top:2px}dialog{padding-block:20px;max-height:94vh}dialog h2{margin-bottom:10px}dt{margin-top:6px}dd{line-height:1.3}dialog dl{margin-bottom:14px}.teclas{margin-bottom:16px}}
 @media (prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01s!important;transition-duration:.01s!important}#carta.gana .giro,#carta.gasta .giro{animation-duration:1.6s!important;animation-name:quieta}#cambia.sale{animation-duration:1.6s!important;animation-name:quieta}}
 @keyframes quieta{0%,80%{opacity:1}100%{opacity:0}}

@@ -40,11 +40,12 @@ export const ui = {
     $('detalle').replaceChildren(...[detalle].flat().filter(Boolean).map(t => { const s = document.createElement('span'); escribe(s, t); return s; }));
   },
 
-  marcador({ nivel, record, comodines, dinero, apuesta }) {
+  marcador({ nivel, record, modo, comodines, dinero, apuesta }) {
     const n = $('nivel');
     if (nivel !== this.nivel) { n.classList.remove('sube', 'baja'); reinicia(n, nivel > this.nivel ? 'sube' : 'baja'); }
     n.textContent = this.nivel = nivel;
     $('record').textContent = euros(record);
+    $('record-modo').textContent = modo;
     $('juego').hidden = !apuesta;
     if (apuesta) $('jugado').textContent = euros(apuesta);
     this.contar(dinero);
@@ -223,17 +224,45 @@ export const ui = {
   // Barras de volumen, de 0 a 1: la general y la de cada canal, en el desplegable de arriba y en la pausa
   barras: document.querySelectorAll('input[data-canal]'),
   volumen(canal, v) {
-    if (canal === 'general') {
-      document.body.classList.toggle('callado', !v);
-      $('sonido').setAttribute('aria-pressed', String(!v));
-    }
     for (const b of this.barras) if (b.dataset.canal === canal) { b.value = v * 100; b.style.setProperty('--v', v); }
   },
-  // Abre o cierra el desplegable con todas las barras
+  // Pantalla completa. En los iPhone no se puede, y el botón no sale
+  entera: $('entera'),
+  completa() { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' })).catch(() => { /* el navegador no quiere */ }); },
+  verCompleta() {
+    const si = !!document.fullscreenElement, dice = si ? 'Salir de pantalla completa' : 'Pantalla completa';
+    this.entera.hidden = !document.fullscreenEnabled;
+    this.entera.classList.toggle('puesta', si);
+    this.entera.title = dice;
+    this.entera.setAttribute('aria-label', dice);
+  },
+  // Abre o cierra el desplegable con todas las barras y la dificultad
   mezclador(si = $('mezclador').hidden) {
     $('mezclador').hidden = !si;
     $('mezcla').setAttribute('aria-expanded', String(si));
   },
+
+  // ---------- Dificultad ----------
+  // Pone los modos ({ clave: { nombre, detalle } }) en el desplegable del volumen y en la pausa, y las cartas de la primera vez.
+  // elegir(clave): lo han cambiado. mirar(clave): han señalado una carta, pero aún no han dicho que sí
+  montarModos(modos, elegir, mirar) {
+    for (const g of document.querySelectorAll('.modos')) {
+      const cartas = g.classList.contains('cartas');
+      g.append(...Object.entries(modos).map(([clave, { nombre, detalle }], i) => {
+        const r = nuevo('input', { type: 'radio', name: g.id, value: clave }), l = nuevo('label', {}, r, ...(cartas ? [nuevo('i'), nuevo('b', { textContent: nombre }), nuevo('span', { textContent: detalle })] : [nombre]));
+        l.style.setProperty('--n', i + 1);
+        r.onchange = () => (cartas ? mirar : elegir)(clave);
+        if (!cartas) l.onpointerup = () => setTimeout(() => r.blur());      // para que Intro vuelva a servir para el botón de la partida
+        return l;
+      }));
+    }
+  },
+  // luego: no se nota hasta la ronda siguiente
+  modo(clave, luego = false) {
+    for (const r of document.querySelectorAll('.modos input')) r.checked = r.value === clave;
+    for (const p of document.querySelectorAll('.luego')) p.hidden = !luego;
+  },
+  get cartaElegida() { return document.querySelector('.cartas input:checked').value; },
 
   // Visor de fotogramas por segundo; se recuerda si está oculto
   conFps: true,
@@ -262,4 +291,6 @@ const TRAZO = Array.from({ length: 49 }, (_, i) => {
 }).join('');
 
 addEventListener('pointerdown', e => { if (!e.target.closest?.('#iconos .volumen')) ui.mezclador(false); });
+addEventListener('fullscreenchange', () => ui.verCompleta());
+ui.verCompleta();
 try { ui.verFps(localStorage.getItem('trile.fps') !== '0'); } catch { ui.verFps(true); }

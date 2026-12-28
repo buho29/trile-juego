@@ -9,7 +9,8 @@ import { montarEscena, vestirMesa, arte } from './escena.js';
 import { ponerGorro } from './gorro.js';
 import { Sonido } from './sonido.js';
 import { ui, euros } from './interfaz.js';
-import { AJUSTES, INVITACIONES, SORPRESAS, GANCHO, DEV } from './ajustes.js';
+import { INVITACIONES, DEV } from './ajustes.js';
+import { AJUSTES, SORPRESAS, GANCHO, MODOS, CLAVES, modo, ponerModo, masFacil } from './dificultad.js';
 import { planear, queSorpresa, cuantoEstorba, donde } from './mezcla.js';
 import { Dev } from './dev.js';
 import { tutorial } from './tutorial.js';
@@ -82,23 +83,51 @@ async function listo(promesa) {
   while (!ya) await espera(30);
 }
 
-// ---------- Récord: lo más que te has llevado a casa ----------
+// ---------- Lo que se recuerda: el récord de cada modo (lo más que te has llevado a casa), la dificultad y lo que ya sabes ----------
+const delModo = clave => clave === 'facil' ? 'trile.dinero' : `trile.dinero.${clave}`;       // el de antes de haber modos era del que ahora es fácil
 const guarda = {
-  lee() { try { return Number(localStorage.getItem('trile.dinero')) || 0; } catch { return 0; } },
-  pon(n) { try { localStorage.setItem('trile.dinero', n); } catch { /* sin almacenamiento */ } },
+  lee(clave) { try { return Number(localStorage.getItem(delModo(clave))) || 0; } catch { return 0; } },
+  pon(clave, n) { try { localStorage.setItem(delModo(clave), n); } catch { /* sin almacenamiento */ } },
+  get modo() { try { const m = localStorage.getItem('trile.dificultad'); return CLAVES.includes(m) ? m : null; } catch { return null; } },      // null: aún no la ha elegido
+  set modo(clave) { try { localStorage.setItem('trile.dificultad', clave); } catch { /* sin almacenamiento */ } },
   get visto() { try { return localStorage.getItem('trile.tutorial') === '1'; } catch { return false; } },
   ver() { try { localStorage.setItem('trile.tutorial', '1'); } catch { /* sin almacenamiento */ } },
   get explicadas() { try { return (localStorage.getItem('trile.explicadas') ?? '').split(','); } catch { return []; } },
   explicar(claves) { try { localStorage.setItem('trile.explicadas', [...claves].join()); } catch { /* sin almacenamiento */ } },
 };
-let nivel = 1, mejor = guarda.lee(), rondas = 0, comodines = 0, probando = false;
+ponerModo(guarda.modo ?? 'medio');
+let nivel = 1, rondas = 0, comodines = 0, probando = false;
 let racha = 0, trago = null;                   // rondas ganadas seguidas, y lo que llevas encima: { quedan (rondas), comodines, paga }
 let dinero = AJUSTES.dinero, banca = AJUSTES.banca, apuesta = 0;      // lo que tienes tú, lo que tiene Remy y lo que hay en juego
 let elegida = 'un cuarto';                     // la última ficha que elegiste, para ofrecértela otra vez
 let caja = Promise.resolve();                  // Remy, cobrando o pagando la ronda anterior
 let cuentas = null;                            // lo que va a salir en la cuenta
 const explicadas = new Set(guarda.explicadas); // sorpresas que ya sabe cómo quitarse de encima
-const pintar = () => ui.marcador({ nivel, record: mejor, comodines, dinero, apuesta });
+// Si cambias de modo a media partida, el récord es el del más fácil de los que hayas usado
+const modoQueCuenta = () => cuentas?.modo ? masFacil(cuentas.modo, modo) : modo;
+const pintar = () => ui.marcador({ nivel, record: guarda.lee(modoQueCuenta()), modo: MODOS[modoQueCuenta()].nombre.toLowerCase(), comodines, dinero, apuesta });
+
+// ---------- Dificultad ----------
+let elegido = modo, enRonda = false;           // con una ronda en marcha, el modo elegido no se pone hasta que acaba
+function elegirModo(clave, ya = false) {
+  elegido = guarda.modo = clave;
+  if (ya || !enRonda) aplicarModo();
+  ui.modo(clave, elegido !== modo);
+}
+function aplicarModo() {
+  if (elegido === modo) return;
+  ponerModo(elegido);
+  ui.modo(modo);
+  pintar();
+  if (dev) dev.pinta();
+}
+// La primera vez que juegas. Mientras señalas las cartas, Remy pone la cara que le toca a cada una
+async function preguntarModo() {
+  ui.modo(elegido);
+  vida.poner(MODOS[elegido].cara, 6);
+  await listo(ui.dialogo('dificultad'));
+  elegirModo(ui.cartaElegida);
+}
 
 // ---------- Elegir vaso: con el ratón, el dedo o las teclas 1, 2 y 3 ----------
 let resaltado = null, dejarDeElegir = () => {}, elegirTecla = null;
@@ -187,6 +216,7 @@ async function apostar() {
 
 // Una partida nueva: dinero, nivel y gente del bar
 function estrenar(n = 1) {
+  cuentas = null;                               // de la partida de antes ya no se guarda nada, tampoco en qué modo iba
   nivel = n; rondas = comodines = racha = apuesta = 0;
   trago = null;
   dinero = Math.max(AJUSTES.dinero, n > 1 ? 5 * minima(n) : 0); banca = AJUSTES.banca;
@@ -206,7 +236,10 @@ async function partida(directa = null) {
   if (directa) await jugarse(opciones().find(o => o.nombre === 'un cuarto') ?? opciones()[0]);
   else { ui.anunciar(`Tienes ${euros(dinero)}`, 'Si *aciertas* dónde está la bola, ganas lo que te juegas'); espera(500).then(() => comentar('saluda', { siempre: true })); }
   for (let ya = !!directa; ya || await apostar(); ya = false) {
+    enRonda = true;
     await (ya && directa.length ? ronda(...directa) : ronda());
+    enRonda = false;
+    aplicarModo();
     if (!dinero || !banca) return terminar(dinero ? 'arruinado' : 'pelado');
   }
   terminar('planta');
@@ -492,6 +525,7 @@ function liquidar(gana) {
 
 async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
   ui.boton.hidden = true;
+  cuentas.modo = modoQueCuenta();
   pintar();
   chivatazo = null;
   if (!racha) copas.recoger();
@@ -632,8 +666,8 @@ async function salvarse(pierde) {
 const FINALES = { planta: 'Te plantas', pelado: 'Te ha desplumado', arruinado: '¡Has desplumado a Remy!' };
 async function terminar(como) {
   await caja;
-  const gana = dinero - cuentas.empezo, sello = dinero > mejor && gana > 0 && !probando;
-  if (sello) guarda.pon(mejor = dinero);
+  const jugado = cuentas.modo ?? modo, gana = dinero - cuentas.empezo, sello = dinero > guarda.lee(jugado) && gana > 0 && !probando;
+  if (sello) guarda.pon(jugado, dinero);
   await espera(como === 'planta' ? 250 : 900);
   ui.anunciar('');
   ui.fueraGancho();
@@ -647,7 +681,7 @@ async function terminar(como) {
   const son = corrillo.compinches, tasa = cuentas.rondas ? `${cuentas.ganadas} de ${cuentas.rondas}` : '0';
   ui.cuenta({
     titulo: como !== 'planta' || gana > 0 ? FINALES[como] : gana ? 'Te vas con menos' : 'Te vas como viniste',
-    lista: [['Rondas ganadas', tasa], ['Nivel', String(cuentas.nivel)], ['Trampas pilladas', String(cuentas.pilladas)], ['Mejor golpe', cuentas.golpe ? '+' + euros(cuentas.golpe) : '—'], ...(cuentas.tomadas ? [['Invitaciones de Remy', String(cuentas.tomadas)]] : [])],
+    lista: [['Rondas ganadas', tasa], ['Nivel', `${cuentas.nivel} (${MODOS[jugado].nombre.toLowerCase()})`], ['Trampas pilladas', String(cuentas.pilladas)], ['Mejor golpe', cuentas.golpe ? '+' + euros(cuentas.golpe) : '—'], ...(cuentas.tomadas ? [['Invitaciones de Remy', String(cuentas.tomadas)]] : [])],
     que: 'Te llevas', total: euros(dinero), sello: como === 'arruinado' ? 'Banca rota' : sello ? 'Récord' : '',
     nota: corrillo.gente.some(g => g.dichos.length) ? `Con Remy ${son.length > 1 ? 'iban' : 'iba'} *${son.join('* y *')}*.` : '',
   });
@@ -676,6 +710,8 @@ async function ensenarTrucos() {
 // Deja a medias lo que esté pasando: las esperas pendientes no acaban nunca y con ellas se olvida la ronda
 function cortar() {
   esperas.clear();
+  enRonda = false;
+  aplicarModo();
   dejarDeElegir();
   trile.parar();
   ui.cruces(0);
@@ -752,7 +788,9 @@ const dev = DEV && new Dev({
   remy: { hacer: m => vida.hacer(m), poner: c => vida.poner(c, 3), hablar: t => comentar(t, { siempre: true }) },
   estorba: (clave, n) => cuantoEstorba(SORPRESAS[clave], n),
   // Los números de una sorpresa han cambiado: si se está viendo, que se note ya
-  retocar() { const s = efectos.sorpresa; if (s) Object.assign(s, comoEs(s.clave)); },
+  retocar() { const s = efectos.sorpresa; if (s && s.clave in SORPRESAS) Object.assign(s, comoEs(s.clave)); },
+  modo(clave) { elegirModo(clave, true); this.retocar(); },
+  preguntar() { entrar(1); dev.mirando(false); espera(900).then(preguntarModo).then(() => partida()); },
   repetir(clave) { explicadas.delete(clave); guarda.explicar(explicadas); },
   efectos,
   efecto(k, f) { efectos.poner(k, f); if (f) probando = true; if (!elegirTecla) aturdir(true); if (parado) dibujar(); },
@@ -773,7 +811,9 @@ for (const barra of ui.barras) {
   barra.onchange = () => { mover(true); if (canal === 'general' || canal === 'efectos') sonido.probar(); };      // la música y el ambiente ya se oyen solos
   barra.onpointerup = () => barra.blur();       // para que Intro vuelva a servir para el botón de la partida
 }
-// Con un diálogo abierto no se calcula ni se dibuja nada: la imagen se queda como estaba y el audio se duerme
+ui.montarModos(MODOS, clave => { if (!parado) { sonido.empezar(); sonido.boton(); } elegirModo(clave); }, clave => { sonido.boton(); vida.poner(MODOS[clave].cara, 6); });
+ui.modo(elegido);
+// Con un diálogo abierto (menos el de la dificultad) no se calcula ni se dibuja nada: la imagen se queda como estaba y el audio se duerme
 function parar(si) {
   parado = si;
   sonido.dormir(si);
@@ -805,7 +845,10 @@ function empezar(conTutorial) {
   ui.pantalla('juego');
   control.empezar();
   estrenar();
-  espera(1100).then(() => conTutorial ? ensenarTrucos() : partida());
+  espera(1100).then(async () => {
+    if (!guarda.modo) await preguntarModo();
+    if (conTutorial) ensenarTrucos(); else partida();
+  });
 }
 // Otra partida, después de la cuenta
 function otraVez() {
@@ -816,19 +859,32 @@ function otraVez() {
   vida.poner('pillo', 2);
   espera(900).then(() => partida());
 }
+// Sin recargar la página: se saldría de la pantalla completa
+function alMenu() {
+  cortar();
+  cuentas = null;
+  fichas.quitar();
+  probando = !!dev && (dev.cambiado || efectos.hay);
+  if (dev) dev.mirando(false);
+  vida.animo = 'tranquilo';
+  vida.estado = 'menu';
+  ui.pantalla('menu');
+  control.acabar();
+  ui.jugar.disabled = false;
+}
 pulsar('jugar', () => empezar(!guarda.visto));
 pulsar('ver-tutorial', () => { document.getElementById('reglas').close(); empezar(true); });
 pulsar('saltar', () => alSaltar());
 pulsar('boton', () => { ui.boton.hidden = true; estrenar(nivel); partida(); });
 pulsar('otra', otraVez);
-pulsar('al-menu', () => location.reload());
+pulsar('al-menu', alMenu);
 pulsar('como', reglas);
 pulsar('ver-reglas', reglas);
-pulsar('sonido', callar);
+pulsar('entera', () => ui.completa());
 pulsar('mezcla', () => ui.mezclador());
 pulsar('pausa', pausar);
 pulsar('ver-fps', () => { ui.verFps(!ui.conFps); sonido.dormir(true); });
-pulsar('salir', () => location.reload());
+pulsar('salir', () => { document.getElementById('descanso').close(); alMenu(); });
 pulsar('centrar', () => control.centrar());
 control.alMover = movida => { ui.centrar.hidden = !movida; };
 addEventListener('keydown', e => {
