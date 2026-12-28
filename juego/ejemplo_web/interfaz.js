@@ -274,6 +274,9 @@ export const ui = {
     try { localStorage.setItem('trile.fps', si ? '1' : '0'); } catch { /* sin almacenamiento */ }
   },
 
+  // Los botones que abren el panel de pruebas, en el menú y en la pausa
+  conPruebas(si) { $('pruebas').hidden = $('ver-pruebas').hidden = !si; },
+
   // Abre un diálogo y espera a que se cierre
   dialogo(id) {
     const d = $(id);

@@ -1,4 +1,4 @@
-// Los números que se pueden tocar. El panel de pruebas (tecla D) los cambia en marcha y copia este archivo entero con los nuevos.
+// Los números que se pueden tocar. El panel de pruebas (tecla D, o #dev al final de la dirección y el botón «Pruebas») los cambia en marcha y copia este archivo entero con los nuevos.
 export const DEV = true;     // panel de pruebas; ponlo en false antes de publicar el juego
 
 // Donde hay un número, vale para los tres modos de dificultad. Donde hay tres, son [fácil, medio, difícil]

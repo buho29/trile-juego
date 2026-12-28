@@ -735,7 +735,7 @@ function cortar() {
   aturdir(true);
 }
 
-// ---------- Panel de pruebas (tecla D) ----------
+// ---------- Panel de pruebas (tecla D, o #dev en la dirección y el botón «Pruebas») ----------
 function entrar(n) {
   cortar();
   probando = true;
@@ -795,6 +795,7 @@ const dev = DEV && new Dev({
   efectos,
   efecto(k, f) { efectos.poner(k, f); if (f) probando = true; if (!elegirTecla) aturdir(true); if (parado) dibujar(); },
   tutorial() { entrar(1); dev.mirando(false); ensenarTrucos(); },
+  tapar(tapado) { control.tapado = tapado; for (const c in tapado) document.body.style.setProperty(`--${c}`, `${tapado[c]}px`); },
 });
 if (dev && (dev.cambiado || efectos.hay)) probando = true;
 
@@ -884,6 +885,11 @@ pulsar('entera', () => ui.completa());
 pulsar('mezcla', () => ui.mezclador());
 pulsar('pausa', pausar);
 pulsar('ver-fps', () => { ui.verFps(!ui.conFps); sonido.dormir(true); });
+pulsar('pruebas', () => dev.abrir());
+pulsar('ver-pruebas', () => { document.getElementById('descanso').close(); dev.abrir(true); });
+const conPruebas = () => ui.conPruebas(!!dev && location.hash.toLowerCase() === '#dev');
+addEventListener('hashchange', conPruebas);
+conPruebas();
 pulsar('salir', () => { document.getElementById('descanso').close(); alMenu(); });
 pulsar('centrar', () => control.centrar());
 control.alMover = movida => { ui.centrar.hidden = !movida; };

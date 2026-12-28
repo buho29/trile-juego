@@ -44,8 +44,9 @@ Al subir de nivel hay también sorpresas, sin que nadie te pregunte. Los niveles
 Hay como mucho una por ronda, ninguna si has tomado algo, y nunca tapan el momento en que Remy roba la bola: ahí los mirones se apartan y las gafas se desempañan un momento. Cuando no roba pasa lo mismo en algún cambio, así que no lo delata. No dan comodín. La primera vez que sale cada una, el juego la explica y espera unos segundos a que te la quites de encima.
 
 ### Panel de pruebas
-Con la tecla `D` se abre un panel con siete pestañas: «Dificultad» (velocidad, número de cambios y engaños), «Apuestas», «Gancho», «Remy», «Invitaciones», «Sorpresas» y «Efectos».
+Con la tecla `D`, o con el botón «Pruebas» en un móvil, se abre un panel con siete pestañas: «Dificultad» (velocidad, número de cambios y engaños), «Apuestas», «Gancho», «Remy», «Invitaciones», «Sorpresas» y «Efectos».
 
+- El botón «Pruebas» solo sale, en el menú y en la pausa, si la dirección acaba en `#dev` (por ejemplo, `https://buho29.github.io/trile-juego/#dev`). Con el móvil en vertical el panel ocupa la mitad de abajo y en horizontal va a la derecha; en los dos casos la imagen se corre para que se sigan viendo los vasos.
 - Arriba se elige el modo de dificultad. Lo que tocas vale solo para ese modo, menos las invitaciones, que son iguales en los tres. «Ver la pregunta del principio», en la pestaña «Dificultad», enseña otra vez la elección del primer día.
 - «Ver la mezcla» enseña en bucle la mezcla del nivel que elijas, sin jugar. La velocidad cambia mientras mueves la barra; el número de cambios y los engaños, en la vuelta siguiente.
 - «Jugar este nivel» empieza una partida de verdad en ese nivel, con dinero para cinco apuestas mínimas como poco. Después de usar el panel no se guardan récords, hasta volver al menú con los valores de fábrica.

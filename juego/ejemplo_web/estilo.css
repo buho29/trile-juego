@@ -3,7 +3,7 @@
 @font-face{font-family:Cuprum;font-weight:700;src:url(./arte/Cuprum-Bold.ttf)}
 :root{
   --tinta:#0c1517; --marfil:#f4ecda; --humo:#b9b6a6; --laton:#d9a54a; --laton-canto:#8a5f1c; --rojo:#cf2430; --rojo-canto:#7c0f19;
-  --margen:clamp(14px,2.6vw,34px); --derecha:var(--margen); --sombra:0 2px 14px rgba(4,9,10,.85),0 1px 2px rgba(4,9,10,.9);
+  --abajo:0px; --lado:0px; --margen:clamp(14px,2.6vw,34px); --derecha:var(--margen); --sombra:0 2px 14px rgba(4,9,10,.85),0 1px 2px rgba(4,9,10,.9);
   --salta:cubic-bezier(.2,1.3,.4,1); --frena:cubic-bezier(.16,1,.3,1);
 }
 *{box-sizing:border-box}
@@ -121,7 +121,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--marfil);box-shadow:0 1px 4px #000a}
 
 /* Los textos de la partida, con canto como el logo. --letra y --canto cambian según vaya bien o mal */
-#anuncio{--letra:var(--marfil);--canto:#a81a26;--fondo:#4a070e;left:0;right:0;top:clamp(12px,2.2vh,26px);padding:0 20px;text-align:center;pointer-events:none}
+#anuncio{--letra:var(--marfil);--canto:#a81a26;--fondo:#4a070e;left:0;right:var(--lado);top:clamp(12px,2.2vh,26px);padding:0 20px;text-align:center;pointer-events:none}
 #anuncio p{margin:0}
 #texto{font-weight:700;font-size:clamp(33px,4.7vw,74px);line-height:1;letter-spacing:.005em;text-wrap:balance;color:var(--letra);
   text-shadow:0 .018em 0 var(--canto),0 .036em 0 var(--canto),0 .054em 0 var(--canto),0 .072em 0 var(--fondo),0 .09em 0 var(--fondo),0 .15em .16em #000c,0 0 .5em #0c1517cc}
@@ -147,7 +147,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 @keyframes entra{from{opacity:0;transform:translateY(14px)}}
 
 /* Un punto por cruce; se encienden según pasan */
-#cruces{left:0;right:0;top:clamp(30px,6vh,60px);margin:0;padding:0;list-style:none;display:flex;justify-content:center;gap:9px;pointer-events:none}
+#cruces{left:0;right:var(--lado);top:clamp(30px,6vh,60px);margin:0;padding:0;list-style:none;display:flex;justify-content:center;gap:9px;pointer-events:none}
 #cruces li{width:9px;height:9px;border-radius:50%;background:#f4ecda38;transition:background .25s,transform .35s var(--salta)}
 #cruces li.ya{background:var(--laton)}
 #cruces li.ahora{background:var(--marfil);transform:scale(1.55)}
@@ -155,7 +155,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 #accion{right:var(--derecha);top:45%;transform:translateY(-50%);display:flex;flex-direction:column;gap:16px;pointer-events:none}
 /* «Saltar», en la esquina que deja libre cada cámara: arriba en los planos de cerca, abajo en el del techo */
 #accion:has(#saltar:not([hidden])){left:auto;right:var(--derecha);top:calc(var(--margen) * .8 + 80px);bottom:auto;transform:none}
-.techo #accion:has(#saltar:not([hidden])){top:auto;bottom:var(--margen)}
+.techo #accion:has(#saltar:not([hidden])){top:auto;bottom:calc(var(--margen) + var(--abajo))}
 body:has(#saltar:not([hidden])) #marcador{opacity:0}      /* en el tutorial y la repetición solo importan las manos */
 #accion button{pointer-events:auto;animation:llega .4s var(--salta)}
 #saltar{border:0;border-radius:12px;padding:11px 26px;font-size:20px;background:#0c1517c4;transition:background .2s}
@@ -200,7 +200,7 @@ body:has(#saltar:not([hidden])) #marcador{opacity:0}      /* en el tutorial y la
 @keyframes suelta{from{opacity:0;scale:.7}}
 
 /* Quien se te acerca a chivarte dónde está */
-#gancho{position:fixed;z-index:2;right:0;bottom:0;pointer-events:none}
+#gancho{position:fixed;z-index:2;right:0;bottom:var(--abajo);pointer-events:none}
 #gancho img{display:block;height:min(36vh,350px);max-width:calc(50vw - 32vh);object-fit:contain;object-position:100% 100%;margin:0 -14px 0 auto;filter:drop-shadow(-10px 6px 22px #000c) brightness(.94)}
 #gancho .dice{position:absolute;right:26px;bottom:calc(100% + 4px);width:max-content;max-width:min(330px,max(200px,50vw - 36vh));padding:.42em .85em .58em;font-size:clamp(18px,1.65vw,25px)}
 #gancho .dice::after{content:"";position:absolute;bottom:-8px;right:42%;width:18px;height:18px;background:inherit;transform:rotate(45deg) skew(12deg,12deg)}
@@ -220,7 +220,7 @@ body:has(#saltar:not([hidden])) #marcador{opacity:0}      /* en el tutorial y la
 #camara{position:fixed;inset:0;z-index:2;pointer-events:none;font-variant-numeric:tabular-nums;font-size:clamp(16px,1.5vw,21px);color:#e6efe9;text-shadow:0 1px 3px #000;
   background:repeating-linear-gradient(#0000 0 2px,#00000047 2px 4px),radial-gradient(95% 85% at 50% 50%,#0000 58%,#000000b8)}
 #camara p{position:absolute;left:var(--margen);top:var(--margen);display:grid;gap:2px;margin:0;line-height:1.2}
-.techo #camara p{top:auto;bottom:var(--margen)}
+.techo #camara p{top:auto;bottom:calc(var(--margen) + var(--abajo))}
 .rec{font-weight:700;letter-spacing:.02em}
 .rec::before{content:"";display:inline-block;width:.68em;height:.68em;margin-right:.5em;border-radius:50%;background:#ff3131;animation:avisa 1s steps(2,jump-none) infinite}
 @keyframes avisa{to{opacity:.15}}
@@ -289,6 +289,7 @@ kbd{font:inherit;font-weight:700;color:var(--marfil);background:#0c1517;border-r
 #descanso .ficha{width:100%}
 #descanso .canales{margin-top:18px;font-size:clamp(18px,1.7vw,21px)}
 #descanso .enlace{display:block;margin-top:12px;padding-left:0}
+#descanso :is(#ver-fps:has(+#ver-pruebas:not([hidden])),#ver-pruebas){display:inline-block;margin-right:28px}
 .tactil{display:none}
 @media (pointer:coarse){.tactil{display:inline}.raton{display:none!important}}
 
@@ -298,13 +299,13 @@ kbd{font:inherit;font-weight:700;color:var(--marfil);background:#0c1517;border-r
   #menu{left:0;right:0;width:auto;padding:0 26px;top:max(7vh,env(safe-area-inset-top));bottom:max(6vh,env(safe-area-inset-bottom));transform:none;justify-items:center;text-align:center;grid-template-rows:auto auto 1fr auto auto}
   [data-pantalla=juego] #menu{transform:translateY(-30px)}
   #menu h1 img{width:min(82vw,400px)}
-  #jugar{grid-row:4}#como{grid-row:5;margin-top:12px!important}
+  #jugar{grid-row:4}#como{grid-row:5;margin-top:12px!important}#pruebas{grid-row:6;margin-top:4px!important}
   #anuncio{top:132px}#cruces{top:140px}
   .dinero{font-size:38px}#cambia{font-size:.6em}
   .juego{position:absolute;left:0;top:100%;margin-top:4px}
   /* los brazos llegan de lado a lado: va todo en una tira fina abajo, donde solo hay mesa */
-  #accion{left:var(--margen);top:auto;bottom:calc(14px + env(safe-area-inset-bottom));right:auto;transform:none;flex-direction:row;gap:12px}#accion:has(#saltar:not([hidden])){top:calc(var(--margen) * .8 + 69px)}
-  #apostar{left:0;right:0;top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;grid-template-columns:auto auto;justify-content:center;justify-items:center;align-items:baseline;gap:9px 14px}#apostar h2{font-size:21px}#banca{font-size:15px}#monedas,#plantarse{grid-column:1/-1}#gastar,#guardar{padding-inline:1.1em;font-size:19px;white-space:nowrap}
+  #accion{left:var(--margen);top:auto;bottom:calc(14px + max(env(safe-area-inset-bottom),var(--abajo)));right:auto;transform:none;flex-direction:row;gap:12px}#accion:has(#saltar:not([hidden])){top:calc(var(--margen) * .8 + 69px)}
+  #apostar{left:0;right:var(--lado);top:auto;bottom:calc(14px + max(env(safe-area-inset-bottom),var(--abajo)));transform:none;grid-template-columns:auto auto;justify-content:center;justify-items:center;align-items:baseline;gap:9px 14px}#apostar h2{font-size:21px}#banca{font-size:15px}#monedas,#plantarse{grid-column:1/-1}#gastar,#guardar{padding-inline:1.1em;font-size:19px;white-space:nowrap}
   #monedas{--tam:min(14vw,58px);display:flex;gap:min(5.4vw,30px);margin:0}.moneda{flex-direction:column;gap:7px;border-radius:12px}.moneda small{font-size:15px;line-height:1}
   #bocadillo{font-size:17px;padding:.42em .62em .48em}
   #gancho img{height:20vh;max-width:none}#gancho .dice{font-size:17px;right:calc(16vh - 14px);bottom:calc(74px + env(safe-area-inset-bottom));max-width:56vw}#gancho .dice::after{right:-7px;bottom:38%;transform:rotate(-45deg) skew(12deg,12deg)}

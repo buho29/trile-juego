@@ -19,6 +19,8 @@ export class Camara {
     this.lienzo = lienzo;
     this.menu = true;                              // plano del menú: no se puede mover
     this.aparte = 1;                               // cuánto se aparta Remy para dejar sitio al menú (0 a 1)
+    this.tapado = { abajo: 0, lado: 0 };           // píxeles que tapa el panel de pruebas en un móvil, por abajo o por la derecha
+    this.corrida = { abajo: 0, lado: 0 };          // y los que lleva corrida la imagen para que se siga viendo la mesa
     this.tiempo = 0;
     this.lento = 0;                                // segundos que quedan de movimiento lento, al entrar en la partida
     this.meta = { ...MENU };                       // adónde va
@@ -186,6 +188,7 @@ export class Camara {
     this.lento = Math.max(this.lento - dt, 0);
     const k = 1 - Math.exp(-(this.lento ? 3.2 : SUAVE) * dt);
     this.aparte += ((this.menu ? 1 : 0) - this.aparte) * (1 - Math.exp(-3.2 * dt));
+    for (const c in this.corrida) this.corrida[c] += (this.tapado[c] / 2 - this.corrida[c]) * (1 - Math.exp(-9 * dt));
     this.apartar();
     if (this.cine) {
       const { de, a, segundos, sube, ok } = this.cine, t = this.cine.t = Math.min(this.cine.t + dt / segundos, 1);
@@ -205,7 +208,7 @@ export class Camara {
   apartar() {
     const c = this.camara, x = this.aparte;
     const estrecha = this.ancho / this.altura < 0.95;
-    c.setViewOffset(this.ancho, this.altura, estrecha ? 0 : -0.21 * x * this.ancho, -(estrecha ? 0.10 : 0.04) * x * this.altura - BAJA * (1 - x) * this.altura, this.ancho, this.altura);
+    c.setViewOffset(this.ancho, this.altura, (estrecha ? 0 : -0.21 * x * this.ancho) + this.corrida.lado, -(estrecha ? 0.10 : 0.04) * x * this.altura - BAJA * (1 - x) * this.altura + this.corrida.abajo, this.ancho, this.altura);
   }
 
   colocar() {

@@ -105,7 +105,7 @@ const tocados = (campos, ahora, antes) => Object.fromEntries(campos.map(([k]) =>
 const los3 = lee => { const n = CLAVES.map(m => lee(POR_MODO[m])); return n.every(x => x === n[0]) ? n[0] : `[${n.join(', ')}]`; };
 
 // ajustes.js entero, con los números de ahora. puestos: los efectos encendidos en el panel, que no van en el juego pero así quedan apuntados
-const archivo = puestos => `// Los números que se pueden tocar. El panel de pruebas (tecla D) los cambia en marcha y copia este archivo entero con los nuevos.
+const archivo = puestos => `// Los números que se pueden tocar. El panel de pruebas (tecla D, o #dev al final de la dirección y el botón «Pruebas») los cambia en marcha y copia este archivo entero con los nuevos.
 export const DEV = true;     // panel de pruebas; ponlo en false antes de publicar el juego
 
 // Donde hay un número, vale para los tres modos de dificultad. Donde hay tres, son [fácil, medio, difícil]
@@ -131,7 +131,7 @@ export const GANCHO = { ${DE_GANCHO.map(([k]) => `${k}: ${los3(m => m.gancho[k])
 ${puestos.length ? `\n// Efectos encendidos en el panel: ${puestos.map(([k, f]) => `${k} ${f}`).join(', ')}\n` : ''}`;
 
 const ESTILO = `
-#dev{position:fixed;z-index:3;right:var(--margen);top:calc(var(--margen) * .8 + 84px);width:326px;max-width:calc(100vw - 2 * var(--margen));max-height:calc(100vh - var(--margen) * .8 - 96px);overflow:auto;scroll-padding-bottom:60px;scrollbar-width:thin;scrollbar-color:#3d5a5e transparent;
+#dev{position:fixed;z-index:3;right:var(--margen);top:calc(var(--margen) * .8 + 84px);width:326px;max-width:calc(100vw - 2 * var(--margen));max-height:calc(100dvh - var(--margen) * .8 - 96px);overflow:auto;scroll-padding-bottom:60px;scrollbar-width:thin;scrollbar-color:#3d5a5e transparent;
   padding:9px 16px 11px;border-radius:14px;background:#12262af2;box-shadow:0 18px 44px #000a;font-size:16px}
 #dev header{display:flex;justify-content:space-between;align-items:center}
 #dev h2{margin:0;font-size:21px}#dev h3{margin:9px 0 0;font-size:16px;color:#ffd98a}
@@ -155,11 +155,17 @@ body:has(#dev:not([hidden])){--derecha:calc(var(--margen) * 1.6 + 326px)}      /
 #dev footer{position:sticky;bottom:-11px;margin:10px -16px -11px;padding:9px 16px 11px;background:#12262a;box-shadow:0 -6px 14px #0005}#dev footer .copiar{flex:2}
 #dev .efecto{border:0;background:none;padding:0;text-align:left;font-size:16px}#dev .efecto.puesto{color:#ffd98a;font-weight:700}
 #dev .arriba{position:sticky;top:-9px;z-index:1;margin:0 -16px;padding:1px 16px 9px;background:#12262a}
-#dev .nota{min-height:2.7em;margin:8px 0}`;
+#dev .nota{min-height:2.7em;margin:8px 0}
+#dev input{touch-action:pan-y}      /* con el dedo de arriba abajo se pasa el panel, no la barra */
+@media (pointer:coarse){#dev label{min-height:38px}#dev input{height:38px}#dev .suelto{padding:10px}#dev :is(.fichas,.vasos) button{padding-block:10px}#dev .efecto{min-height:38px}}
+/* en vertical, la mitad de abajo; la imagen sube (Camara.tapado) para que se vea la mesa */
+@media (max-aspect-ratio:4/5){#dev{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;height:50dvh;max-height:none;padding-bottom:max(11px,env(safe-area-inset-bottom));border-radius:16px 16px 0 0;box-shadow:0 -10px 34px #000a;overscroll-behavior:contain}
+  body:has(#dev:not([hidden])){--derecha:var(--margen)}}
+@media (max-height:520px) and (min-aspect-ratio:4/5){#dev{top:calc(var(--margen) * .8 + 54px);max-height:calc(100dvh - var(--margen) * .8 - 62px)}#dev footer{position:static}}`;
 
 // juego: { efectos, efecto(clave, fuerza), velocidad(nivel), cambios(nivel), robo(nivel), ver(nivel, sorpresa), parar(), jugar(nivel), invitar(nivel, cual),
 //          sorprender(nivel, clave), estorba(clave, nivel), retocar(), repetir(clave), tutorial(), nivel(n), jugada(nivel, cual), chivar(nivel), compinches(),
-//          modo(clave), preguntar(),
+//          tapar({ abajo, lado }), modo(clave), preguntar(),
 //          remy: { hacer(movimiento), poner(cara), hablar(tema) } }
 export class Dev {
   constructor(juego) {
@@ -179,7 +185,7 @@ export class Dev {
     document.head.append(Object.assign(document.createElement('style'), { textContent: ESTILO }));
     const p = this.panel = Object.assign(document.createElement('aside'), { id: 'dev', hidden: !g.abierto });
     p.setAttribute('aria-label', 'Panel de pruebas');
-    p.innerHTML = `<header><h2>Pruebas</h2><button class="suelto tutorial">Tutorial</button><button class="suelto cerrar">Cerrar (D)</button></header>
+    p.innerHTML = `<header><h2>Pruebas</h2><button class="suelto tutorial">Tutorial</button><button class="suelto cerrar">Cerrar<span class="raton"> (D)</span></button></header>
       <div class="fila vasos modos-dev">${CLAVES.map(m => `<button data-modo="${m}">${MODOS[m].nombre}</button>`).join('')}</div>
       <div class="nivel-dev"></div><p></p>
       <div class="fila"><button class="ver"></button><button class="jugar">Jugar este nivel</button></div>
@@ -253,6 +259,13 @@ export class Dev {
       setTimeout(() => { b.textContent = 'Copiar configuración'; }, 1600);
     };
     this.pinta();
+    // En un móvil tapa la mesa, por abajo o por la derecha: se avisa de cuánto. En una pantalla grande cabe al lado
+    const mide = () => {
+      const { width, left, top } = p.getBoundingClientRect(), abajo = width >= innerWidth - 1;
+      juego.tapar({ abajo: abajo ? Math.round(innerHeight - top) : 0, lado: width && !abajo && innerHeight <= 520 ? Math.round(innerWidth - left) : 0 });
+    };
+    new ResizeObserver(mide).observe(p);
+    addEventListener('resize', mide);
   }
 
   // Ver el efecto de la elegida, con la fuerza de la primera
@@ -307,6 +320,10 @@ export class Dev {
     l.append(nombre, b, o);
     if (unidad === ' €') b.dataset.ancha = '';
     b.oninput = () => { pon(Number(b.value)); this.pinta(); this.guarda(); };
+    // Si el dedo iba a pasar el panel, y no a mover la barra, el número vuelve a como estaba
+    let antes;
+    b.onpointerdown = () => { antes = b.value; };
+    b.onpointercancel = () => { if (b.value !== antes) { b.value = antes; b.oninput(); } };
     this.barras.push(() => { b.value = lee(); b.style.setProperty('--v', (lee() - min) / (max - min)); o.textContent = escribe(lee(), unidad); });
     return l;
   }
