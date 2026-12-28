@@ -84,14 +84,48 @@ export const ui = {
     });
     $('monedas').replaceChildren(...this.monedas);
     escribe($('banca'), banca);
-    $('plantarse').hidden = !plantarse;
-    if (plantarse) escribe($('plantarse'), `Me planto con *${euros(plantarse)}*`);
+    this.ofrecerPlante(plantarse);
     $('apostar').hidden = false;
     this.primera = primera;
     this.encima = false;
   },
+  // Con 0 no se ofrece
+  ofrecerPlante(cuanto) {
+    $('plantarse').hidden = !cuanto;
+    this.conDuda($('plantarse'), `Me planto con *${euros(cuanto)}*`, `¿Seguro? Tu récord será *${euros(cuanto)}*`, () => this.alPlantarse());
+  },
   noApostar() { $('apostar').hidden = true; this.monedas = []; },
   monedas: [],
+
+  // Un botón que acaba con algo: la primera vez pregunta, y a la segunda lo hace. Si no, en unos segundos se le pasa
+  conDuda(b, normal, pregunta, hacer) {
+    const calma = () => { clearTimeout(b.duda); b.duda = null; b.classList.remove('duda'); escribe(b, normal); };
+    calma();
+    b.onclick = () => {
+      if (b.duda) { calma(); hacer(); return; }
+      b.duda = setTimeout(calma, 5000);
+      b.classList.add('duda');
+      escribe(b, pregunta);
+    };
+  },
+
+  // ---------- Menú y pausa ----------
+  // guardada: { nivel, dinero } de la partida a medias, o null
+  menu(guardada) {
+    this.jugar.disabled = false;
+    escribe(this.jugar, guardada ? 'Seguir' : 'Jugar');
+    if (guardada) this.jugar.append(nuevo('small', { textContent: `Nivel ${guardada.nivel} · ${euros(guardada.dinero)}` }));
+    $('nueva').hidden = !guardada;
+    if (guardada) this.conDuda($('nueva'), 'Partida nueva', `¿Seguro? Pierdes los *${euros(guardada.dinero)}*`, () => this.alEmpezarOtra());
+  },
+  // En «Cómo se juega». Con 0 no hay nada que borrar
+  borrarRecord(cuanto, modo, borrar) {
+    const b = $('borrar-record');
+    b.hidden = !cuanto;
+    b.disabled = false;
+    this.conDuda(b, 'Borrar récord', `¿Seguro? Pierdes tus *${euros(cuanto)}* en ${modo}`, () => { borrar(); b.disabled = true; escribe(b, 'Récord borrado'); });
+  },
+  alSalir(guarda) { $('salir').textContent = guarda ? 'Guardar y salir' : 'Salir al menú'; },
 
   // ---------- Bocadillo de Remy ----------
   bocadillo(texto) {

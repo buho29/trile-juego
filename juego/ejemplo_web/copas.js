@@ -227,6 +227,7 @@ cristal.onBeforeCompile = s => {
 class Copa extends THREE.Group {
   constructor(clave) {
     super();
+    this.clave = clave;
     const d = this.datos = COPAS[clave], perfil = [...d.fuera, ...[...d.dentro].reverse(), [0, d.dentro[0][1]]].map(([r, y]) => new THREE.Vector2(r, y));
     const geo = new THREE.LatheGeometry(perfil, 56);
     if (d.loza) {                                          // taza, con el asa hacia la derecha de quien bebe
@@ -281,7 +282,8 @@ class Copa extends THREE.Group {
 
   tirar() {
     this.removeFromParent();
-    this.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+    // Más tarde: si la acabas de rechazar, el navegador aún puede estar preparando sus programas, y borrarlos entonces da un error de WebGL
+    setTimeout(() => this.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }), 4000);
   }
 }
 
@@ -403,6 +405,17 @@ export class Copas {
     await this.viajar(0.9, u => copa.position.copy(DELANTE).lerp(SALE, u * u * (1.6 - 0.6 * u)));
     copa.tirar();
     this.copa = null;
+  }
+
+  // Las que ya te habías bebido, al seguir una partida guardada
+  reponer(claves) {
+    for (const clave of claves) {
+      const copa = new Copa(clave);
+      copa.apurar(); copa.tragar(1); copa.inclinar(0);
+      copa.position.copy(vacia(this.vacias.length));
+      this.escena.add(copa);
+      this.vacias.push(copa);
+    }
   }
 
   // Se acabó la racha: se lleva las vacías

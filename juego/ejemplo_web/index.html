@@ -39,7 +39,7 @@
   <h2 id="apostar-titulo">¿Cuánto te juegas?</h2>
   <p id="banca"></p>
   <div id="monedas"></div>
-  <button id="plantarse" class="ficha tinta" title="Plantarse (P)"></button>
+  <button id="plantarse" class="enlace" title="Plantarse (P)"></button>
 </section>
 <div id="accion">
   <button id="boton" class="ficha roja" hidden>Siguiente nivel</button>
@@ -74,6 +74,7 @@
   <h1><img src="./arte/logo.webp" alt="Trile"></h1>
   <p class="lema">Sigue la bola. Vigila sus manos.</p>
   <button id="jugar" class="ficha roja grande" disabled>Cargando…</button>
+  <button id="nueva" class="enlace" hidden></button>
   <button id="como" class="enlace">Cómo se juega</button>
   <button id="pruebas" class="enlace" hidden>Pruebas</button>
 </main>
@@ -81,7 +82,8 @@
 <dialog id="reglas" aria-labelledby="reglas-titulo">
   <h2 id="reglas-titulo">Cómo se juega</h2>
   <dl>
-    <dt>Apuesta</dt><dd>Empiezas con <b class="con-que"></b>. Si aciertas dónde está la bola, ganas lo que te juegas; si fallas, lo pierdes.<span class="con-tope"> Hay un tope por ronda, que sube con el nivel.</span> Cuando quieras, te plantas y te llevas lo que tengas.</dd>
+    <dt>Apuesta</dt><dd>Empiezas con <b class="con-que"></b>. Si aciertas dónde está la bola, ganas lo que te juegas; si fallas, lo pierdes.<span class="con-tope"> Hay un tope por ronda, que sube con el nivel.</span> Cuando superes tu récord, puedes plantarte y llevártelo.</dd>
+    <dt>Tu récord</dt><dd>Es lo más que te has llevado. Solo cuenta si te plantas o si dejas a Remy sin nada: si te despluma, te vas con lo puesto. Si sales a medias, la partida se guarda. <button class="enlace" id="borrar-record" hidden></button></dd>
     <dt>Vigila sus manos</dt><dd>A veces se guarda la bola en una mano. Si lo ves, pulsa «¡Trampa!»<span class="con-doble">: te paga <span class="cuanto"></span></span>. Dos dedos doblados no prueban nada; adónde mira, a veces, sí.</dd>
     <dt>Gana comodines</dt><dd>Píllalo mientras mueve los vasos y te llevas uno. Cada comodín te devuelve una apuesta perdida.</dd>
     <dt class="con-gancho" hidden>No te fíes de todos</dt><dd class="con-gancho" hidden>Hay quien se acerca a decirte dónde está la bola. Unos ayudan; otros van con Remy, y mienten más cuanto más te juegas.</dd>

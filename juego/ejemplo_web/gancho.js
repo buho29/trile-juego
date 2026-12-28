@@ -17,6 +17,10 @@ export class Corrillo {
     this.ultimo = null;
   }
 
+  // Para guardar la partida, y para seguirla
+  get apuntes() { return { gente: this.gente, ultimo: this.gente.indexOf(this.ultimo) }; }
+  retomar({ gente, ultimo }) { this.gente = gente; this.ultimo = gente[ultimo] ?? null; }
+
   viene(nivel) { return nivel >= GANCHO.desde && random() < GANCHO.sale; }
 
   // Quién viene y qué dice: el sitio de un vaso, o 'mano' si dice que la tiene Remy.

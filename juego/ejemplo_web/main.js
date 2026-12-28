@@ -86,23 +86,32 @@ async function listo(promesa) {
 
 // ---------- Lo que se recuerda: el récord de cada modo (lo más que te has llevado a casa), la dificultad y lo que ya sabes ----------
 const delModo = clave => clave === 'facil' ? 'trile.dinero' : `trile.dinero.${clave}`;       // el de antes de haber modos era del que ahora es fácil
+const VERSION = 1;                             // de la partida guardada: si cambia lo que lleva dentro, súbela y las viejas no se usan
+const sirve = p => p?.v === VERSION && [p.nivel, p.rondas, p.comodines, p.racha, p.dinero, p.banca, p.apuesta, p.cuentas?.empezo].every(n => Number.isFinite(n) && n >= 0)
+  && p.copas.every(k => k in COPAS) && (!p.trago || p.trago.clave in COPAS) && p.corro.gente.every(g => g.clave in GENTE);
 const guarda = {
   lee(clave) { try { return Number(localStorage.getItem(delModo(clave))) || 0; } catch { return 0; } },
   pon(clave, n) { try { localStorage.setItem(delModo(clave), n); } catch { /* sin almacenamiento */ } },
+  borra(clave) { try { localStorage.removeItem(delModo(clave)); } catch { /* sin almacenamiento */ } },
   get modo() { try { const m = localStorage.getItem('trile.dificultad'); return CLAVES.includes(m) ? m : null; } catch { return null; } },      // null: aún no la ha elegido
   set modo(clave) { try { localStorage.setItem('trile.dificultad', clave); } catch { /* sin almacenamiento */ } },
   get visto() { try { return localStorage.getItem('trile.tutorial') === '1'; } catch { return false; } },
   ver() { try { localStorage.setItem('trile.tutorial', '1'); } catch { /* sin almacenamiento */ } },
   get explicadas() { try { return (localStorage.getItem('trile.explicadas') ?? '').split(','); } catch { return []; } },
   explicar(claves) { try { localStorage.setItem('trile.explicadas', [...claves].join()); } catch { /* sin almacenamiento */ } },
+  get partida() { try { const p = JSON.parse(localStorage.getItem('trile.partida')); return sirve(p) ? p : null; } catch { return null; } },      // la que dejaste a medias
+  set partida(p) { try { if (p) localStorage.setItem('trile.partida', JSON.stringify(p)); else localStorage.removeItem('trile.partida'); } catch { /* sin almacenamiento */ } },
 };
 ponerModo(guarda.modo ?? 'medio');
 let nivel = 1, rondas = 0, comodines = 0, probando = false;
-let racha = 0, trago = null;                   // rondas ganadas seguidas, y lo que llevas encima: { quedan (rondas), comodines, paga }
+let racha = 0, trago = null;                   // rondas ganadas seguidas, y lo que llevas encima: { clave, fuerza, quedan (rondas), comodines, paga }
 let dinero = AJUSTES.dinero, banca = AJUSTES.banca, apuesta = 0;      // lo que tienes tú, lo que tiene Remy y lo que hay en juego
 let elegida = 'un cuarto';                     // la última ficha que elegiste, para ofrecértela otra vez
 let caja = Promise.resolve();                  // Remy, cobrando o pagando la ronda anterior
 let cuentas = null;                            // lo que va a salir en la cuenta
+let decidida = null;                           // la ronda ya tiene resultado, pero aún no se ha cobrado: { bien, por, comodin (si te has ganado uno al pillarle) }
+let suelta = false;                            // la ha empezado el panel de pruebas: ni se guarda ni toca la que tuvieras guardada
+let porSeguir = null;                          // la guardada, hasta que se vuelve a sentar a la mesa
 const explicadas = new Set(guarda.explicadas); // sorpresas que ya sabe cómo quitarse de encima
 // Si cambias de modo a media partida, el récord es el del más fácil de los que hayas usado
 const modoQueCuenta = () => cuentas?.modo ? masFacil(cuentas.modo, modo) : modo;
@@ -172,6 +181,32 @@ function comentar(tema, { a = 1, siempre = false } = {}) {
   return vida.hablar(texto);
 }
 
+// ---------- Guardar la partida ----------
+// Se apunta cada vez que cambia algo que cuenta: al ir a apostar, al poner la ficha, al beber y en cuanto se sabe quién ha ganado la ronda. Así da igual cómo salgas,
+// y salir a medias no sirve para librarse: la apuesta sigue en la mesa y, si ya habías fallado, has fallado
+function apuntar() {
+  if (suelta || !cuentas || !cuentas.rondas && !apuesta) return;
+  guarda.partida = { v: VERSION, nivel, rondas, comodines, racha, dinero, banca, apuesta, elegida, trago, decidida, cuentas, probando, copas: copas.vacias.map(c => c.clave), corro: corrillo.apuntes };
+}
+const animoDe = () => dinero > 6 * cuentas.empezo ? 'preocupado' : dinero < cuentas.empezo / 2 ? 'pillo' : 'tranquilo';
+// Lo deja todo como estaba, encima de una partida recién estrenada
+function retomar(p) {
+  ({ nivel, rondas, comodines, racha, dinero, banca, apuesta, elegida, trago, decidida, cuentas } = p);
+  probando ||= p.probando;
+  if (decidida?.comodin) { comodines++; decidida.comodin = false; }
+  corrillo.retomar(p.corro);
+  copas.reponer(p.copas);
+  if (trago) {
+    efectos.beber(trago.clave, trago.fuerza);
+    efectos.calentar(escena, camara, INVITACIONES[trago.clave].fantasmas ? ['fantasmas'] : []);
+    aturdir(false);                              // hasta que enseñe la bola
+  }
+  fichas.asentar({ mio: dinero, remy: banca });
+  if (apuesta) fichas.poner('apuesta', apuesta);
+  vida.animo = animoDe();
+  pintar();
+}
+
 // ---------- Apostar ----------
 const minima = n => Math.max(Math.round((AJUSTES.minima + (n - 1) * AJUSTES.minimaSube) / 5) * 5, 5);
 const redonda = n => { const p = n < 200 ? 5 : n < 2000 ? 10 : n < 10000 ? 50 : 100; return Math.floor(n / p) * p; };
@@ -186,7 +221,16 @@ function opciones() {
   return lista;
 }
 const COMENTA = { 'mínimo': 'poco', 'un cuarto': 'bastante', 'la mitad': 'mucho', 'el tope': 'tope', 'todo': 'todo' }, MAXIMO = ['el tope', 'todo'];
-// La primera vez que tienes más que el tope, se explica
+// Plantarse solo sirve para apuntarse un récord: si no lo superas, ni se ofrece
+const valePlantarse = () => dinero > Math.max(cuentas.empezo, guarda.lee(modoQueCuenta()));
+// La primera vez que se puede, se explica
+function explicarPlante() {
+  if (!valePlantarse() || explicadas.has('plantarse')) return null;
+  explicadas.add('plantarse');
+  guarda.explicar(explicadas);
+  return 'Si te *plantas*, te lo llevas y es tu *récord*';
+}
+// Y la primera vez que tienes más que el tope
 function explicarTope() {
   if (!topado() || explicadas.has('tope')) return null;
   explicadas.add('tope');
@@ -201,20 +245,22 @@ async function jugarse({ n, nombre }) {
   pintar();
   vida.callar();
   vida.mirar('apuesta', 1.1);
+  apuntar();
   comentar(nombre === 'la mitad' && topado() ? 'bastante' : COMENTA[nombre], { siempre: nombre === 'todo' && cuentas.rondas > 0 });
   await fichas.pasar('mio', 'apuesta', n);
 }
 
 // Eliges cuánto te juegas, o te plantas. Mientras, Remy acaba de cobrar o de pagar. Devuelve false si te plantas
 async function apostar() {
+  apuntar();
   const lista = opciones(), cual = lista.findIndex(o => o.nombre === elegida || MAXIMO.includes(o.nombre) && MAXIMO.includes(elegida)), primera = !cuentas.rondas;
   vida.estado = 'espera';
   await Promise.race([caja, espera(600)]);
   ui.fueraGancho();                             // las fichas de apostar salen por ese lado
-  ui.apostar(lista, { marcada: cual < 0 ? 0 : cual, banca: `A Remy le quedan *${euros(banca)}*`, plantarse: primera ? 0 : dinero, primera });
+  ui.apostar(lista, { marcada: cual < 0 ? 0 : cual, banca: `A Remy le quedan *${euros(banca)}*`, plantarse: valePlantarse() ? dinero : 0, primera });
   const elige = await new Promise(ok => {
     for (const [i, b] of ui.monedas.entries()) b.onclick = () => { sonido.empezar(); espera(0).then(() => ok(lista[i])); };      // con espera, para que cortar() también lo pare
-    ui.plantarse.onclick = () => { sonido.boton(); espera(0).then(() => ok(null)); };
+    ui.alPlantarse = () => { sonido.boton(); espera(0).then(() => ok(null)); };
   });
   ui.noApostar();
   ui.anunciar('');
@@ -229,13 +275,13 @@ async function apostar() {
 function estrenar(n = 1) {
   cuentas = null;                               // de la partida de antes ya no se guarda nada, tampoco en qué modo iba
   nivel = n; rondas = comodines = racha = apuesta = 0;
-  trago = null;
+  trago = decidida = null;
   dinero = Math.max(AJUSTES.dinero, n > 1 ? 5 * minima(n) : 0); banca = AJUSTES.banca;
   elegida = 'un cuarto';
   efectos.despejar();
   vida.animo = 'tranquilo';
   corrillo.nueva();
-  cuentas = { rondas: 0, ganadas: 0, pilladas: 0, tomadas: 0, nivel: n, golpe: 0, empezo: dinero };
+  cuentas = { rondas: 0, ganadas: 0, pilladas: 0, tomadas: 0, nivel: n, golpe: 0, empezo: dinero, pico: dinero };
   copas.recoger();
   fichas.quitar();
   fichas.poner('mio', dinero); fichas.poner('remy', banca);
@@ -243,16 +289,19 @@ function estrenar(n = 1) {
 }
 
 // Apostar, jugar la ronda y volver a apostar, hasta que te plantas o alguno se queda sin nada. directa: la primera ronda empieza ya, con esa copa o esa sorpresa
+// Si la mesa viene de una partida guardada, sigue por donde iba
 async function partida(directa = null) {
-  if (directa) await jugarse(opciones().find(o => o.nombre === 'un cuarto') ?? opciones()[0]);
+  let ya = !!directa;
+  const juega = async que => { enRonda = true; await que(); enRonda = false; aplicarModo(); return dinero && banca; };
+  const acaba = () => terminar(dinero ? 'arruinado' : 'pelado');
+  if (porSeguir) {
+    porSeguir = null;
+    ui.anunciar('Seguimos', decidida ? decidida.bien ? 'Habías *acertado*' : 'Habías *fallado*' : apuesta ? `Tu apuesta sigue en la mesa: *${euros(apuesta)}*` : `Vas por el *nivel ${nivel}*, con *${euros(dinero)}*`);
+    if (decidida || apuesta) await espera(2000); else espera(500).then(() => comentar('saluda', { siempre: true }));
+    if (decidida) { if (!await juega(() => resolver(decidida))) return acaba(); } else ya = !!apuesta;
+  } else if (directa) await jugarse(opciones().find(o => o.nombre === 'un cuarto') ?? opciones()[0]);
   else { ui.anunciar(`Tienes ${euros(dinero)}`, explicarTope() ?? 'Si *aciertas* dónde está la bola, ganas lo que te juegas'); espera(500).then(() => comentar('saluda', { siempre: true })); }
-  for (let ya = !!directa; ya || await apostar(); ya = false) {
-    enRonda = true;
-    await (ya && directa.length ? ronda(...directa) : ronda());
-    enRonda = false;
-    aplicarModo();
-    if (!dinero || !banca) return terminar(dinero ? 'arruinado' : 'pelado');
-  }
+  for (; ya || await apostar(); ya = false) if (!await juega(() => ya && directa?.length ? ronda(...directa) : ronda())) return acaba();
   terminar('planta');
 }
 
@@ -417,8 +466,9 @@ async function invitar(clave) {
     await copas.beber(camara, sonido);
     sonido.cristal();
     efectos.beber(clave, fuerza);
-    trago = { quedan: duran, comodines: premio, paga };
+    trago = { clave, fuerza, quedan: duran, comodines: premio, paga };
     cuentas.tomadas++;
+    apuntar();
     vida.poner('contento', 2);
     aturdir(true);
   } else {
@@ -488,6 +538,7 @@ function juzgar() {
   if (!c || c.juzgado) return;
   c.juzgado = true;
   c.quien.dichos.push(c.verdad);
+  apuntar();
   ui.veredicto(c.verdad, c.verdad ? 'Te lo dije.' : c.miente ? 'Huy. Me habré confundido…' : 'Vaya. Lo siento.');
   espera(3000).then(() => { if (chivatazo === c) ui.fueraGancho(); });
 }
@@ -576,9 +627,11 @@ async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
   vida.callar();
   cuentas.rondas++;
 
-  let bien;
+  const bien = acusado ? robada : s === trile.sitioBola;
+  if (acusado && bien) cuentas.pilladas++;
+  decidida = { bien, por: (acusado ? AJUSTES.pagaTrampa : 1) * (trago?.paga ?? 1), comodin: acusado && bien && pronto };
+  apuntar();
   if (acusado) {
-    bien = robada;
     ui.anunciar('A ver esas manos…');
     vida.poner(bien ? 'preocupado' : 'pillo', 1.6);
     const fin = trile.mostrar(1.4);
@@ -586,17 +639,16 @@ async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
     juzgar();
     if (bien) {
       celebra();
-      cuentas.pilladas++;
       ui.anunciar('¡Lo pillaste!', pronto ? 'En plena faena' : 'La tenía en la mano', 'bien');
       comentar('pillado', { siempre: true });
     } else { lamenta(); ui.anunciar('No tenía nada', 'Esta vez jugaba limpio', 'mal'); comentar('limpio', { siempre: true }); }
     await fin;
     if (bien && pronto) {                       // premio por pillarle mientras mezclaba
+      decidida.comodin = false;
       await premiar('Te devolverá una apuesta perdida');
     }
     if (!bien) await ensenar(trile.sitioBola, 'Estaba aquí', 'Jugaba limpio', 'mal');
   } else {
-    bien = s === trile.sitioBola;
     vida.mirar('tu', 1.5);
     await trile.levantar(s, 1.5);
     if (bien || !robada) juzgar();
@@ -620,11 +672,15 @@ async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
     } else if (!bien) await ensenar(trile.sitioBola, 'Estaba aquí', '', 'mal');
   }
 
-  const por = (acusado ? AJUSTES.pagaTrampa : 1) * (trago?.paga ?? 1);
   if (!bien && Math.random() < AJUSTES.repite) {
     const toma = repeticion.elegir(jugada, { elegido: s, robada: robada && !acusado, acusado });
     if (toma) await repetir(jugada, toma);
   }
+  await resolver(decidida);
+}
+
+// Se cobra o se paga la ronda, y se cambia de nivel. por: por cuánto se multiplica lo que ganas
+async function resolver({ bien, por }) {
   await digerir(bien);
   racha = bien ? racha + 1 : 0;
   if (bien) {
@@ -632,10 +688,11 @@ async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
     cuentas.ganadas++;
     cuentas.golpe = Math.max(cuentas.golpe, gana);
     dinero += apuesta + gana; banca -= gana;
+    cuentas.pico = Math.max(cuentas.pico, dinero);
     nivel++;
     cuentas.nivel = Math.max(cuentas.nivel, nivel);
     ui.cambia(gana);
-    if (banca) ui.anunciar(`Nivel ${nivel}`, por > 1 ? `Cobras *${VECES[por] ?? `${por} veces más`}*` : explicarTope() ?? 'Ahora, un poco más rápido', 'bien');
+    if (banca) ui.anunciar(`Nivel ${nivel}`, por > 1 ? `Cobras *${VECES[por] ?? `${por} veces más`}*` : explicarPlante() ?? explicarTope() ?? 'Ahora, un poco más rápido', 'bien');
     liquidar(gana);
   } else {
     const pierde = apuesta;
@@ -651,7 +708,8 @@ async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
       liquidar(-pierde);
     }
   }
-  vida.animo = dinero > 6 * cuentas.empezo ? 'preocupado' : dinero < cuentas.empezo / 2 ? 'pillo' : 'tranquilo';
+  decidida = null;
+  vida.animo = animoDe();
   pintar();
 }
 
@@ -676,9 +734,10 @@ async function salvarse(pierde) {
 // como: 'planta', 'pelado' (te quedas sin nada) o 'arruinado' (se queda sin nada Remy)
 const FINALES = { planta: 'Te plantas', pelado: 'Te ha desplumado', arruinado: '¡Has desplumado a Remy!' };
 async function terminar(como) {
+  const jugado = cuentas.modo ?? modo, record = guarda.lee(jugado), gana = dinero - cuentas.empezo, sello = dinero > record && gana > 0 && !probando;
+  if (sello) guarda.pon(jugado, dinero);        // antes que nada, por si cierras ya
+  if (!suelta) guarda.partida = null;
   await caja;
-  const jugado = cuentas.modo ?? modo, gana = dinero - cuentas.empezo, sello = dinero > guarda.lee(jugado) && gana > 0 && !probando;
-  if (sello) guarda.pon(jugado, dinero);
   await espera(como === 'planta' ? 250 : 900);
   ui.anunciar('');
   ui.fueraGancho();
@@ -694,7 +753,7 @@ async function terminar(como) {
     titulo: como !== 'planta' || gana > 0 ? FINALES[como] : gana ? 'Te vas con menos' : 'Te vas como viniste',
     lista: [['Rondas ganadas', tasa], ['Nivel', `${cuentas.nivel} (${MODOS[jugado].nombre.toLowerCase()})`], ['Trampas pilladas', String(cuentas.pilladas)], ['Mejor golpe', cuentas.golpe ? '+' + euros(cuentas.golpe) : '—'], ...(cuentas.tomadas ? [['Invitaciones de Remy', String(cuentas.tomadas)]] : [])],
     que: 'Te llevas', total: euros(dinero), sello: como === 'arruinado' ? 'Banca rota' : sello ? 'Récord' : '',
-    nota: corrillo.gente.some(g => g.dichos.length) ? `Con Remy ${son.length > 1 ? 'iban' : 'iba'} *${son.join('* y *')}*.` : '',
+    nota: (como === 'pelado' && cuentas.pico > cuentas.empezo ? `Llegaste a tener *${euros(cuentas.pico)}*. ${cuentas.pico > record && !probando ? 'Si te hubieras plantado, sería tu récord' : `Tu récord sigue en *${euros(record)}*`}. ` : '') + (corrillo.gente.some(g => g.dichos.length) ? `Con Remy ${son.length > 1 ? 'iban' : 'iba'} *${son.join('* y *')}*.` : ''),
   });
   if (sello || como === 'arruinado') { await espera(1150); sonido.sello(); }
 }
@@ -711,10 +770,16 @@ async function ensenarTrucos() {
   aturdir(false);
   vida.estado = 'quieto';
   ui.saltar.hidden = false;
-  alSaltar = () => { guarda.ver(); cortar(); partida(); };
+  alSaltar = () => { guarda.ver(); cortar(); sentarse(); };
   await tutorial({ trile, control, ui, espera });
   guarda.ver();
   ui.saltar.hidden = true;
+  sentarse();
+}
+
+// A jugar: por donde ibas, si había una partida guardada
+function sentarse() {
+  if (porSeguir) retomar(porSeguir);
   partida();
 }
 
@@ -733,7 +798,7 @@ function cortar() {
   ui.sinCuenta();
   ui.camara(null);
   racha = 0;
-  trago = chivatazo = null;
+  trago = chivatazo = decidida = null;
   caja = Promise.resolve();
   dinero += apuesta; apuesta = 0;               // lo que estuviera en juego vuelve a ser tuyo
   fichas.asentar({ mio: cuentas ? dinero : 0, remy: cuentas ? banca : 0 });
@@ -749,7 +814,8 @@ function cortar() {
 // ---------- Panel de pruebas (tecla D, o #dev en la dirección y el botón «Pruebas») ----------
 function entrar(n) {
   cortar();
-  probando = true;
+  probando = suelta = true;
+  porSeguir = null;
   quevenga = false;
   estrenar(n);
   dev.pinta();
@@ -835,6 +901,7 @@ function parar(si) {
 async function pausar() {
   if (parado || document.body.dataset.pantalla !== 'juego') return;
   parar(true);
+  ui.alSalir(!suelta && !!guarda.partida);
   await ui.dialogo('descanso');
   parar(false);
 }
@@ -844,6 +911,8 @@ async function reglas() {
   for (const o of document.querySelectorAll('.con-sorpresas')) o.hidden = !Object.values(SORPRESAS).some(s => s.sale > 0);
   for (const o of document.querySelectorAll('.con-gancho')) o.hidden = !(GANCHO.sale > 0);
   document.querySelector('.con-que').textContent = euros(AJUSTES.dinero);
+  const jugado = modoQueCuenta();
+  ui.borrarRecord(guarda.lee(jugado), MODOS[jugado].nombre.toLowerCase(), () => { guarda.borra(jugado); pintar(); if (ui.monedas.length) ui.ofrecerPlante(valePlantarse() ? dinero : 0); });      // sin récord, igual ya puedes plantarte
   document.querySelector('.con-tope').hidden = !(AJUSTES.tope > 0);
   document.querySelector('.con-doble').hidden = !(AJUSTES.pagaTrampa > 1);
   document.querySelector('.cuanto').textContent = VECES[AJUSTES.pagaTrampa] ?? '';
@@ -852,12 +921,16 @@ async function reglas() {
   parar(p);
 }
 const pulsar = (id, hacer) => { document.getElementById(id).onclick = () => { sonido.empezar(); sonido.boton(); hacer(); }; };
+// Sigue la partida guardada, si la hay
 function empezar(conTutorial) {
   ui.jugar.disabled = true;
+  suelta = false;
   vida.estado = 'espera';
   ui.pantalla('juego');
   control.empezar();
   estrenar();
+  porSeguir = guarda.partida;
+  if (porSeguir && !conTutorial) retomar(porSeguir);
   espera(1100).then(async () => {
     if (!guarda.modo) await preguntarModo();
     if (conTutorial) ensenarTrucos(); else partida();
@@ -875,16 +948,22 @@ function otraVez() {
 // Sin recargar la página: se saldría de la pantalla completa
 function alMenu() {
   cortar();
-  cuentas = null;
+  cuentas = porSeguir = null;
   fichas.quitar();
   probando = !!dev && (dev.cambiado || efectos.hay);
   if (dev) dev.mirando(false);
   vida.animo = 'tranquilo';
   vida.estado = 'menu';
-  ui.pantalla('menu');
+  menu();
   control.acabar();
-  ui.jugar.disabled = false;
 }
+// El menú ofrece seguir si dejaste una a medias; entonces, empezar otra pregunta antes
+function menu() {
+  const p = guarda.partida;
+  ui.menu(p && { nivel: p.nivel, dinero: p.dinero + (p.decidida?.bien === false ? 0 : p.apuesta) });
+  ui.pantalla('menu');
+}
+ui.alEmpezarOtra = () => { sonido.empezar(); sonido.boton(); guarda.partida = null; ui.menu(null); empezar(false); };
 pulsar('jugar', () => empezar(!guarda.visto));
 pulsar('ver-tutorial', () => { document.getElementById('reglas').close(); empezar(true); });
 pulsar('saltar', () => alSaltar());
@@ -1010,9 +1089,7 @@ function fotograma(t) {
 renderer.setAnimationLoop(fotograma);
 
 pintar();
-ui.pantalla('menu');
+menu();
 vida.estado = 'menu';
-ui.jugar.textContent = 'Jugar';
-ui.jugar.disabled = false;
 window.trile = trile;     // para probar cosas desde la consola del navegador
 window.vista = { escena, camara, renderer, control, efectos, copas, fichas, vida, corrillo };
