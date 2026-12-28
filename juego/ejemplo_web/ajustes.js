@@ -13,6 +13,15 @@ export const AJUSTES = {
   farol: 0.65,               // probabilidad de doblar los dedos sin tener nada, cada mano por su cuenta
   copaRacha: 2,              // rondas ganadas seguidas para que Remy empiece a invitarte
   copa: 0.5,                 // probabilidad de que te invite en cada ronda, mientras sigas ganando (0: nunca)
+  dinero: 100,               // euros con los que empiezas
+  banca: 20000,              // euros que tiene Remy: si se los ganas todos, has ganado
+  minima: 10,                // apuesta mínima en el nivel 1
+  minimaSube: 10,            // lo que sube la mínima en cada nivel
+  pagaTrampa: 2,             // por cuánto te paga lo apostado si le pillas la trampa (acertar el vaso paga 1)
+  habla: 0.6,                // cuánto habla Remy (0: nada; 1: siempre que puede)
+  delata: 0.6,               // probabilidad de que, al robar la bola, se le vayan los ojos a esa mano
+  despista: 0.3,             // probabilidad de que se mire una mano sin tener nada, en cada mezcla
+  repite: 1,                 // probabilidad de que se repita la jugada al perder (0: nunca)
 };
 
 // A lo que invita Remy, cada cosa con sus números. Si falta alguno de los de cómo se ve, es que no hace nada:
@@ -21,6 +30,7 @@ export const AJUSTES = {
 //   sube       lo que pega de más por cada una que ya lleves en esa racha
 //   rondas     rondas que dura
 //   comodines  los que te llevas al ganarlas
+//   paga       por cuánto se multiplica lo que ganas mientras dura
 //   ritmo      a qué velocidad se mueve el efecto (1: normal)
 //   balanceo   cuánto se balancea todo
 //   vueltas    grados que llega a girar la sala (180: boca abajo)
@@ -40,13 +50,13 @@ export const AJUSTES = {
 //   luz        cuánto deslumbra la luz
 //   gris       cuánto se apagan los colores
 export const INVITACIONES = {
-  cerveza: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, balanceo: 1.4, vueltas: 10, doble: 0.1, borroso: 0.6, rastro: 0.1 },
-  chupitos: { sale: 1, fuerza: 0.5, sube: 0.1, rondas: 1, comodines: 1, balanceo: 0.3, vueltas: 30, doble: 0.1, borroso: 0.6, rastro: 0.06 },
-  absenta: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, ondas: 0.5, fantasmas: 0.4, verde: 0.7, luz: 0.1 },
-  cafe: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, temblor: 0.2, latido: 0.2, borroso: 0.6, tunel: 0.65 },
-  setas: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, balanceo: 0.1, latido: 0.3, ondas: 1, rastro: 0.14, colores: 1 },
-  somnifero: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, balanceo: 1.1, borroso: 0.2, sueno: 0.3 },
-  pastilla: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, tirones: 1, luz: 1, gris: 0.45 },
+  cerveza: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, paga: 2, balanceo: 1.4, vueltas: 10, doble: 0.1, borroso: 0.6, rastro: 0.1 },
+  chupitos: { sale: 1, fuerza: 0.5, sube: 0.1, rondas: 1, comodines: 1, paga: 2, balanceo: 0.3, vueltas: 30, doble: 0.1, borroso: 0.6, rastro: 0.06 },
+  absenta: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, paga: 2, ondas: 0.5, fantasmas: 0.4, verde: 0.7, luz: 0.1 },
+  cafe: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, paga: 2, temblor: 0.2, latido: 0.2, borroso: 0.6, tunel: 0.65 },
+  setas: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, paga: 2, balanceo: 0.1, latido: 0.3, ondas: 1, rastro: 0.14, colores: 1 },
+  somnifero: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, paga: 2, balanceo: 1.1, borroso: 0.2, sueno: 0.3 },
+  pastilla: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, paga: 2, tirones: 1, luz: 1, gris: 0.45 },
 };
 
 // Lo que pasa sin que nadie te pregunte: mirones mientras mezcla, o las gafas empañadas desde antes de enseñar la bola. Como mucho una cosa por ronda, y ninguna si llevas algo bebido:
@@ -61,3 +71,11 @@ export const SORPRESAS = {
   mirones: { desde: 4, sale: 0.2, fuerza: 0.2, sube: 0.03, dos: 8, queda: 2 },
   vaho: { desde: 5, sale: 0.2, fuerza: 0.5, sube: 0.05, seca: 6 },
 };
+
+// La gente que se acerca, cuando ya ha acabado de mezclar, a decirte dónde está la bola. En cada partida hay tres, y uno o dos van con Remy:
+//   desde      nivel en el que empieza
+//   sale       probabilidad de que venga alguien en cada ronda (0: nunca)
+//   acierta    cuántas veces acierta quien no va con Remy
+//   miente     cuántas veces miente quien va con él si apuestas poco; si te lo juegas todo, siempre
+//   delata     cuántas veces se le nota en la cara a Remy si es de los suyos o no
+export const GANCHO = { desde: 2, sale: 0.5, acierta: 0.85, miente: 0.35, delata: 0.5 };

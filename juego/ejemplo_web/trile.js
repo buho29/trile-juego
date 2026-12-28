@@ -43,6 +43,7 @@ export class Trile {
     this.alRobar = null;                   // se llama una vez, cuando empieza el próximo gesto de robar o de fingir
     this.sinTapar = false;                 // en los cambios en que roba o finge: que ningún vaso fantasma pase por delante
     this.soplo = null;                     // mientras echa el aliento: { t: segundos que lleva, antes: cómo tenía el cuello y la cabeza }
+    this.alVivir = this.alDeshacer = null; // vida.js: lo que le añade a cada postura, y cómo se quita antes de la siguiente
     this.ritmo = null;                     // velocidad en cada fotograma del movimiento, si no es siempre la misma
     this.cogido = null;                    // último movimiento, si las manos siguen en los vasos
     this.actual = null;
@@ -52,6 +53,7 @@ export class Trile {
 
   update(dt) {
     const real = dt;
+    this.alDeshacer?.();
     for (const [h, q] of this.soplo?.antes ?? []) h.quaternion.copy(q);       // el mixer solo escribe lo que cambia
     this.paso += (this.lento - this.paso) * (1 - Math.exp(-30 * dt));
     dt *= this.paso;
@@ -62,6 +64,7 @@ export class Trile {
     }
     this.mixer.update(dt);
     if (this.soplo) this.adelantar(real);
+    this.alVivir?.(dt);
     const v = this.viaje;
     if (!v) return;
     const x = Math.min(v.accion ? v.accion.time * FPS : (v.t += dt) * FPS, v.puntos.length - 1), i = Math.min(Math.floor(x), v.puntos.length - 2);
@@ -85,6 +88,7 @@ export class Trile {
   // Toca un clip y avisa (promesa) cuando acaba. velocidad: un número, o una función del fotograma
   tocar(clip, velocidad = 1) {
     const punos = this.punos();
+    this.alDeshacer?.();
     if (punos.length) clip = this.trampa.cerrada(clip, punos);
     const accion = this.mixer.clipAction(clip);
     this.actual?.stop();                  // al parar, los sitios vuelven a su casa
@@ -206,6 +210,7 @@ export class Trile {
     this.cogido = null;
     if (de && this.pesca) await this.pescar(de, 'reposo', velocidad);
     else if (de) await this.tocar(this.enlaces.clip(de, 'reposo'), Math.max(velocidad, VACIAS));
+    this.alDeshacer?.();
     this.actual?.stop();
     this.ritmo = null;
     const punos = this.punos(), clip = punos.length ? this.trampa.cerrada(this.clips.reposo, punos) : this.clips.reposo;
@@ -215,6 +220,7 @@ export class Trile {
   // Corta lo que esté haciendo y vuelve al reposo, con la bola debajo de un vaso. Lo que se estuviera esperando no acaba nunca
   parar() {
     if (this.oir) this.mixer.removeEventListener('finished', this.oir);
+    this.alDeshacer?.();
     for (const [h, q] of this.soplo?.antes ?? []) h.quaternion.copy(q);
     this.cogido = this.viaje = this.alRobar = this.soplo = null;
     this.sinTapar = false;
@@ -222,6 +228,17 @@ export class Trile {
     this.cerradas = { Right: false, Left: false };
     this.ponerBola(this.sitioBola ?? 'B');
     this.reposo();
+  }
+
+  // Dónde está la bola, para volver a dejarla ahí después de repetir una jugada
+  foto() { return { sitioBola: this.sitioBola, fuera: this.fuera }; }
+  volverA({ sitioBola, fuera }) {
+    this.parar();
+    this.ponerBola(sitioBola ?? 'B');
+    if (!fuera) return;
+    this.sitioBola = null;
+    this.fuera = fuera;
+    this.bola.position.copy(fuera);
   }
 
   // Deja la bola quieta en la mesa, en el sitio indicado

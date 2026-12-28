@@ -367,8 +367,8 @@ vec4 tira(vec2 p, float n, float paso) {
     } },
 
   confeti: { grupo: 'Por delante', nombre: 'Confeti', nota: 'Cae sin parar y se queda un rato en la mesa, entre los vasos.',
-    crea({ escena, camara }) {
-      const N = 2400, colores = ['#d3121c', '#d3121c', '#1f7a56', '#1f7a56', '#e8b23a', '#f3ead6', '#2f62c9', '#e4559a'].map(c => new THREE.Color(c));
+    crea(m) {
+      const { escena } = m, N = 2400, colores = ['#d3121c', '#d3121c', '#1f7a56', '#1f7a56', '#e8b23a', '#f3ead6', '#2f62c9', '#e4559a'].map(c => new THREE.Color(c));
       const papeles = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.018, 0.027), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.5 }), N);
       papeles.frustumCulled = false; papeles.castShadow = papeles.receiveShadow = true;
       const suelta = (q, arriba) => Object.assign(q, { x: entre(0, 0.62) * entre(-1, 1), z: entre(-1.30, -0.16), y: arriba ? entre(0.30, 0.42) : entre(MESA, 0.42), v: entre(0.24, 0.42), g: entre(0, 6.3), w: uno([-1, 1]) * entre(3, 8), e: entre(0, 6.3), posado: 0, queda: entre(0.6, 3.5) });
@@ -386,7 +386,7 @@ vec4 tira(vec2 p, float n, float paso) {
               q.x += 0.10 * cos(q.g * 0.8 + q.e) * dt; q.z += 0.08 * sin(q.g * 0.7 + q.e) * dt;
               E.set(q.g, q.e, q.g * 0.6);
             } else { q.posado += dt; E.set(-PI / 2, 0, q.e); if (q.posado > q.queda + 0.3) suelta(q, true); }
-            const s = nota * (1 - smoothstep(q.posado, q.queda, q.queda + 0.3)) * smoothstep(P.set(q.x, q.y, q.z).distanceTo(camara.position), 0.12, 0.25);
+            const s = nota * (1 - smoothstep(q.posado, q.queda, q.queda + 0.3)) * smoothstep(P.set(q.x, q.y, q.z).distanceTo(m.camara.position), 0.12, 0.25);
             papeles.setMatrixAt(i, M.compose(P, Q.setFromEuler(E), S.setScalar(s)));
           }
           papeles.instanceMatrix.needsUpdate = true;

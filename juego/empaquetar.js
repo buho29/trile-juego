@@ -34,6 +34,6 @@ html = poner(html, /<link rel="stylesheet" href="\.\/estilo\.css">/, `<style>${e
 html = html.replace(/src="(\.\/arte\/[^"]+)"/g, (_, ruta) => `src="${dato(ruta)}"`);
 html = poner(html, /<script type="importmap">[\s\S]*?<\/script>/, `<script type="importmap">${JSON.stringify({ imports: modulos })}</script>`);
 html = poner(html, /<script type="module" src="\.\/main\.js"><\/script>/,
-  `<script>window.TRILE_GLB = 'data:model/gltf-binary;base64,${fs.readFileSync(GLB).toString('base64')}';\nwindow.TRILE_ARTE = ${sueltos('arte', /\.(jpg|glb)$/)};\nwindow.TRILE_SONIDOS = ${sueltos('sonidos', /\.mp3$/)};</script>\n<script type="module">import '${entrada}';</script>`);
+  `<script>window.TRILE_GLB = 'data:model/gltf-binary;base64,${fs.readFileSync(GLB).toString('base64')}';\nwindow.TRILE_ARTE = ${sueltos('arte', /\.(jpg|glb)$|^(paco|juani|rizos|anselmo)\.webp$/)};\nwindow.TRILE_SONIDOS = ${sueltos('sonidos', /\.mp3$/)};</script>\n<script type="module">import '${entrada}';</script>`);
 fs.writeFileSync(SALIDA, html);
 console.log(`${SALIDA}  (${(html.length / 1e6).toFixed(1)} MB)`);

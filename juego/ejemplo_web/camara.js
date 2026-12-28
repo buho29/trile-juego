@@ -92,6 +92,17 @@ export class Camara {
     this.lento = 1.6;
     this.meta = { ...INICIO };
   }
+  // Se levanta: vuelve al plano del menú, con Remy a un lado
+  acabar() {
+    this.cine = null;
+    this.menu = true;
+    this.lento = 2.2;
+    this.dedos.clear();
+    this.arrastrando = false;
+    const vuelta = Math.PI * 2;
+    this.ahora.giro -= Math.round(this.ahora.giro / vuelta) * vuelta;        // por el camino corto
+    this.meta = { ...MENU };
+  }
 
   // Lleva la cámara a un plano: giro, alto, dist y el punto adonde mira. sube: cuánto se levanta por el camino.
   // La promesa se cumple al llegar; la cámara se queda ahí hasta el siguiente plano o hasta volver()
@@ -101,6 +112,23 @@ export class Camara {
     return new Promise(ok => {
       this.cine = { de, a: { giro: giro + Math.round((de.giro - giro) / vuelta) * vuelta, alto, dist, mira }, t: 0, segundos, sube, ok };
     });
+  }
+
+  // Corta a un plano, sin camino
+  fijar(plano) {
+    const { giro, alto, dist, mira } = plano;
+    this.ahora = { giro, alto, dist };
+    this.cine = { de: { ...plano }, a: { ...plano }, t: 1, segundos: 1, sube: 0, ok() {} };
+    this.mira.copy(mira);
+    this.situar();
+  }
+
+  // Le devuelve la cámara al jugador de golpe, en esa vista
+  soltar(vista) {
+    this.cine = null;
+    this.meta = { ...vista };
+    this.ahora = { ...vista };
+    this.colocar();
   }
 
   get vista() { return { ...this.meta }; }

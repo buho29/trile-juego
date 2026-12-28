@@ -1,11 +1,16 @@
-// Todo lo que se oye: efectos, ambiente (el bar) y música, cada uno con su volumen. Las grabaciones están en sonidos/, y de dónde sale cada una, en SOUNDZA-LICENSE.txt.
+// Todo lo que se oye: efectos, voces, ambiente (el bar) y música, cada uno con su volumen. Las grabaciones están en sonidos/, y de dónde sale cada una, en
+// SOUNDZA-LICENSE.txt. Las voces (voz.js) y unos pocos ruidos (ruidos.js) no son grabaciones: se calculan.
 // Están guardadas todas igual de fuertes: lo que se oye cada una se decide aquí, en decibelios (3 más se nota; 10 más suena el doble).
+import { RUIDOS, grabar } from './ruidos.js';
+
 const GOLPES = {
   vaso1: -8.9, vaso2: -8.9, vaso3: -8.9, cambio: -13.4, boton: -8.5,
   acierto: 3.2, fallo: 1.1, palmada: 10.4, susto: 0.4, comodin: 3, rasgar: -0.9, publico: 3.3,
   copa: -0.7, trago: -2.8, bocado1: -1.8, bocado2: -1.8, bocado3: -1.8, frasco1: -7.2, frasco2: -7.2, tragar: -7.2,
   aliento: -4.1, ropa: -12.1, latido: -6, hipo: 4.2, fantasma: -5.3, bostezo: -4.3,
+  ficha1: -13, ficha2: -13, ficha3: -13, ficha4: -13, arrastra: -22, zoom: -20, corte: -20, rotulador: -29, imprime: -30, sello: -15,
 };
+const VOZ = -9;                            // decibelios de las voces
 // Lo que suena sin parar mientras algo se mueve. claro: lo agudo que suena despacio, en hercios (más deprisa, más agudo)
 const ROCES = {
   A: { de: 'roce', db: -10.6 }, B: { de: 'roce', db: -10.6 }, C: { de: 'roce', db: -10.6 },
@@ -17,7 +22,7 @@ const FONDOS = { musica: { canal: 'musica', db: -1.3 }, murmullo: { canal: 'ambi
 const VUELTAS = { roce: 3.842154195, bola: 1.356530612, gafas: 2.257006803, murmullo: 60, musica: 26.180952381 };
 const MARGEN = 0.1;
 // Volumen de fábrica de cada canal: la música y el bar empiezan a 0,7 para poder subirlos también
-const DE_FABRICA = { general: 1, musica: 0.7, efectos: 1, ambiente: 0.7 };
+const DE_FABRICA = { general: 1, musica: 0.7, efectos: 1, voces: 0.8, ambiente: 0.7 };
 
 const archivo = n => window.TRILE_SONIDOS?.[n + '.mp3'] ?? new URL(`./sonidos/${n}.mp3`, document.baseURI).href;      // dentro de trile.html van incrustados
 const clave = canal => canal === 'general' ? 'trile.volumen' : 'trile.volumen.' + canal;
@@ -38,13 +43,14 @@ export class Sonido {
     this.grabado = {};
     this.entra = {};                       // segundos de silencio que hay que saltarse en cada grabación
     this.roces = {};
+    for (const n in RUIDOS) { this.grabado[n] = grabar(RUIDOS[n]()); this.entra[n] = 0; }
     this.cargar();
   }
 
   // Se abren al cargar la página, sin esperar al primer clic. Si falta alguna, el juego sigue sin ella
   async cargar() {
     const c = new OfflineAudioContext(1, 1, 48000);
-    await Promise.all([...Object.keys(GOLPES), ...Object.keys(VUELTAS)].map(async n => {
+    await Promise.all([...Object.keys(GOLPES), ...Object.keys(VUELTAS)].filter(n => !(n in RUIDOS)).map(async n => {
       try {
         const b = this.grabado[n] = await c.decodeAudioData(await (await fetch(archivo(n))).arrayBuffer());
         this.entra[n] = Math.max(b.getChannelData(0).findIndex(x => Math.abs(x) > 0.002), 0) / b.sampleRate;      // algunos navegadores añaden silencio al abrir un MP3
@@ -61,7 +67,13 @@ export class Sonido {
     const limite = c.createDynamicsCompressor();
     limite.connect(c.destination);
     this.salida = nodo(this.cuanto('general', this.suena), limite);
-    this.canales = Object.fromEntries(['musica', 'efectos', 'ambiente'].map(k => [k, nodo(this.cuanto(k, this.volumen[k]), this.salida)]));
+    this.canales = Object.fromEntries(['musica', 'efectos', 'voces', 'ambiente'].map(k => [k, nodo(this.cuanto(k, this.volumen[k]), this.salida)]));
+    // Las voces, con un poco del eco del bar
+    const eco = c.createConvolver(), sala = c.createBuffer(1, c.sampleRate * 0.32, c.sampleRate), q = sala.getChannelData(0);
+    for (let i = 0, y = 0; i < q.length; i++) q[i] = (y += ((Math.random() * 2 - 1) * Math.exp(-i / c.sampleRate / 0.075) - y) * 0.35);
+    eco.buffer = sala;
+    this.boca = nodo(1, this.canales.voces);
+    this.boca.connect(eco).connect(nodo(0.20, this.canales.voces));
     this.rodar();
   }
 
@@ -148,6 +160,25 @@ export class Sonido {
     s.start(this.ctx.currentTime + cuando, this.entra[n]);
   }
 
+  // Una frase hecha por voz.js. lado, de -1 a 1. Si alguien estaba hablando, se calla
+  decir({ muestras, hz }, lado = 0, f = 1) {
+    this.callarVoz();
+    if (!this.ctx) return;
+    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), pan = c.createStereoPanner(), b = c.createBuffer(1, muestras.length, hz);
+    b.copyToChannel(muestras, 0);
+    s.buffer = b; g.gain.value = f * fuerza(VOZ); pan.pan.value = Math.max(-0.7, Math.min(0.7, lado));
+    s.connect(g).connect(pan).connect(this.boca);
+    s.start();
+    this.hablando = { s, g };
+  }
+  callarVoz() {
+    const h = this.hablando;
+    this.hablando = null;
+    if (!h) return;
+    h.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
+    h.s.stop(this.ctx.currentTime + 0.12);
+  }
+
   posar() { this.toca(uno('vaso1', 'vaso2', 'vaso3'), { tono: 0.95 + 0.1 * Math.random() }); }
   pasar() { this.toca('cambio'); }
   boton() { this.toca('boton'); }
@@ -171,6 +202,18 @@ export class Sonido {
   hipo(f) { this.toca('hipo', { f, tono: 0.96 + 0.08 * Math.random() }); }
   fantasma(f) { this.toca('fantasma', { f }); }
   bostezo(f) { this.toca('bostezo', { f }); }
+
+  // El dinero: una ficha que cae, un montón que se posa o que se arrastra
+  ficha() { this.toca(uno('ficha1', 'ficha2', 'ficha3', 'ficha4'), { f: 0.7 + 0.5 * Math.random(), tono: 0.94 + 0.12 * Math.random() }); }
+  fichas(n = 3) { for (let i = 0; i < n; i++) this.toca(uno('ficha1', 'ficha2', 'ficha3', 'ficha4'), { cuando: 0.09 * (1 - 0.62 ** i) / 0.38, f: 0.85 ** i, tono: 0.94 + 0.12 * Math.random() }); }
+  arrastra(dura) { this.toca('arrastra', { tono: 0.9 / Math.max(dura, 0.3) * 0.98 }); }
+
+  // La repetición y la cuenta
+  zoom() { this.toca('zoom'); }
+  corte() { this.toca('corte'); }
+  rotulador() { this.toca('rotulador', { tono: 0.92 + 0.16 * Math.random() }); }
+  imprime() { this.toca('imprime'); }
+  sello() { this.toca('sello'); }
 
   aliento() { this.toca('aliento'); }
   gente() { this.toca('ropa'); }           // ropa que roza al asomarse

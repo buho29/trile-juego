@@ -1,4 +1,4 @@
-// Marcador, anuncios, naipes y diálogos. Solo pinta: las reglas están en main.js.
+// Marcador, anuncios, naipes, fichas para apostar, bocadillos, repeticiones, la cuenta y diálogos. Solo pinta: las reglas están en main.js.
 const $ = id => document.getElementById(id);
 // En los textos, *así* se resalta, {así} va encima en pequeño y # es un naipe
 const trozo = t => {
@@ -7,11 +7,22 @@ const trozo = t => {
 };
 const escribe = (nodo, texto) => nodo.replaceChildren(...texto.split(/(\*[^*]+\*|\{[^}]+\}|#)/).filter(Boolean).map(trozo));
 const reinicia = (nodo, clase) => { nodo.classList.remove(clase); void nodo.offsetWidth; nodo.classList.add(clase); };
+const nuevo = (que, cosas = {}, ...dentro) => { const n = Object.assign(document.createElement(que), cosas); n.append(...dentro); return n; };
+export const euros = n => `${n.toLocaleString('es-ES', { useGrouping: 'always' })}\u00a0€`;
+const quieto = window.matchMedia('(prefers-reduced-motion:reduce)');
+// Ajusta la caja a lo que ocupa el texto: con las líneas igualadas sobraría sitio a la derecha
+function cenir(p) {
+  p.style.width = '';
+  const rango = document.createRange(), escala = p.getBoundingClientRect().width / p.offsetWidth || 1;
+  rango.selectNodeContents(p);
+  const c = [...rango.getClientRects()];
+  if (c.length) p.style.width = `${Math.ceil((Math.max(...c.map(x => x.right)) - Math.min(...c.map(x => x.left))) / escala) + 1}px`;
+}
 
 export const ui = {
   boton: $('boton'), acusar: $('acusar'), jugar: $('jugar'), centrar: $('centrar'), saltar: $('saltar'),
-  beber: $('beber'), rechazar: $('rechazar'),
-  nivel: 1, comodines: 0,
+  beber: $('beber'), rechazar: $('rechazar'), gastar: $('gastar'), guardar: $('guardar'), plantarse: $('plantarse'), otra: $('otra'), alMenu: $('al-menu'),
+  nivel: 1, comodines: 0, dinero: 0,
 
   pantalla(cual) { document.body.dataset.pantalla = cual; },
 
@@ -29,13 +40,161 @@ export const ui = {
     $('detalle').replaceChildren(...[detalle].flat().filter(Boolean).map(t => { const s = document.createElement('span'); escribe(s, t); return s; }));
   },
 
-  marcador(nivel, record, comodines) {
+  marcador({ nivel, record, comodines, dinero, apuesta }) {
     const n = $('nivel');
     if (nivel !== this.nivel) { n.classList.remove('sube', 'baja'); reinicia(n, nivel > this.nivel ? 'sube' : 'baja'); }
     n.textContent = this.nivel = nivel;
-    $('record').textContent = record;
+    $('record').textContent = euros(record);
+    $('juego').hidden = !apuesta;
+    if (apuesta) $('jugado').textContent = euros(apuesta);
+    this.contar(dinero);
     this.naipes(comodines);
   },
+  // El dinero corre hasta la cantidad nueva
+  contar(hasta) {
+    const de = this.dinero, d = $('dinero'), dura = quieto.matches ? 1 : 520;
+    let t0 = null;
+    this.dinero = hasta;
+    if (de === hasta) { d.textContent = euros(hasta); return; }
+    d.classList.remove('sube', 'baja');
+    reinicia(d, hasta > de ? 'sube' : 'baja');
+    cancelAnimationFrame(this.corre);
+    const paso = t => {
+      const u = Math.min((t - (t0 ??= t)) / dura, 1);
+      d.textContent = euros(u === 1 ? hasta : Math.round((de + (hasta - de) * (1 - (1 - u) ** 3)) / 5) * 5);
+      if (u < 1) this.corre = requestAnimationFrame(paso);
+    };
+    this.corre = requestAnimationFrame(paso);
+  },
+  // Lo que ganas o pierdes, que sale un momento al lado del dinero
+  cambia(n) { const c = $('cambia'); c.textContent = (n > 0 ? '+' : '−') + euros(Math.abs(n)); c.className = n > 0 ? 'gana' : 'pierde'; reinicia(c, 'sale'); },
+
+  // ---------- Apostar ----------
+  // opciones: [{ n, nombre }]; marcada: la que se elige con Intro
+  apostar(opciones, { marcada, banca, plantarse, titulo = '¿Cuánto te juegas?' }) {
+    $('apostar-titulo').textContent = titulo;
+    this.monedas = opciones.map(({ n, nombre }, i) => {
+      const cuanto = n.toLocaleString('es-ES', { useGrouping: 'always' }), color = opciones.length - i <= 1 ? 'todo' : ['minimo', 'cuarto', 'mitad'][i];
+      const b = nuevo('button', { className: `moneda ${color}`, title: `Apostar ${euros(n)} (${i + 1})` }, nuevo('b', { textContent: cuanto }), nuevo('small', { textContent: nombre }));
+      b.style.setProperty('--letras', cuanto.length);
+      b.setAttribute('aria-label', `Apostar ${euros(n)}: ${nombre}`);
+      if (i === marcada) b.classList.add('marcada');
+      return b;
+    });
+    $('monedas').replaceChildren(...this.monedas);
+    escribe($('banca'), banca);
+    $('plantarse').hidden = !plantarse;
+    if (plantarse) escribe($('plantarse'), `Me planto con *${euros(plantarse)}*`);
+    $('apostar').hidden = false;
+  },
+  noApostar() { $('apostar').hidden = true; this.monedas = []; },
+  monedas: [],
+
+  // ---------- Bocadillo de Remy ----------
+  bocadillo(texto) {
+    const b = $('bocadillo');
+    b.hidden = !texto;
+    if (!texto) return;
+    escribe(b.firstElementChild, texto);
+    b.style.setProperty('--ancho', `${Math.min(Math.max(texto.length * 0.32, 5.5), 11.5)}em`);
+    this.lado = this.tope = 0;
+    reinicia(b, 'dice');
+  },
+  // x, y: la boca en la pantalla; medio: media cabeza. Se pone al lado donde haya más sitio
+  situarBocadillo(x, y, medio) {
+    const b = $('bocadillo');
+    if (b.hidden) return;
+    const hueco = medio * 1.15 + 16, derecha = innerWidth - x - hueco, izquierda = x - hueco;
+    this.lado ||= derecha >= 230 || derecha > izquierda ? 1 : -1;
+    b.dataset.lado = this.lado;
+    const tope = Math.round(Math.max((this.lado > 0 ? derecha : izquierda) - 10, 96) / 12) * 12;
+    if (tope !== this.tope) { this.tope = tope; b.style.setProperty('--tope', `${tope}px`); cenir(b.firstElementChild); }
+    const { offsetWidth: w, offsetHeight: h } = b;
+    const px = this.lado > 0 ? Math.min(x + hueco, innerWidth - w - 8) : Math.max(x - hueco - w, 8);
+    b.style.transform = `translate(${px}px,${Math.min(Math.max(y - h * 0.62, 70), innerHeight - h - 90)}px)`;
+  },
+
+  // ---------- Quien te chiva dónde está ----------
+  // historia: lo que ha dicho antes, true si era verdad
+  gancho({ foto, nombre, texto, historia }, soloTexto = false) {
+    const g = $('gancho');
+    if (soloTexto) { g.querySelector('p').textContent = texto; cenir(g.querySelector('p')); return; }
+    g.classList.remove('verdad', 'mentira', 'fuera');
+    g.querySelector('img').src = foto;
+    g.querySelector('small').replaceChildren(nombre, ...historia.map(bien => nuevo('i', { className: bien ? 'bien' : 'mal', title: bien ? 'Acertó' : 'Falló' })));
+    g.querySelector('p').textContent = texto;
+    g.hidden = false;
+    g.classList.remove('entra');
+    cenir(g.querySelector('p'));
+    reinicia(g, 'entra');
+  },
+  veredicto(bien, texto) {
+    const g = $('gancho');
+    if (g.hidden) return;
+    g.querySelector('small').append(nuevo('i', { className: (bien ? 'bien' : 'mal') + ' nueva' }));
+    g.querySelector('p').textContent = texto;
+    cenir(g.querySelector('p'));
+    g.classList.add(bien ? 'verdad' : 'mentira');
+  },
+  fueraGancho(ya = false) {
+    const g = $('gancho');
+    if (g.hidden) return;
+    g.classList.remove('entra');
+    if (ya) { g.hidden = true; return; }
+    g.onanimationend = e => { if (e.target === g && g.classList.contains('fuera')) g.hidden = true; };
+    g.classList.add('fuera');
+  },
+
+  // ---------- Repetición ----------
+  // Fundido de cámara vieja: a los 0,19 segundos no se ve nada, y es cuando hay que cambiar la imagen
+  corte() { reinicia($('corte'), 'corta'); },
+  camara(nombre) {
+    document.body.classList.toggle('repite', !!nombre);
+    $('camara').hidden = !nombre;
+    if (!nombre) { this.marcas([]); return; }
+    const d = new Date(), dos = n => String(n).padStart(2, '0');
+    $('cam-nombre').textContent = nombre;
+    $('cam-hora').textContent = `${dos(d.getDate())}-${dos(d.getMonth() + 1)}-${d.getFullYear()}  ${dos(d.getHours())}:${dos(d.getMinutes())}:${dos(d.getSeconds())}`;
+  },
+  // Círculos de rotulador que siguen a un punto de la sala: [{ punto(), radio (metros), clase, dibuja, letra }]
+  marcas(lista) {
+    this.marcadas = lista.map(m => {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', TRAZO); p.setAttribute('pathLength', '1');
+      g.setAttribute('class', `${m.clase}${m.dibuja ? ' dibuja' : ''}`);
+      g.append(p);
+      let t = null;
+      if (m.letra) { t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.textContent = m.letra; g.append(t); }
+      return { ...m, g, p, t };
+    });
+    $('rotulador').replaceChildren(...this.marcadas.map(m => m.g));
+  },
+  marcadas: [],
+  // proyecta(punto): { x, y, metro (píxeles que mide ahí un metro) }
+  situarMarcas(proyecta) {
+    for (const m of this.marcadas) {
+      const { x, y, metro } = proyecta(m.punto()), r = m.radio * metro;
+      m.p.setAttribute('transform', `translate(${x} ${y}) scale(${r})`);
+      m.p.setAttribute('stroke-width', 6 / r);
+      if (m.t) { m.t.setAttribute('x', x); m.t.setAttribute('y', y + r + 26); }
+    }
+  },
+
+  // ---------- La cuenta ----------
+  cuenta({ titulo, lista, que, total, nota, sello }) {
+    const d = new Date(), dos = n => String(n).padStart(2, '0');
+    $('cuenta-fecha').textContent = `${dos(d.getDate())}-${dos(d.getMonth() + 1)}-${d.getFullYear()}   ${dos(d.getHours())}:${dos(d.getMinutes())}`;
+    $('cuenta-titulo').textContent = titulo;
+    $('cuenta-lista').replaceChildren(...lista.flatMap(([a, b]) => [nuevo('dt', { textContent: a }), nuevo('dd', { textContent: b })]));
+    $('cuenta-que').textContent = que;
+    $('cuenta-total').textContent = total;
+    escribe($('cuenta-nota'), nota);
+    $('cuenta-sello').hidden = !sello;
+    if (sello) $('cuenta-sello').textContent = sello;
+    $('cuenta').hidden = false;
+    reinicia($('cuenta'), 'sale');
+  },
+  sinCuenta() { $('cuenta').hidden = true; },
 
   // Hasta cinco naipes en abanico; sin ninguno, el hueco donde irían
   naipes(cuantos) {
@@ -88,10 +247,17 @@ export const ui = {
   dialogo(id) {
     const d = $(id);
     if (!d.open) d.showModal();
+    d.scrollTop = 0;                               // al abrirse baja hasta el botón
     return new Promise(ok => d.addEventListener('close', ok, { once: true }));
   },
   hayDialogo() { return !!document.querySelector('dialog[open]'); },
 };
+
+// Un círculo hecho a mano, de radio 1: se pasa un poco al cerrarlo
+const TRAZO = Array.from({ length: 49 }, (_, i) => {
+  const a = -1.9 + i / 48 * 7.0, r = 1 + 0.07 * Math.sin(a * 1.7 + 1) - 0.05 * Math.sin(a * 2.9) + 0.10 * (i / 48) ** 3;
+  return `${i ? 'L' : 'M'}${(r * Math.cos(a)).toFixed(3)} ${(r * Math.sin(a) * 0.94).toFixed(3)}`;
+}).join('');
 
 addEventListener('pointerdown', e => { if (!e.target.closest?.('#iconos .volumen')) ui.mezclador(false); });
 try { ui.verFps(localStorage.getItem('trile.fps') !== '0'); } catch { ui.verFps(true); }

@@ -46,18 +46,31 @@ body:not([data-pantalla=menu]) #menu{pointer-events:none}
 @keyframes aparece{from{opacity:0;transform:translateY(18px)}}
 
 /* Partida */
-#marcador,#iconos,#anuncio,#cruces,#comodines,#accion{position:fixed;z-index:2;transition:opacity .5s ease}
+#marcador,#iconos,#anuncio,#cruces,#comodines,#accion,#apostar{position:fixed;z-index:2;transition:opacity .5s ease}
 #iconos{z-index:4}
-body:not([data-pantalla=juego]) :is(#marcador,#anuncio,#cruces,#comodines,#accion){opacity:0;pointer-events:none}
-#marcador{left:var(--margen);top:calc(var(--margen) * .8);text-shadow:var(--sombra);pointer-events:none}
-.nivel{display:flex;align-items:baseline;gap:10px;font-size:clamp(19px,1.8vw,23px)}
-.nivel b{font-size:clamp(46px,5vw,68px);line-height:.95;font-variant-numeric:lining-nums;display:inline-block}
+body:not([data-pantalla=juego]) :is(#marcador,#anuncio,#cruces,#comodines,#accion,#apostar),.repite :is(#marcador,#iconos,#comodines,#fps,#gancho){opacity:0;pointer-events:none}
+#marcador{left:var(--margen);top:calc(var(--margen) * .7);text-shadow:var(--sombra);pointer-events:none;font-variant-numeric:lining-nums}
+.dinero{position:relative;width:max-content;font-size:clamp(38px,4.3vw,60px);line-height:1}
+.dinero>b{display:inline-block;font-variant-numeric:lining-nums tabular-nums}
+#dinero.sube{animation:entra-dinero .6s var(--salta)}
+#dinero.baja{animation:sale-dinero .6s ease}
+@keyframes entra-dinero{0%,55%{color:#ffd65e}30%{transform:scale(1.13)}}
+@keyframes sale-dinero{0%,55%{color:#ff7b70}25%{transform:translateX(-5px)}50%{transform:translateX(4px)}}
+#cambia{position:absolute;left:calc(100% + .35em);bottom:.16em;font-size:.52em;font-weight:700;white-space:nowrap;opacity:0}
+#cambia.gana{color:#ffd65e}#cambia.pierde{color:#ff7b70}
+#cambia.sale{animation:flota 1.9s var(--frena) both}
+@keyframes flota{0%{opacity:0;transform:translateY(.7em)}16%,68%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-.5em)}}
+.nivel{margin-top:4px;font-size:clamp(20px,1.9vw,25px)}
+.nivel b{display:inline-block;margin-left:.12em}
 .nivel b.sube{animation:sube .6s var(--salta)}
 .nivel b.baja{animation:baja .6s ease}
 @keyframes sube{0%{transform:translateY(60%) scale(.6);opacity:0;color:var(--laton)}60%{color:var(--laton)}}
 @keyframes baja{0%{transform:translateY(-50%);opacity:0;color:var(--rojo)}60%{color:#ff6a6f}}
 .record{margin-top:2px;font-size:clamp(16px,1.4vw,18px);color:var(--humo)}
 .record b{color:var(--marfil)}
+.juego{width:max-content;margin-top:10px;padding:.24em .7em .3em .5em;border-radius:99px;font-size:clamp(17px,1.5vw,20px);background:#0c1517d9;box-shadow:inset 0 0 0 1.5px #d9a54a8c;text-shadow:none;animation:llega .4s var(--salta)}
+.juego::before{content:"";display:inline-block;width:.86em;height:.86em;margin:0 .42em -.1em 0;border-radius:50%;background:radial-gradient(circle,var(--rojo) 46%,#0000 48%),repeating-conic-gradient(from -11deg,var(--marfil) 0 22deg,var(--rojo) 0 45deg)}
+.juego b{color:#ffcf5c}
 #iconos{right:var(--margen);top:calc(var(--margen) * .8);display:flex;gap:8px}
 [data-pantalla=menu] :is(#pausa,#centrar),[data-pantalla=carga] #iconos{display:none}
 #fps{position:fixed;z-index:2;right:var(--margen);top:calc(var(--margen) * .8 + 52px);font-size:16px;font-variant-numeric:tabular-nums;color:var(--humo);text-shadow:var(--sombra);pointer-events:none}
@@ -123,9 +136,103 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 #saltar{border:0;border-radius:12px;padding:11px 26px;font-size:20px;background:#0c1517c4;transition:background .2s}
 #saltar:hover{background:#1d3236}
 [data-pantalla=juego] #ver-tutorial{display:none}   /* solo desde el menú: cortaría la ronda */
-#reglas form{display:inline-block;margin-right:22px}
+#reglas{width:min(92vw,660px)}#reglas form{display:inline-block;margin-right:22px}
 #ver-tutorial{margin-top:10px}
 @keyframes llega{from{opacity:0;transform:translateY(22px)}}
+
+/* Apostar: fichas de verdad, con las marcas del canto, que se hunden al pulsar */
+#apostar{left:0;right:0;bottom:calc(clamp(14px,3vh,28px) + env(safe-area-inset-bottom));z-index:3;display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:clamp(6px,1.2vh,12px) clamp(18px,2.4vw,38px);padding-top:70px;pointer-events:none;text-shadow:var(--sombra)}
+#apostar::before{content:"";position:absolute;z-index:-1;inset:0 0 -40px;background:radial-gradient(56% 100% at 50% 100%,#0c1517d9 30%,#0c151700 100%);animation:entra .5s ease both}
+#apostar>*{animation:llega .4s var(--salta) both}
+#apostar h2{margin:0;font-size:clamp(23px,2.2vw,32px);line-height:1}
+#apostar h2:has(~#plantarse[hidden]),#apostar h2:has(~#plantarse[hidden])~*{grid-column:1/-1;justify-self:center}
+#apostar button{pointer-events:auto}
+@media (min-aspect-ratio:5/4){#apostar{left:35%;right:2%}}      /* a la izquierda se ve el dinero de la mesa: mientras eliges, Remy cobra o paga */
+#monedas{--tam:clamp(74px,7.2vw,100px);display:flex;gap:clamp(8px,1.3vw,20px);padding:4px 10px 6px}
+.moneda{--cara:#efe6d2;--adorno:#2c6a72;--tinta:#17383d;position:relative;display:grid;place-content:center;width:var(--tam);height:var(--tam);padding:0;border:0;border-radius:50%;color:var(--tinta);text-shadow:none;
+  background:radial-gradient(circle,var(--cara) 0 55%,#0000 56%),radial-gradient(circle,#0000 66%,#00000030 71%),repeating-conic-gradient(from -9deg,var(--adorno) 0 18deg,var(--cara) 0 45deg);
+  box-shadow:0 6px 0 color-mix(in srgb,var(--cara) 58%,#000),0 17px 26px #000a,inset 0 2px 1px #ffffff70,inset 0 -3px 5px #0003;transition:transform .14s ease,box-shadow .14s ease,filter .2s}
+.moneda::before{content:"";position:absolute;inset:17.5%;border-radius:50%;border:2px dashed var(--adorno);opacity:.75}
+.moneda b{font-size:min(calc(var(--tam) * .36),calc(var(--tam) * 1.18 / var(--letras)));line-height:1}
+.moneda small{font-size:calc(var(--tam) * .145);line-height:1.1;opacity:.86}
+.moneda.cuarto{--cara:#c21f2b;--adorno:#f4ecda;--tinta:#fff3dd}
+.moneda.mitad{--cara:#1d5a61;--adorno:#f4ecda;--tinta:#fff3dd}
+.moneda.todo{--cara:#1b1b20;--adorno:#d9a54a;--tinta:#ffd06e}
+.moneda:hover{transform:translateY(-6px);box-shadow:0 12px 0 color-mix(in srgb,var(--cara) 58%,#000),0 24px 30px #000a,inset 0 2px 1px #ffffff70,inset 0 -3px 5px #0003;filter:brightness(1.07)}
+.moneda:active{transform:translateY(5px);box-shadow:0 1px 0 color-mix(in srgb,var(--cara) 58%,#000),0 5px 12px #000a,inset 0 2px 1px #ffffff70}
+.moneda.marcada{outline:3px solid #ffcf5c;outline-offset:4px}
+#banca{margin:0;justify-self:end;padding:.18em .7em .24em;border-radius:99px;background:#0c1517cc;font-size:clamp(16px,1.4vw,19px);text-shadow:none;color:var(--humo)}#banca b{color:var(--marfil)}
+#plantarse{font-size:clamp(18px,1.7vw,23px)}#plantarse b{color:#ffcf5c}
+
+/* Lo que dicen: papel de naipe con un pico hacia quien habla */
+#bocadillo,#gancho .dice{background:var(--marfil);color:#1a2426;border-radius:15px;box-shadow:0 10px 28px #0009;line-height:1.16;font-weight:700;pointer-events:none}
+#bocadillo p,#gancho p{margin:0;text-wrap:balance}
+#bocadillo{position:fixed;left:0;top:0;z-index:2;width:max-content;padding:.5em .8em .56em;font-size:clamp(18px,1.75vw,27px)}
+#bocadillo p{max-width:min(var(--ancho),var(--tope,99em))}
+#bocadillo::after{content:"";position:absolute;top:58%;width:17px;height:17px;background:inherit;transform:rotate(45deg) skew(-14deg,-14deg)}
+#bocadillo[data-lado="1"]::after{left:-7px}#bocadillo[data-lado="-1"]::after{right:-7px}
+#bocadillo.dice{animation:suelta .26s var(--salta)}
+@keyframes suelta{from{opacity:0;scale:.7}}
+
+/* Quien se te acerca a chivarte dónde está */
+#gancho{position:fixed;z-index:2;right:0;bottom:0;pointer-events:none}
+#gancho img{display:block;height:min(52vh,470px);margin:0 -14px 0 auto;filter:drop-shadow(-10px 6px 22px #000c) brightness(.94)}
+#gancho .dice{position:absolute;right:26px;bottom:calc(100% + 4px);width:max-content;max-width:min(330px,60vw);padding:.42em .85em .58em;font-size:clamp(18px,1.65vw,25px)}
+#gancho .dice::after{content:"";position:absolute;bottom:-8px;right:42%;width:18px;height:18px;background:inherit;transform:rotate(45deg) skew(12deg,12deg)}
+#gancho small{display:flex;align-items:center;gap:5px;margin-bottom:.1em;font-size:.72em;color:#8a5f1c}
+#gancho small i{width:1.05em;height:1.05em;border-radius:50%;background:#2e7d4f center/64% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M2 6.500 5 9.500 10 3'/%3E%3C/svg%3E")}
+#gancho small i.mal{background-color:#b3202b;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M3 3l6 6M9 3l-6 6'/%3E%3C/svg%3E")}
+#gancho small i.nueva{animation:suelta .4s var(--salta) both}
+#gancho.entra img{animation:arrima .55s var(--frena) both}
+#gancho.entra .dice{animation:suelta .3s .28s var(--salta) both}
+#gancho.fuera{animation:aparta .4s ease-in both}
+#gancho.mentira img{filter:drop-shadow(-10px 6px 22px #000c) brightness(.62) saturate(.6)}
+@keyframes arrima{from{transform:translate(70%,12%) rotate(9deg)}}
+@keyframes aparta{to{transform:translate(110%,8%) rotate(7deg)}}
+
+/* La repetición: la cámara de seguridad del bar */
+.repite canvas{filter:grayscale(.74) contrast(1.13) brightness(1.1)}
+#camara{position:fixed;inset:0;z-index:2;pointer-events:none;font-variant-numeric:tabular-nums;font-size:clamp(16px,1.5vw,21px);color:#e6efe9;text-shadow:0 1px 3px #000;
+  background:repeating-linear-gradient(#0000 0 2px,#00000047 2px 4px),radial-gradient(95% 85% at 50% 50%,#0000 58%,#000000b8)}
+#camara span{position:absolute}
+.rec{left:var(--margen);top:var(--margen);font-weight:700;letter-spacing:.02em}
+.rec::before{content:"";display:inline-block;width:.68em;height:.68em;margin-right:.5em;border-radius:50%;background:#ff3131;animation:avisa 1s steps(2,jump-none) infinite}
+@keyframes avisa{to{opacity:.15}}
+#cam-nombre{right:var(--margen);top:var(--margen)}
+#cam-hora{right:var(--margen);bottom:var(--margen);white-space:pre}
+#rotulador{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#rotulador path{fill:none;stroke:#ff2b2b;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 3px #000a)}
+#rotulador .clara path{stroke:#fff}
+#rotulador .dibuja path{stroke-dasharray:1 1;animation:traza .45s ease-out both}
+@keyframes traza{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+#rotulador text{text-anchor:middle;font-weight:700;font-size:23px;fill:#ff5a55;paint-order:stroke;stroke:#0009;stroke-width:5px}
+#rotulador .clara text{fill:#fff}
+#corte{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;background:repeating-linear-gradient(#9fb0ab 0 1px,#0b1011 1px 4px,#46524f 4px 5px,#0b1011 5px 11px)}
+#corte.corta{animation:corta .5s linear}
+@keyframes corta{0%{opacity:0;background-position:0 0}16%,58%{opacity:1}30%{background-position:0 37px}45%{background-position:0 -23px}60%{background-position:0 61px}100%{opacity:0;background-position:0 -80px}}
+
+/* La cuenta del bar, al acabar la partida */
+#cuenta{position:fixed;z-index:3;left:clamp(22px,8vw,140px);top:50%;transform:translateY(-50%);width:min(86vw,372px);display:grid;justify-items:center;gap:20px;filter:drop-shadow(0 26px 40px #000b)}
+[data-pantalla=fin] #sombra::after{opacity:1}
+[data-pantalla=fin] :is(#pausa,#centrar){display:none}
+.papel{position:relative;width:100%;padding:24px 26px 42px;background:linear-gradient(100deg,#f7f2e4,#efe7d2);color:#22281f;font-size:19px;
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/18px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/18px 100%}
+#cuenta.sale .papel{animation:imprime 1.25s steps(16) both}
+@keyframes imprime{from{clip-path:inset(100% 0 0 0);transform:translateY(-100%)}to{clip-path:inset(0);transform:none}}
+#cuenta button{animation:llega .4s 1.2s var(--salta) both}
+.papel p{margin:0}
+.bar{text-align:center;font-weight:700;font-size:25px;line-height:1}
+.fecha{margin-top:4px!important;text-align:center;font-size:16px;white-space:pre;color:#6a6a58}
+.papel h2{margin:16px 0 14px;padding:12px 0;border-block:1.5px dashed #22281f66;text-align:center;font-size:29px;line-height:1.02;text-wrap:balance}
+.papel dl{display:grid;grid-template-columns:auto auto;gap:5px 14px;margin:0}
+.papel dt,.papel dd{margin:0;font-size:19px;line-height:1.2;font-weight:400;color:inherit}
+.papel dd{text-align:right;font-weight:700;font-variant-numeric:lining-nums}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px!important;padding-top:10px;border-top:1.5px dashed #22281f66;font-size:21px}
+.total b{font-size:38px;line-height:1;font-variant-numeric:lining-nums}
+.papel .nota{margin-top:12px;font-size:17px;line-height:1.28;color:#4d4f40}
+.gracias{margin-top:14px!important;text-align:center;font-size:16px;color:#6a6a58}
+.sello{position:absolute;right:20px;bottom:22px;padding:.1em .5em .16em;border:4px solid;border-radius:8px;color:#c21f2b;font-weight:700;font-size:28px;transform:rotate(-14deg);mix-blend-mode:multiply;animation:sella .32s 1.4s ease-in both}
+@keyframes sella{from{opacity:0;transform:rotate(-4deg) scale(2.6)}}
 
 /* Comodines: naipes en abanico */
 #comodines{left:var(--margen);bottom:calc(var(--margen) * .8);display:flex;height:clamp(84px,14vh,124px);pointer-events:none}
@@ -169,18 +276,33 @@ kbd{font:inherit;font-weight:700;color:var(--marfil);background:#0c1517;border-r
   [data-pantalla=juego] #menu{transform:translateY(-30px)}
   #menu h1 img{width:min(82vw,400px)}
   #jugar{grid-row:4}#como{grid-row:5;margin-top:12px!important}
-  #anuncio{top:104px}#cruces{top:112px}
+  #anuncio{top:132px}#cruces{top:140px}
+  .dinero{font-size:38px}#cambia{font-size:.6em}
+  .juego{position:absolute;left:0;top:100%;margin-top:4px}
+  #apostar{bottom:calc(16px + env(safe-area-inset-bottom));grid-template-columns:auto;justify-items:center;gap:9px}#monedas{--tam:min(21vw,92px);gap:2.6vw}#banca{justify-self:center;order:1}#plantarse{order:2}
+  #bocadillo{font-size:17px;padding:.42em .62em .48em}
+  #gancho img{height:25vh}#gancho .dice{font-size:17px;right:14px;max-width:62vw}
+  #cuenta{left:0;right:0;margin:auto;top:50%;gap:12px}.papel{padding:16px 22px 34px}.papel h2{margin:10px 0;padding:8px 0;font-size:26px}
+  [data-pantalla=fin] #sombra::after{background:#0c1517a8}
+  .rec,#cam-nombre{top:18px}#cam-hora{bottom:18px}
+  #apostar::before{background:linear-gradient(#0c151700,#0c1517c9 45%)}
   [data-pantalla=juego] :is(#iconos .volumen>input,#mezcla,#mezclador){display:none}   /* no caben: están en la pausa */
   [data-pantalla=menu] #fps{right:auto;left:var(--margen);top:calc(var(--margen) * .8 + 13px)}
   #comodines{bottom:calc(98px + env(safe-area-inset-bottom));height:78px}
+  body:has(#apostar:not([hidden])) #comodines{bottom:auto;top:120px;height:64px;opacity:.9}
 }
 @media (max-height:520px) and (min-aspect-ratio:1/1){
   #texto,#texto:has(small){font-size:32px}#texto small{font-size:16px}#detalle{font-size:16px;margin-top:6px!important}
   #accion{right:var(--margen);justify-content:flex-end}
+  .dinero{font-size:32px}.nivel{font-size:17px}.record{display:none}.juego{margin-top:4px;font-size:16px}
+  #cam-hora{right:auto;left:var(--margen)}#cuenta .enlace{text-shadow:var(--sombra)}
+  #apostar{gap:4px 16px;bottom:8px;padding-top:30px}#apostar h2{font-size:20px}#monedas{--tam:62px}#plantarse{font-size:17px}
+  #gancho img{height:50vh}#gancho .dice{font-size:16px;right:60%;bottom:52%;max-width:38vw}#bocadillo{font-size:16px}
+  #cuenta{grid-template-columns:1fr auto;width:min(72vw,520px);align-items:center}.papel{padding:10px 20px 26px;font-size:15px;grid-row:span 2}.papel dt,.papel dd{font-size:15px}.papel h2{margin:5px 0;padding:4px 0;font-size:20px}.total{margin-top:5px!important;padding-top:4px}.total b{font-size:26px}.bar{font-size:18px}.fecha,.gracias{display:none}.papel .nota{margin-top:4px;font-size:14px}
   #descanso{width:min(88vw,660px)}#descanso .canales{grid-template-columns:repeat(2,auto minmax(0,1fr));margin-top:10px}#descanso .canales label{grid-column:span 2}
   #descanso .enlace{display:inline-block;margin:6px 28px 0 0}
   #menu h1 img{width:min(44vw,48vh * 2)}.lema{margin:8px 0 16px}#menu .enlace{margin-top:10px}
 }
 @media (max-height:760px){dialog{padding-block:20px;max-height:94vh}dialog h2{margin-bottom:10px}dt{margin-top:6px}dd{line-height:1.3}dialog dl{margin-bottom:14px}.teclas{margin-bottom:16px}}
-@media (prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01s!important;transition-duration:.01s!important}#carta.gana .giro,#carta.gasta .giro{animation-duration:1.6s!important;animation-name:quieta}}
+@media (prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01s!important;transition-duration:.01s!important}#carta.gana .giro,#carta.gasta .giro{animation-duration:1.6s!important;animation-name:quieta}#cambia.sale{animation-duration:1.6s!important;animation-name:quieta}}
 @keyframes quieta{0%,80%{opacity:1}100%{opacity:0}}

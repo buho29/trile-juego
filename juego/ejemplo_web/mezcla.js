@@ -48,3 +48,18 @@ export function queSorpresa(nivel) {
 
 // Cuánto estorba una sorpresa en un nivel
 export const cuantoEstorba = ({ desde, fuerza, sube }, nivel) => Math.min(fuerza + Math.max(nivel - desde, 0) * sube, 1);
+
+// ---------- Para repetir la jugada ----------
+const tras = (x, { de, a }) => x === de ? a : x === a ? de : x;       // dónde queda un vaso después de un cambio (o dónde estaba antes: es lo mismo)
+// Dónde estaba antes del cambio k algo que empezó en ese sitio
+export const donde = (pasos, sitio, k) => pasos.slice(0, k).reduce(tras, sitio);
+// Cuándo se te fue el vaso: el último cambio en el que el de la bola y el que elegiste se cruzaron el uno con el otro. Devuelve { paso, bola, otro },
+// con el sitio de cada uno antes de ese cambio; o null, si no se cruzaron nunca
+export function despiste(pasos, bola, otro) {
+  for (let i = pasos.length - 1; i >= 0; i--) {
+    const { de, a } = pasos[i], juntos = [de, a].includes(bola) && [de, a].includes(otro);
+    bola = tras(bola, pasos[i]); otro = tras(otro, pasos[i]);
+    if (juntos) return { paso: i, bola, otro };
+  }
+  return null;
+}
