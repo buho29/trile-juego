@@ -1,5 +1,5 @@
 // Los tres modos de dificultad. En ajustes.js, un número vale para los tres; con tres números, [fácil, medio, difícil], cada modo lleva el suyo.
-// AJUSTES, SORPRESAS y GANCHO son siempre los del modo puesto: al cambiar de modo cambian también para quien los importa de aquí.
+// AJUSTES, SORPRESAS, GANCHO y LOGROS son siempre los del modo puesto: al cambiar de modo cambian también para quien los importa de aquí.
 import * as TABLA from './ajustes.js';
 
 // detalle: lo que pone en su carta la primera vez que se juega. cara: la que pone Remy al señalarla (mira CARAS, en vida.js)
@@ -11,11 +11,11 @@ export const MODOS = {
 export const CLAVES = Object.keys(MODOS);
 
 const columna = (tabla, i) => Object.fromEntries(Object.entries(tabla).map(([k, v]) => [k, Array.isArray(v) ? v[i] : typeof v === 'object' ? columna(v, i) : v]));
-export const POR_MODO = Object.fromEntries(CLAVES.map((clave, i) => [clave, { ajustes: columna(TABLA.AJUSTES, i), sorpresas: columna(TABLA.SORPRESAS, i), gancho: columna(TABLA.GANCHO, i) }]));
+export const POR_MODO = Object.fromEntries(CLAVES.map((clave, i) => [clave, { ajustes: columna(TABLA.AJUSTES, i), sorpresas: columna(TABLA.SORPRESAS, i), gancho: columna(TABLA.GANCHO, i), logros: columna(TABLA.LOGROS, i) }]));
 
-export let modo, AJUSTES, SORPRESAS, GANCHO;
+export let modo, AJUSTES, SORPRESAS, GANCHO, LOGROS;
 export function ponerModo(clave) {
   modo = clave;
-  ({ ajustes: AJUSTES, sorpresas: SORPRESAS, gancho: GANCHO } = POR_MODO[clave]);
+  ({ ajustes: AJUSTES, sorpresas: SORPRESAS, gancho: GANCHO, logros: LOGROS } = POR_MODO[clave]);
 }
 ponerModo('medio');

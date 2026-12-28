@@ -12,7 +12,7 @@
 
 <header id="marcador">
   <div class="dinero"><b id="dinero">0 €</b><span id="cambia" aria-hidden="true"></span></div>
-  <div class="nivel">Nivel <b id="nivel">1</b></div>
+  <div class="nivel">Nivel <b id="nivel">1</b><span id="sin-guardar" role="img" hidden></span></div>
   <div class="record">Récord en <span id="record-modo">medio</span> <b id="record">0 €</b></div>
   <div class="juego" id="juego" hidden>En juego <b id="jugado"></b></div>
   <div id="comodines" aria-label="Comodines"></div>
@@ -51,6 +51,7 @@
   <button id="saltar" hidden>Saltar</button>
 </div>
 <div id="carta" aria-hidden="true"><div class="giro"><img class="cara" src="./arte/comodin.webp" alt=""><i class="dorso"></i></div></div>
+<div id="premio" aria-hidden="true"></div>
 
 <div id="camara" hidden aria-hidden="true"><p><span class="rec">Repetición</span><span id="cam-nombre"></span><span id="cam-hora"></span></p><svg id="rotulador"></svg></div>
 <div id="corte" aria-hidden="true"></div>
@@ -61,6 +62,7 @@
     <p class="fecha" id="cuenta-fecha"></p>
     <h2 id="cuenta-titulo"></h2>
     <dl id="cuenta-lista"></dl>
+    <p id="cuenta-logros" hidden></p>
     <p class="total"><span id="cuenta-que"></span><b id="cuenta-total"></b></p>
     <p class="nota" id="cuenta-nota"></p>
     <p class="gracias">Gracias por su visita</p>
@@ -75,6 +77,7 @@
   <p class="lema">Sigue la bola. Vigila sus manos.</p>
   <button id="jugar" class="ficha roja grande" disabled>Cargando…</button>
   <button id="nueva" class="enlace" hidden></button>
+  <button id="ver-logros" class="enlace">Logros</button>
   <button id="como" class="enlace">Cómo se juega</button>
   <button id="pruebas" class="enlace" hidden>Pruebas</button>
 </main>
@@ -82,8 +85,8 @@
 <dialog id="reglas" aria-labelledby="reglas-titulo">
   <h2 id="reglas-titulo">Cómo se juega</h2>
   <dl>
-    <dt>Apuesta</dt><dd>Empiezas con <b class="con-que"></b>. Si aciertas dónde está la bola, ganas lo que te juegas; si fallas, lo pierdes.<span class="con-tope"> Hay un tope por ronda, que sube con el nivel.</span> Cuando superes tu récord, puedes plantarte y llevártelo.</dd>
-    <dt>Tu récord</dt><dd>Es lo más que te has llevado. Solo cuenta si te plantas, si dejas a Remy sin nada o si empiezas otra partida o cambias de dificultad: si te despluma, te vas con lo puesto. Si sales a medias, la partida se guarda. <button class="enlace" id="borrar-record" hidden></button></dd>
+    <dt>Apuesta</dt><dd>Empiezas con <b class="con-que"></b>. Si aciertas dónde está la bola, ganas lo que te juegas; si fallas, lo pierdes.<span class="con-tope"> Hay un tope por ronda, que sube con el nivel.</span> Cuando superes tu récord o ganes un logro, puedes plantarte y llevártelo.</dd>
+    <dt>Tu récord y tus logros</dt><dd>El récord es lo más que te has llevado; cada logro, algo que has conseguido por el camino. Solo cuentan si te plantas, si dejas a Remy sin nada o si empiezas otra partida o cambias de dificultad: si te despluma, te vas con lo puesto. Si sales a medias, la partida se guarda. <button class="enlace" id="borrar-record" hidden></button></dd>
     <dt>Vigila sus manos</dt><dd>A veces se guarda la bola en una mano. Si lo ves, pulsa «¡Trampa!»<span class="con-doble">: te paga <span class="cuanto"></span></span>. Dos dedos doblados no prueban nada; adónde mira, a veces, sí. <button class="enlace" id="ver-tutorial">Ver el tutorial</button></dd>
     <dt>Gana comodines</dt><dd>Píllalo mientras mueve los vasos y te llevas uno. Cada comodín te devuelve una apuesta perdida.</dd>
     <dt class="con-gancho" hidden>No te fíes de todos</dt><dd class="con-gancho" hidden>Hay quien se acerca a decirte dónde está la bola. Unos ayudan; otros van con Remy, y mienten más cuanto más te juegas.</dd>
@@ -92,6 +95,16 @@
   </dl>
   <p class="teclas raton"><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>elegir vaso</span> <span><kbd>1</kbd> a <kbd>4</kbd>apostar</span> <span><kbd>P</kbd>plantarse</span> <span><kbd>T</kbd>trampa</span> <span class="con-copa" hidden><kbd>B</kbd>aceptar</span> <span class="con-copa" hidden><kbd>N</kbd>rechazar</span> <span><kbd>C</kbd>centrar</span> <span><kbd>M</kbd>sonido</span> <span><kbd>F</kbd>fps</span> <span><kbd>Esc</kbd>pausa</span></p>
   <form method="dialog"><button class="ficha roja" id="cerrar-reglas">Entendido</button></form>
+</dialog>
+
+<dialog id="logros" aria-labelledby="logros-titulo">
+  <header><h2 id="logros-titulo">Logros</h2><b id="logros-tiene"></b></header>
+  <p>Cuando ganes uno, plántate para guardarlo: si Remy te despluma, lo pierdes. La chapa es de cobre en fácil, de plata en medio y de oro en difícil.</p>
+  <ul id="vitrina"></ul>
+  <footer>
+    <form method="dialog"><button class="ficha roja" id="cerrar-logros">Cerrar</button></form>
+    <button class="enlace" id="borrar-logros" hidden></button>
+  </footer>
 </dialog>
 
 <dialog id="dificultad" aria-labelledby="dificultad-titulo">
@@ -113,10 +126,13 @@
     <label>Ambiente<input type="range" min="0" max="100" step="2" value="100" data-canal="ambiente"></label>
   </div>
   <div class="elige-modo"><h3>Dificultad</h3><div class="modos" id="modos-pausa" role="radiogroup" aria-label="Dificultad"></div><button class="enlace cambiar" hidden></button></div>
-  <button class="enlace" id="ver-reglas">Cómo se juega</button>
-  <button class="enlace" id="pausa-tutorial">Ver el tutorial</button>
-  <button class="enlace" id="ver-fps">Ocultar los fps</button>
-  <button class="enlace" id="ver-pruebas" hidden>Pruebas</button>
+  <div class="enlaces">
+    <button class="enlace" id="pausa-logros">Logros</button>
+    <button class="enlace" id="ver-reglas">Cómo se juega</button>
+    <button class="enlace" id="pausa-tutorial">Ver el tutorial</button>
+    <button class="enlace" id="ver-fps">Ocultar los fps</button>
+    <button class="enlace" id="ver-pruebas" hidden>Pruebas</button>
+  </div>
   <button class="enlace" id="salir">Salir al menú</button>
 </dialog>
 

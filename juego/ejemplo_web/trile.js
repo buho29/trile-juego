@@ -32,6 +32,7 @@ export class Trile {
     separarDedos(this.escena, this.clips);
     this.enlaces = new Enlaces(this.escena, this.clips);
     this.trampa = new Trampa(this.enlaces);
+    this.turno = 0;                        // cuántas veces se ha cortado todo (parar): lo que venga de antes ya no sigue
     this.enMano = null;                    // mano de Remy ('Right' o 'Left') que tiene la bola, si no está en un vaso
     this.cerradas = { Right: false, Left: false };   // manos con dos dedos doblados (con la bola o de farol)
     this.pesca = false;                    // la izquierda ha sacado la bola y la recoge en el próximo enlace
@@ -90,8 +91,9 @@ export class Trile {
     const punos = this.punos();
     this.alDeshacer?.();
     if (punos.length) clip = this.trampa.cerrada(clip, punos);
-    const accion = this.mixer.clipAction(clip);
+    const accion = this.mixer.clipAction(clip), { turno } = this;
     this.actual?.stop();                  // al parar, los sitios vuelven a su casa
+    if (this.oir) this.mixer.removeEventListener('finished', this.oir);      // el que se quedaba a medias no acaba nunca: si no, seguiría la próxima vez que se tocara ese mismo clip
     accion.reset().setLoop(THREE.LoopOnce, 1);
     accion.clampWhenFinished = true;
     this.ritmo = typeof velocidad === 'function' ? velocidad : null;
@@ -105,7 +107,7 @@ export class Trile {
         fin();
       };
       this.mixer.addEventListener('finished', oir);
-    });
+    }).then(() => turno === this.turno ? undefined : new Promise(() => {}));      // por si acaba en el mismo fotograma en que se corta
   }
 
   // Trozo de un movimiento, entre dos fotogramas
@@ -219,6 +221,7 @@ export class Trile {
 
   // Corta lo que esté haciendo y vuelve al reposo, con la bola debajo de un vaso. Lo que se estuviera esperando no acaba nunca
   parar() {
+    this.turno++;
     if (this.oir) this.mixer.removeEventListener('finished', this.oir);
     this.alDeshacer?.();
     for (const [h, q] of this.soplo?.antes ?? []) h.quaternion.copy(q);

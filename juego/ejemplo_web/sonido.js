@@ -8,7 +8,7 @@ const GOLPES = {
   acierto: 3.2, fallo: 1.1, palmada: 10.4, susto: 0.4, comodin: 3, rasgar: -0.9, publico: 3.3,
   copa: -0.7, trago: -2.8, bocado1: -1.8, bocado2: -1.8, bocado3: -1.8, frasco1: -7.2, frasco2: -7.2, tragar: -7.2,
   aliento: -4.1, ropa: -12.1, latido: -6, hipo: 4.2, fantasma: -5.3, bostezo: -4.3,
-  ficha1: -13, ficha2: -13, ficha3: -13, ficha4: -13, arrastra: -22, zoom: -20, corte: -20, rotulador: -29, imprime: -30, sello: -15,
+  ficha1: -13, ficha2: -13, ficha3: -13, ficha4: -13, chapa: -12, arrastra: -22, zoom: -20, corte: -20, rotulador: -29, imprime: -30, sello: -15,
 };
 const VOZ = -9;                            // decibelios de la voz de Remy
 // Lo que suena sin parar mientras algo se mueve. claro: lo agudo que suena despacio, en hercios (más deprisa, más agudo)
@@ -212,6 +212,8 @@ export class Sonido {
   // El dinero: una ficha que cae, un montón que se posa o que se arrastra
   ficha() { this.toca(uno('ficha1', 'ficha2', 'ficha3', 'ficha4'), { f: 0.7 + 0.5 * Math.random(), tono: 0.94 + 0.12 * Math.random() }); }
   fichas(n = 3) { for (let i = 0; i < n; i++) this.toca(uno('ficha1', 'ficha2', 'ficha3', 'ficha4'), { cuando: 0.09 * (1 - 0.62 ** i) / 0.38, f: 0.85 ** i, tono: 0.94 + 0.12 * Math.random() }); }
+  // Las chapas de los logros, una detrás de otra
+  chapa(n = 1) { for (let i = 0; i < Math.min(n, 4); i++) this.toca('chapa', { cuando: 0.13 * i, f: 0.9 ** i, tono: 0.95 + 0.05 * i + 0.04 * Math.random() }); }
   arrastra(dura) { this.toca('arrastra', { tono: 0.9 / Math.max(dura, 0.3) * 0.98 }); }
 
   // La repetición y la cuenta

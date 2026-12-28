@@ -11,6 +11,7 @@ import { Sonido } from './sonido.js';
 import { ui, euros } from './interfaz.js';
 import { INVITACIONES, DEV } from './ajustes.js';
 import { AJUSTES, SORPRESAS, GANCHO, MODOS, CLAVES, modo, ponerModo } from './dificultad.js';
+import { CHAPAS, comoSeGana, esNuevo, ganados } from './logros.js';
 import { planear, queSorpresa, cuantoEstorba, donde } from './mezcla.js';
 import { Dev } from './dev.js';
 import { Aviso } from './aviso.js';
@@ -84,11 +85,20 @@ async function listo(promesa) {
   while (!ya) await espera(30);
 }
 
-// ---------- Lo que se recuerda: el récord de cada modo (lo más que te has llevado a casa), la dificultad y lo que ya sabes ----------
+// ---------- Lo que se recuerda: el récord de cada modo (lo más que te has llevado a casa), los logros, la dificultad y lo que ya sabes ----------
 const delModo = clave => clave === 'facil' ? 'trile.dinero' : `trile.dinero.${clave}`;       // el de antes de haber modos era del que ahora es fácil
 const VERSION = 1;                             // de la partida guardada: si cambia lo que lleva dentro, súbela y las viejas no se usan
 const sirve = p => p?.v === VERSION && [p.nivel, p.rondas, p.comodines, p.racha, p.dinero, p.banca, p.apuesta, p.cuentas?.empezo].every(n => Number.isFinite(n) && n >= 0)
   && p.copas.every(k => k in COPAS) && (!p.trago || p.trago.clave in COPAS) && p.corro.gente.every(g => g.clave in GENTE);
+// Lo que falta en una partida guardada antes de que hubiera logros, y los que ya no existan
+function alDia(p) {
+  const c = p.cuentas, valen = lista => (lista ?? []).filter(k => k in CHAPAS);
+  if (!CLAVES.includes(p.modo)) p.modo = c.modo ?? guarda.modo ?? 'medio';
+  c.logros = valen(c.logros);
+  c.hondo ??= p.dinero + p.apuesta;
+  if (p.decidida) p.decidida.logros = valen(p.decidida.logros);
+  return p;
+}
 const guarda = {
   lee(clave) { try { return Number(localStorage.getItem(delModo(clave))) || 0; } catch { return 0; } },
   pon(clave, n) { try { localStorage.setItem(delModo(clave), n); } catch { /* sin almacenamiento */ } },
@@ -99,8 +109,10 @@ const guarda = {
   ver() { try { localStorage.setItem('trile.tutorial', '1'); } catch { /* sin almacenamiento */ } },
   get explicadas() { try { return (localStorage.getItem('trile.explicadas') ?? '').split(','); } catch { return []; } },
   explicar(claves) { try { localStorage.setItem('trile.explicadas', [...claves].join()); } catch { /* sin almacenamiento */ } },
-  get partida() { try { const p = JSON.parse(localStorage.getItem('trile.partida')); if (!sirve(p)) return null; if (!CLAVES.includes(p.modo)) p.modo = p.cuentas.modo ?? guarda.modo ?? 'medio'; return p; } catch { return null; } },      // la que dejaste a medias
+  get partida() { try { const p = JSON.parse(localStorage.getItem('trile.partida')); return sirve(p) ? alDia(p) : null; } catch { return null; } },      // la que dejaste a medias
   set partida(p) { try { if (p) localStorage.setItem('trile.partida', JSON.stringify(p)); else localStorage.removeItem('trile.partida'); } catch { /* sin almacenamiento */ } },
+  get logros() { try { return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem('trile.logros')) ?? {}).filter(([k, m]) => k in CHAPAS && CLAVES.includes(m))); } catch { return {}; } },      // { clave: el modo más difícil en el que lo tienes }
+  set logros(l) { try { if (l) localStorage.setItem('trile.logros', JSON.stringify(l)); else localStorage.removeItem('trile.logros'); } catch { /* sin almacenamiento */ } },
 };
 ponerModo(guarda.modo ?? 'medio');
 let nivel = 1, rondas = 0, comodines = 0, probando = false;
@@ -108,13 +120,13 @@ let racha = 0, trago = null;                   // rondas ganadas seguidas, y lo 
 let dinero = AJUSTES.dinero, banca = AJUSTES.banca, apuesta = 0;      // lo que tienes tú, lo que tiene Remy y lo que hay en juego
 let elegida = 'un cuarto';                     // la última ficha que elegiste, para ofrecértela otra vez
 let caja = Promise.resolve();                  // Remy, cobrando o pagando la ronda anterior
-let cuentas = null;                            // lo que va a salir en la cuenta
-let decidida = null;                           // la ronda ya tiene resultado, pero aún no se ha cobrado: { bien, por, comodin (si te has ganado uno al pillarle) }
+let cuentas = null;                            // lo que va a salir en la cuenta, los logros sin guardar y lo menos que has tenido (hondo)
+let decidida = null;                           // la ronda ya tiene resultado, pero aún no se ha cobrado: { bien, por, comodin (si te has ganado uno al pillarle), logros }
 let suelta = false;                            // la ha empezado el panel de pruebas: ni se guarda ni toca la que tuvieras guardada
 let ultima = null;                             // lo último que se apuntó de esta partida, también si es suelta
 let porSeguir = null;                          // la guardada, hasta que se vuelve a sentar a la mesa
 const explicadas = new Set(guarda.explicadas); // sorpresas que ya sabe cómo quitarse de encima
-const pintar = () => ui.marcador({ nivel, record: guarda.lee(modo), modo: MODOS[modo].nombre.toLowerCase(), comodines, dinero, apuesta });
+const pintar = () => ui.marcador({ nivel, record: guarda.lee(modo), modo: MODOS[modo].nombre.toLowerCase(), comodines, dinero, apuesta, logros: cuentas?.logros ?? [], dificultad: modo });
 
 // ---------- Dificultad ----------
 // Cada partida es de un solo modo: al cambiarlo se empieza de cero
@@ -132,20 +144,35 @@ function recordDe(p) {
   const n = p.dinero + (p.decidida?.bien ? p.apuesta + Math.min(p.apuesta * p.decidida.por, p.banca) : 0);
   return !p.probando && n > Math.max(p.cuentas.empezo, guarda.lee(p.modo)) ? n : 0;
 }
-// Al empezar otra o cambiar de modo, lo que llevabas cuenta para el récord
-function apuntarRecord() {
+// Los logros que has ganado en ella y aún no has guardado, y los que te llevas al dejarla así. Con todo apostado y sin haber acertado, ninguno, por lo mismo
+const sinGuardar = p => [...p.cuentas.logros, ...(p.decidida?.logros ?? [])];
+const logrosDe = p => !p.probando && (p.dinero || p.decidida?.bien) ? sinGuardar(p) : [];
+const cuantos = n => `${n}\u00a0logro${n === 1 ? '' : 's'}`;
+function guardarLogros(claves, clave) {
+  const tengo = guarda.logros, nuevos = claves.filter(k => esNuevo(k, clave, tengo));
+  if (nuevos.length) guarda.logros = { ...tengo, ...Object.fromEntries(nuevos.map(k => [k, clave])) };
+}
+// Al empezar otra o cambiar de modo, lo que llevabas cuenta para el récord y los logros se guardan
+function guardarPremios() {
   const p = aMedias(), record = p && recordDe(p);
   if (record) guarda.pon(p.modo, record);
+  if (p) guardarLogros(logrosDe(p), p.modo);
+}
+// Eso mismo, en palabras; si no se guarda nada, lo que pierdes. de: de qué modo es el récord, si hay que decirlo
+function siLaDejas(p, de = '') {
+  const record = recordDe(p), logros = logrosDe(p).length, pierde = sinGuardar(p).length - logros;
+  const si = [record && `tu récord${de} será *${euros(record)}*`, logros && `guardas *${cuantos(logros)}*`].filter(Boolean);
+  return si.length ? si.join(' y ') : `pierdes tus *${euros(tuyo(p))}*${pierde ? ` y *${cuantos(pierde)}*` : ''}`;
 }
 // En el desplegable o en la pausa. Si hay una partida a medias, pregunta antes
 function elegirModo(clave) {
-  const p = clave === modo ? null : aMedias(), record = p && recordDe(p);
-  if (p) ui.modo(clave, `Empezar de cero en ${MODOS[clave].nombre.toLowerCase()}: ${record ? `tu récord en ${MODOS[p.modo].nombre.toLowerCase()} será *${euros(record)}*` : `pierdes tus *${euros(tuyo(p))}*`}`);
+  const p = clave === modo ? null : aMedias();
+  if (p) ui.modo(clave, `Empezar de cero en ${MODOS[clave].nombre.toLowerCase()}: ${siLaDejas(p, ` en ${MODOS[p.modo].nombre.toLowerCase()}`)}`);
   else if (clave === modo) ui.modo(modo);
   else cambiarModo(clave);
 }
 function cambiarModo(clave) {
-  apuntarRecord();
+  guardarPremios();
   usarModo(clave);
   if (!suelta) guarda.partida = null;
   porSeguir = null;
@@ -252,11 +279,12 @@ function opciones() {
   return lista;
 }
 const COMENTA = { 'mínimo': 'poco', 'un cuarto': 'bastante', 'la mitad': 'mucho', 'el tope': 'tope', 'todo': 'todo' }, MAXIMO = ['el tope', 'todo'];
-// Plantarse solo sirve para apuntarse un récord: si no lo superas, ni se ofrece
-const valePlantarse = () => dinero > Math.max(cuentas.empezo, guarda.lee(modo));
-// La primera vez que se puede, se explica
+// Plantarse sirve para apuntarse un récord y para guardar los logros: si no hay ni una cosa ni la otra, ni se ofrece
+const superaRecord = () => dinero > Math.max(cuentas.empezo, guarda.lee(modo));
+const plante = () => ({ record: superaRecord() ? dinero : 0, logros: cuentas.logros.length });
+// La primera vez que superas el récord, se explica
 function explicarPlante() {
-  if (!valePlantarse() || explicadas.has('plantarse')) return null;
+  if (!superaRecord() || explicadas.has('plantarse')) return null;
   explicadas.add('plantarse');
   guarda.explicar(explicadas);
   return 'Si te *plantas*, te lo llevas y es tu *récord*';
@@ -288,7 +316,7 @@ async function apostar() {
   vida.estado = 'espera';
   await Promise.race([caja, espera(600)]);
   ui.fueraGancho();                             // las fichas de apostar salen por ese lado
-  ui.apostar(lista, { marcada: cual < 0 ? 0 : cual, banca: `A Remy le quedan *${euros(banca)}*`, plantarse: valePlantarse() ? dinero : 0, primera });
+  ui.apostar(lista, { marcada: cual < 0 ? 0 : cual, banca: `A Remy le quedan *${euros(banca)}*`, plante: plante(), primera });
   const elige = await new Promise(ok => {
     for (const [i, b] of ui.monedas.entries()) b.onclick = () => { sonido.empezar(); espera(0).then(() => ok(lista[i])); };      // con espera, para que cortar() también lo pare
     ui.alPlantarse = () => { sonido.boton(); espera(0).then(() => ok(null)); };
@@ -312,7 +340,7 @@ function estrenar(n = 1) {
   efectos.despejar();
   vida.animo = 'tranquilo';
   corrillo.nueva();
-  cuentas = { rondas: 0, ganadas: 0, pilladas: 0, tomadas: 0, nivel: n, golpe: 0, empezo: dinero, pico: dinero };
+  cuentas = { rondas: 0, ganadas: 0, pilladas: 0, tomadas: 0, nivel: n, golpe: 0, empezo: dinero, pico: dinero, hondo: dinero, logros: [] };
   copas.recoger();
   fichas.quitar();
   fichas.poner('mio', dinero); fichas.poner('remy', banca);
@@ -580,7 +608,8 @@ let alSaltar = () => {};                       // lo que hace el botón «Saltar
 // Vuelve a enseñar la jugada por la cámara del bar y lo deja todo como estaba. Se puede saltar
 async function repetir(jugada, toma) {
   const era = trile.foto(), vista = control.vista, suyas = new Set();
-  const pausa = ms => new Promise(ok => { const e = { hasta: ahora + ms / 1000, ok }; esperas.add(e); suyas.add(e); });
+  let sigue = true;
+  const pausa = ms => new Promise(ok => { if (!sigue) return; const e = { hasta: ahora + ms / 1000, ok }; esperas.add(e); suyas.add(e); });
   await espera(250);
   ui.anunciar('');
   vida.callar();
@@ -589,7 +618,8 @@ async function repetir(jugada, toma) {
   repeticion.espera = pausa;
   ui.saltar.hidden = false;
   await Promise.race([repeticion.hacer(jugada, toma), new Promise(ok => { alSaltar = () => espera(0).then(ok); })]);
-  for (const e of suyas) esperas.delete(e);     // si se ha saltado, que no siga por su cuenta
+  sigue = false;                                // si se ha saltado, que no siga por su cuenta
+  for (const e of suyas) esperas.delete(e);
   ui.saltar.hidden = true;
   sonido.corte(); ui.corte();
   await espera(190);
@@ -614,6 +644,30 @@ function liquidar(gana) {
     else if (gana < 0) await fichas.cobrar(banca);
     else if (total) await fichas.pasar('apuesta', 'mio', total);
   })();
+}
+
+// Los logros que se ganan con esta ronda. Se miran en cuanto se sabe el resultado, y se apuntan con él: así da igual cuándo salgas
+function queLogros({ bien, por, pillado, pronto }) {
+  const gana = bien ? Math.min(apuesta * por, banca) : 0;
+  return ganados({
+    bien, gana, pillado, faena: pillado && pronto, apostado: apuesta, todo: !dinero,
+    racha: bien ? racha + 1 : 0, nivel: bien ? nivel + 1 : nivel, dinero: bien ? dinero + apuesta + gana : dinero, banca: banca - gana,
+    tragos: trago ? copas.vacias.length : 0, mentira: !!chivatazo && !chivatazo.verdad, salvado: !bien && !dinero && comodines > 0, hondo: cuentas.hondo,
+  }, { llevas: cuentas.logros, tengo: guarda.logros, modo });
+}
+// Los enseña en grande, mientras Remy paga, y se quedan con lo demás que tienes
+async function lucir(claves) {
+  const varios = claves.length > 1;
+  vida.callar();
+  ui.anunciar(varios ? `{Has ganado} ${cuantos(claves.length)}` : `{Logro} ${CHAPAS[claves[0]].nombre}`, [varios ? enFila(claves) : comoSeGana(claves[0]), banca ? `Se guarda${varios ? 'n' : ''} si te *plantas*` : `Te ${varios ? 'los' : 'lo'} *llevas*`], 'bien');
+  ui.lucir(claves, modo); sonido.chapa(claves.length);
+  await espera(2050);
+  cuentas.logros.push(...claves);
+}
+// Sus nombres, en una frase
+function enFila(claves) {
+  const n = claves.map(k => `*${CHAPAS[k].nombre}*`), van = n.length > 3 ? [...n.slice(0, 2), `${n.length - 2} más`] : n, ultimo = van.at(-1);
+  return van.length > 1 ? `${van.slice(0, -1).join(', ')} ${/^\*I/.test(ultimo) ? 'e' : 'y'} ${ultimo}` : ultimo;
 }
 
 async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
@@ -659,7 +713,8 @@ async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
 
   const bien = acusado ? robada : s === trile.sitioBola;
   if (acusado && bien) cuentas.pilladas++;
-  decidida = { bien, por: (acusado ? AJUSTES.pagaTrampa : 1) * (trago?.paga ?? 1), comodin: acusado && bien && pronto };
+  const por = (acusado ? AJUSTES.pagaTrampa : 1) * (trago?.paga ?? 1), pillado = acusado && bien;
+  decidida = { bien, por, comodin: pillado && pronto, logros: queLogros({ bien, por, pillado, pronto }) };
   apuntar();
   if (acusado) {
     ui.anunciar('A ver esas manos…');
@@ -710,7 +765,7 @@ async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
 }
 
 // Se cobra o se paga la ronda, y se cambia de nivel. por: por cuánto se multiplica lo que ganas
-async function resolver({ bien, por }) {
+async function resolver({ bien, por, logros }) {
   await digerir(bien);
   racha = bien ? racha + 1 : 0;
   if (bien) {
@@ -722,7 +777,7 @@ async function resolver({ bien, por }) {
     nivel++;
     cuentas.nivel = Math.max(cuentas.nivel, nivel);
     ui.cambia(gana);
-    if (banca) ui.anunciar(`Nivel ${nivel}`, por > 1 ? `Cobras *${VECES[por] ?? `${por} veces más`}*` : explicarPlante() ?? explicarTope() ?? 'Ahora, un poco más rápido', 'bien');
+    if (banca) ui.anunciar(`Nivel ${nivel}`, por > 1 ? `Cobras *${VECES[por] ?? `${por} veces más`}*` : (logros.length ? null : explicarPlante() ?? explicarTope()) ?? 'Ahora, un poco más rápido', 'bien');      // con un logro detrás, no daría tiempo a leer la explicación
     liquidar(gana);
   } else {
     const pierde = apuesta;
@@ -738,8 +793,11 @@ async function resolver({ bien, por }) {
       liquidar(-pierde);
     }
   }
-  decidida = null;
+  if (dinero) cuentas.hondo = Math.min(cuentas.hondo, dinero);
   vida.animo = animoDe();
+  pintar();
+  if (logros.length) { await espera(bien ? 750 : 1500); await lucir(logros); }
+  decidida = null;
   pintar();
 }
 
@@ -765,7 +823,9 @@ async function salvarse(pierde) {
 const FINALES = { planta: 'Te plantas', pelado: 'Te ha desplumado', arruinado: '¡Has desplumado a Remy!' };
 async function terminar(como) {
   const record = guarda.lee(modo), gana = dinero - cuentas.empezo, sello = dinero > record && gana > 0 && !probando;
+  const { logros } = cuentas, perdidos = como === 'pelado';
   if (sello) guarda.pon(modo, dinero);        // antes que nada, por si cierras ya
+  if (!perdidos && !probando) guardarLogros(logros, modo);
   if (!suelta) guarda.partida = null;
   await caja;
   await espera(como === 'planta' ? 250 : 900);
@@ -782,10 +842,19 @@ async function terminar(como) {
   ui.cuenta({
     titulo: como !== 'planta' || gana > 0 ? FINALES[como] : gana ? 'Te vas con menos' : 'Te vas como viniste',
     lista: [['Rondas ganadas', tasa], ['Nivel', `${cuentas.nivel} (${MODOS[modo].nombre.toLowerCase()})`], ['Trampas pilladas', String(cuentas.pilladas)], ['Mejor golpe', cuentas.golpe ? '+' + euros(cuentas.golpe) : '—'], ...(cuentas.tomadas ? [['Invitaciones de Remy', String(cuentas.tomadas)]] : [])],
+    logros: logros.length ? { claves: logros, modo, perdidos, titulo: perdidos ? 'Logros perdidos' : probando ? 'Logros de prueba' : 'Logros' } : null,
     que: 'Te llevas', total: euros(dinero), sello: como === 'arruinado' ? 'Banca rota' : sello ? 'Récord' : '',
-    nota: (como === 'pelado' && cuentas.pico > cuentas.empezo ? `Llegaste a tener *${euros(cuentas.pico)}*. ${cuentas.pico > record && !probando ? 'Si te hubieras plantado, sería tu récord' : `Tu récord sigue en *${euros(record)}*`}. ` : '') + (corrillo.gente.some(g => g.dichos.length) ? `Con Remy ${son.length > 1 ? 'iban' : 'iba'} *${son.join('* y *')}*.` : ''),
+    nota: (perdidos ? loQuePerdiste(record) : logros.length && !probando ? `Guardas ${enFila(logros)}. ` : '') + (corrillo.gente.some(g => g.dichos.length) ? `Con Remy ${son.length > 1 ? 'iban' : 'iba'} *${son.join('* y *')}*.` : ''),
   });
-  if (sello || como === 'arruinado') { await espera(1150); sonido.sello(); }
+  if (logros.length && !perdidos) { await espera(1150); sonido.chapa(logros.length); }
+  if (sello || como === 'arruinado') { await espera(logros.length ? 750 : 1150); sonido.sello(); }
+}
+// Lo que te habrías llevado si te hubieras plantado a tiempo
+function loQuePerdiste(record) {
+  const { pico, empezo, logros } = cuentas, subio = pico > empezo, mejor = subio && pico > record && !probando;
+  const tuvo = subio ? `Llegaste a tener *${euros(pico)}*. ` : '';
+  if (logros.length) return `${tuvo}Pierdes ${enFila(logros)}. Si te hubieras plantado, ${logros.length > 1 || mejor ? 'serían tuyos' : 'sería tuyo'}. `;
+  return subio ? `${tuvo}${mejor ? 'Si te hubieras plantado, sería tu récord' : `Tu récord sigue en *${euros(record)}*`}. ` : '';
 }
 // Has dejado sin nada a Remy: confeti y aplausos
 async function festejar() {
@@ -834,6 +903,7 @@ function cortar() {
   ui.acusar.hidden = ui.boton.hidden = ui.saltar.hidden = ui.beber.hidden = ui.rechazar.hidden = ui.gastar.hidden = ui.guardar.hidden = true;
   ui.noApostar();
   ui.fueraGancho(true);
+  ui.lucir([]);
   ui.sinCuenta();
   ui.camara(null);
   racha = 0;
@@ -901,6 +971,9 @@ const dev = DEV && new Dev({
   jugada: verRepeticion,
   chivar(n) { entrar(n); dev.mirando(false); quevenga = true; partida([null, null]); },
   compinches: () => corrillo.compinches,
+  // Como si lo acabaras de ganar; después sigue la partida, para ver cómo queda al plantarte
+  logro(n, clave) { entrar(n); dev.mirando(false); espera(700).then(() => lucir([clave])).then(() => { pintar(); return partida(); }); },
+  coleccion: () => vitrina(true),
   remy: { hacer: m => vida.hacer(m), poner: c => vida.poner(c, 3), hablar: t => comentar(t, { siempre: true }) },
   estorba: (clave, n) => cuantoEstorba(SORPRESAS[clave], n),
   // Los números de una sorpresa han cambiado: si se está viendo, que se note ya
@@ -966,7 +1039,7 @@ async function reglas() {
   ui.borrarRecord(guarda.lee(modo), MODOS[modo].nombre.toLowerCase(), () => {
     guarda.borra(modo);
     pintar();
-    if (ui.monedas.length) ui.ofrecerPlante(valePlantarse() ? dinero : 0);      // sin récord, igual ya puedes plantarte
+    if (ui.monedas.length) ui.ofrecerPlante(plante());      // sin récord, igual ya puedes plantarte
     if (document.body.dataset.pantalla === 'menu') menu();                      // ni «Partida nueva» pregunta lo mismo
   });
   document.querySelector('.con-tope').hidden = !(AJUSTES.tope > 0);
@@ -974,6 +1047,21 @@ async function reglas() {
   document.querySelector('.cuanto').textContent = VECES[AJUSTES.pagaTrampa] ?? '';
   parar(true);
   await ui.dialogo('reglas');
+  parar(p);
+}
+// La colección: los guardados y, aparte, los que aún no lo están, de la partida en marcha o de la que dejaste a medias. todos: como si los tuvieras, para el panel de pruebas
+async function vitrina(todos = false) {
+  const p = parado, va = document.body.dataset.pantalla === 'juego' ? { modo, cuentas } : guarda.partida;
+  const pon = () => {
+    const tengo = todos ? Object.fromEntries(Object.keys(CHAPAS).map(k => [k, modo])) : guarda.logros;
+    ui.vitrina(Object.keys(CHAPAS).map(clave => {
+      const nuevo = !todos && !!va?.cuentas.logros.includes(clave);
+      return { clave, nombre: CHAPAS[clave].nombre, como: comoSeGana(clave), modo: nuevo ? va.modo : tengo[clave], nuevo };
+    }), Object.keys(tengo).length, todos ? null : () => { guarda.logros = null; pon(); if (document.body.dataset.pantalla === 'menu') menu(); });
+  };
+  pon();
+  parar(true);
+  await ui.dialogo('logros');
   parar(p);
 }
 const pulsar = (id, hacer) => { document.getElementById(id).onclick = () => { sonido.empezar(); sonido.boton(); hacer(); }; };
@@ -1018,10 +1106,11 @@ function alMenu() {
 function menu() {
   const p = guarda.partida;
   if (p && p.modo !== modo) usarModo(p.modo);   // el panel de pruebas puede haberlo cambiado
-  ui.menu(p && { nivel: p.nivel, dinero: tuyo(p), record: recordDe(p) });
+  const pregunta = p && siLaDejas(p);
+  ui.menu(p && { nivel: p.nivel, dinero: tuyo(p), pregunta: `¿Seguro? ${pregunta[0].toUpperCase()}${pregunta.slice(1)}` }, `${Object.keys(guarda.logros).length} de ${Object.keys(CHAPAS).length}`);
   ui.pantalla('menu');
 }
-ui.alEmpezarOtra = () => { sonido.empezar(); sonido.boton(); apuntarRecord(); guarda.partida = null; ui.menu(null); empezar(false); };
+ui.alEmpezarOtra = () => { sonido.empezar(); sonido.boton(); guardarPremios(); guarda.partida = null; ui.menu(null); empezar(false); };
 pulsar('jugar', () => empezar(!guarda.visto));
 pulsar('ver-tutorial', () => { if (document.body.dataset.pantalla === 'juego') return tutorialEnPartida(); document.getElementById('reglas').close(); empezar(true); });
 pulsar('pausa-tutorial', tutorialEnPartida);
@@ -1031,6 +1120,7 @@ pulsar('otra', otraVez);
 pulsar('al-menu', alMenu);
 pulsar('como', reglas);
 pulsar('ver-reglas', reglas);
+for (const id of ['ver-logros', 'pausa-logros']) pulsar(id, () => vitrina());
 pulsar('entera', () => ui.completa());
 pulsar('mezcla', () => ui.mezclador());
 pulsar('pausa', pausar);

@@ -81,3 +81,13 @@ export const SORPRESAS = {
 //   miente     cuántas veces miente quien va con él si apuestas poco; si te juegas todo lo que puedes, siempre
 //   delata     cuántas veces se le nota en la cara a Remy si es de los suyos o no
 export const GANCHO = { desde: 2, sale: 0.5, acierta: [0.85, 0.8, 0.7], miente: [0.35, 0.5, 0.65], delata: [0.5, 0.35, 0.2] };
+
+// Lo que hay que hacer para ganar los logros que llevan número (todos están en logros.js):
+//   seguidas   rondas ganadas seguidas para «Buen ojo»
+//   todo       euros, como poco, que tienes que jugarte en «Todo o nada»
+//   golpe      euros que hay que ganar en una ronda para «Pelotazo»
+//   tragos     lo que hay que llevar tomado en la misma racha para «Barra libre»
+//   nivel      nivel al que hay que llegar para «Parroquiano»
+//   hondo      euros a los que hay que bajar, o menos, para «Remontada»
+//   remonta    y euros a los que hay que llegar después
+export const LOGROS = { seguidas: 4, todo: 500, golpe: 1000, tragos: 2, nivel: 10, hondo: 25, remonta: 500 };

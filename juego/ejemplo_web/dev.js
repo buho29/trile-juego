@@ -2,7 +2,8 @@
 // Lo que se toca vale solo para el modo de dificultad elegido arriba, menos las invitaciones, que son iguales en los tres.
 // Los cambios duran hasta cerrar la pestaña; para dejarlos fijos, «Copiar configuración» y pegarlo encima de todo ajustes.js.
 import { INVITACIONES } from './ajustes.js';
-import { AJUSTES, SORPRESAS, GANCHO, POR_MODO, MODOS, CLAVES, modo } from './dificultad.js';
+import { AJUSTES, SORPRESAS, GANCHO, LOGROS, POR_MODO, MODOS, CLAVES, modo } from './dificultad.js';
+import { CHAPAS } from './logros.js';
 import { EFECTOS, NADA } from './efectos.js';
 import { ESTORBOS } from './estorbos.js';
 
@@ -90,11 +91,20 @@ const DE_GANCHO = [
   ['acierta', 'Acierta el bueno', 0, 1, 0.05, 'cuántas veces acierta quien no va con Remy', '%'],
   ['miente', 'Miente el gancho', 0, 1, 0.05, 'cuántas veces miente quien va con él si apuestas poco; si te juegas todo lo que puedes, siempre', '%'],
   ['delata', 'Se le nota', 0, 1, 0.05, 'cuántas veces se le nota en la cara a Remy si es de los suyos o no', '%']];
+// Para los logros que llevan número
+const DE_LOGROS = [
+  ['seguidas', 'Buen ojo', 2, 12, 1, 'rondas ganadas seguidas para «Buen ojo»', ''],
+  ['todo', 'Todo o nada', 50, 5000, 50, 'euros, como poco, que tienes que jugarte en «Todo o nada»', ' €'],
+  ['golpe', 'Pelotazo', 100, 10000, 100, 'euros que hay que ganar en una ronda para «Pelotazo»', ' €'],
+  ['tragos', 'Barra libre', 1, 6, 1, 'lo que hay que llevar tomado en la misma racha para «Barra libre»', ''],
+  ['nivel', 'Parroquiano', 2, 30, 1, 'nivel al que hay que llegar para «Parroquiano»', ''],
+  ['hondo', 'Remonta desde', 5, 95, 5, 'euros a los que hay que bajar, o menos, para «Remontada»', ' €'],
+  ['remonta', 'Remonta hasta', 100, 5000, 50, 'y euros a los que hay que llegar después', ' €']];
 // Lo que se le puede pedir a Remy en su pestaña
 const GESTOS = { hacer: { rie: 'Reír', guino: 'Guiño', susto: 'Susto', niega: 'Negar', asiente: 'Asentir', encoge: 'Encogerse', resopla: 'Resoplar' }, poner: { pillo: 'Pillo', contento: 'Contento', enfadado: 'Enfadado', preocupado: 'Preocupado', desconfiado: 'Desconfiado', sorprendido: 'Sorprendido', hundido: 'Hundido' },
   hablar: { saluda: 'Saluda', todo: 'Te lo juegas todo', mezcla: 'Mezcla', magia: 'Te la ha robado', pillado: 'Lo pillas', teVasRico: 'Te vas rico' } };
 const JUGADAS = { Right: 'Roba con la derecha', Left: 'Roba con la izquierda', despiste: 'Cambio de vaso', farol: 'Solo finge' };
-const FICHAS = { dificultad: 'Dificultad', apuestas: 'Apuestas', gancho: 'Gancho', remy: 'Remy', invitaciones: 'Invitaciones', sorpresas: 'Sorpresas', efectos: 'Efectos' };
+const FICHAS = { dificultad: 'Dificultad', apuestas: 'Apuestas', gancho: 'Gancho', remy: 'Remy', invitaciones: 'Invitaciones', sorpresas: 'Sorpresas', efectos: 'Efectos', logros: 'Logros' };
 // La pestaña «Efectos», en dos tandas
 const TANDAS = { sin: 'Sin marear', resto: 'Bebidas y bar' }, tandaDe = k => k in ESTORBOS ? 'sin' : 'resto';
 const CAMPOS = Object.values(GRUPOS).flat(), MANDOS = Object.values(DE_CADA_UNA).flat(), NIVELES = 20;
@@ -129,6 +139,10 @@ ${Object.entries(DE_SORPRESA).map(([k, campos]) => `  ${k}: { ${campos.map(([m])
 // La gente que se acerca, cuando ya ha acabado de mezclar, a decirte dónde está la bola. En cada partida hay tres, y uno o dos van con Remy:
 ${DE_GANCHO.map(([k, , , , , nota]) => `//   ${k.padEnd(11)}${nota}`).join('\n')}
 export const GANCHO = { ${DE_GANCHO.map(([k]) => `${k}: ${los3(m => m.gancho[k])}`).join(', ')} };
+
+// Lo que hay que hacer para ganar los logros que llevan número (todos están en logros.js):
+${DE_LOGROS.map(([k, , , , , nota]) => `//   ${k.padEnd(11)}${nota}`).join('\n')}
+export const LOGROS = { ${DE_LOGROS.map(([k]) => `${k}: ${los3(m => m.logros[k])}`).join(', ')} };
 ${puestos.length ? `\n// Efectos encendidos en el panel: ${puestos.map(([k, f]) => `${k} ${f}`).join(', ')}\n` : ''}`;
 
 const ESTILO = `
@@ -147,7 +161,7 @@ body:has(#dev:not([hidden])){--derecha:calc(var(--margen) * 1.6 + 326px)}      /
 #dev .fila button{flex:1;border:0;border-radius:9px;padding:8px;font-weight:700;background:#24454b;color:var(--marfil)}#dev .fila button:hover{background:#2f5960}
 #dev .fila .ver{background:var(--laton);color:#20170a}#dev .fila .ver:hover{background:#e6b75f}
 #dev section{margin-top:8px}#dev section>.fila{margin-top:8px}#dev h3:first-child{margin-top:0}#dev section>.fila:first-child{margin-top:0}
-#dev .fichas{border-bottom:1px solid #2f5960;gap:0;margin-top:9px;display:grid;grid-template-columns:repeat(12,1fr)}#dev .fichas button{grid-column:span 3}#dev .fichas button:nth-child(n+5){grid-column:span 4}#dev h3+.vasos{margin-top:5px}
+#dev .fichas{border-bottom:1px solid #2f5960;gap:0;margin-top:9px;display:grid;grid-template-columns:repeat(12,1fr)}#dev .fichas button{grid-column:span 3}#dev .fichas button:nth-child(5){grid-column:span 4}#dev .fichas button:nth-child(8){grid-column:span 2}#dev h3+.vasos{margin-top:5px}
 #dev .fichas button{background:none;border-radius:0;padding:6px 1px;font-size:15px;color:var(--humo);border-bottom:3px solid transparent}#dev .fichas button:hover{background:none;color:var(--marfil)}
 #dev .fichas [aria-selected=true]{color:var(--marfil);border-color:var(--laton)}
 #dev .vasos{margin-top:9px;gap:6px;flex-wrap:wrap}#dev .vasos button{flex:1 0 auto;padding:6px 8px;background:none;box-shadow:inset 0 0 0 1px #2f5960;color:var(--humo)}#dev .vasos [aria-pressed=true]{background:#2f5960;color:#ffd98a}
@@ -166,7 +180,7 @@ body:has(#dev:not([hidden])){--derecha:calc(var(--margen) * 1.6 + 326px)}      /
 
 // juego: { efectos, efecto(clave, fuerza), velocidad(nivel), cambios(nivel), robo(nivel), minima(nivel), tope(nivel), ver(nivel, sorpresa), parar(), jugar(nivel), invitar(nivel, cual),
 //          sorprender(nivel, clave), estorba(clave, nivel), retocar(), repetir(clave), tutorial(), nivel(n), jugada(nivel, cual), chivar(nivel), compinches(),
-//          tapar({ abajo, lado }), modo(clave), preguntar(),
+//          tapar({ abajo, lado }), modo(clave), preguntar(), logro(nivel, clave), coleccion(),
 //          remy: { hacer(movimiento), poner(cara), hablar(tema) } }
 export class Dev {
   constructor(juego) {
@@ -175,10 +189,11 @@ export class Dev {
     this.viendo = false;                     // true, o la sorpresa que se está viendo
     const g = this.lee();
     for (const m of CLAVES) {
-      const { ajustes, sorpresas, gancho } = POR_MODO[m], suyo = g.modos?.[m] ?? {};
+      const { ajustes, sorpresas, gancho, logros } = POR_MODO[m], suyo = g.modos?.[m] ?? {};
       for (const [k] of CAMPOS) if (Number.isFinite(suyo.ajustes?.[k])) ajustes[k] = suyo.ajustes[k];
       for (const s in sorpresas) for (const [k] of DE_SORPRESA[s]) if (Number.isFinite(suyo.sorpresas?.[s]?.[k])) sorpresas[s][k] = suyo.sorpresas[s][k];
       for (const [k] of DE_GANCHO) if (Number.isFinite(suyo.gancho?.[k])) gancho[k] = suyo.gancho[k];
+      for (const [k] of DE_LOGROS) if (Number.isFinite(suyo.logros?.[k])) logros[k] = suyo.logros[k];
     }
     for (const b in INVITACIONES) for (const [k] of MANDOS) if (Number.isFinite(g.bebidas?.[b]?.[k])) INVITACIONES[b][k] = g.bebidas[b][k];
     this.cual = g.cual in INVITACIONES ? g.cual : Object.keys(INVITACIONES)[0];
@@ -203,6 +218,8 @@ export class Dev {
         <div class="fila"><button class="repetir">Volver a explicarla</button></div></section>
       <section class="efectos"><div class="arriba"><div class="fila vasos">${Object.entries(TANDAS).map(([t, nombre]) => `<button data-tanda="${t}">${nombre}</button>`).join('')}</div>
         <p class="nota"></p><div class="fila"><button class="quitar">Quitar todos</button><button class="otro">Ver el siguiente</button></div></div>${Object.keys(TANDAS).map(t => `<div data-lista="${t}"></div>`).join('')}</section>
+      <section class="logros"><h3>Ver cómo sale</h3><div class="fila vasos">${Object.entries(CHAPAS).map(([k, { nombre }]) => `<button data-logro="${k}">${nombre}</button>`).join('')}</div>
+        <p class="resumen">Empieza una partida de prueba con ese logro recién ganado, para verlo y plantarte. No se guarda.</p><div class="fila"><button class="coleccion">Ver la colección entera</button></div></section>
       <footer class="fila"><button class="copiar">Copiar configuración</button><button class="restaurar">Restaurar</button></footer>`;
     document.body.append(p);
     const $ = s => p.querySelector(s);
@@ -214,6 +231,9 @@ export class Dev {
       if (EN[titulo]) $('.' + EN[titulo]).prepend(...barras); else $('.preguntar').parentElement.before(...barras);
     }
     $('.gancho').prepend(...grupo('Quien te lo chiva', DE_GANCHO.map(([k, nombre, min, max, paso, , unidad]) => this.barra(nombre, min, max, paso, unidad, () => GANCHO[k], n => { GANCHO[k] = n; }))));
+    $('.logros').prepend(...grupo('Lo que hay que hacer', DE_LOGROS.map(([k, nombre, min, max, paso, , unidad]) => this.barra(nombre, min, max, paso, unidad, () => LOGROS[k], n => { LOGROS[k] = n; }))));
+    for (const b of p.querySelectorAll('[data-logro]')) b.onclick = () => juego.logro(this.nivel, b.dataset.logro);
+    $('.coleccion').onclick = () => juego.coleccion();
     for (const b of p.querySelectorAll('[data-modo]')) b.onclick = () => juego.modo(b.dataset.modo);
     $('.preguntar').onclick = () => juego.preguntar();
     $('.viene').onclick = () => juego.chivar(this.nivel);
@@ -253,7 +273,7 @@ export class Dev {
     $('.invita').onclick = () => { this.probar(false); this.pinta(); this.guarda(); juego.invitar(this.nivel, this.cual); };
     $('.tutorial').onclick = () => juego.tutorial();
     $('.jugar').onclick = () => juego.jugar(this.nivel);
-    $('.restaurar').onclick = () => { for (const m of CLAVES) { const { ajustes, sorpresas, gancho } = POR_MODO[m], f = FABRICA[m]; Object.assign(ajustes, f.ajustes); for (const s in sorpresas) Object.assign(sorpresas[s], f.sorpresas[s]); Object.assign(gancho, f.gancho); } for (const b in INVITACIONES) Object.assign(INVITACIONES[b], DE_FABRICA[b]); if (this.probando) this.probar(true); juego.retocar(); this.pinta(); this.guarda(); };
+    $('.restaurar').onclick = () => { for (const m of CLAVES) { const { ajustes, sorpresas, gancho, logros } = POR_MODO[m], f = FABRICA[m]; Object.assign(ajustes, f.ajustes); for (const s in sorpresas) Object.assign(sorpresas[s], f.sorpresas[s]); Object.assign(gancho, f.gancho); Object.assign(logros, f.logros); } for (const b in INVITACIONES) Object.assign(INVITACIONES[b], DE_FABRICA[b]); if (this.probando) this.probar(true); juego.retocar(); this.pinta(); this.guarda(); };
     $('.copiar').onclick = async e => {
       const b = e.currentTarget;
       b.textContent = await this.copia(archivo(Object.entries(juego.efectos.fuerza).filter(([k, f]) => f && !(k in INVITACIONES)))) ? 'Copiada' : 'No se ha podido';
@@ -277,10 +297,10 @@ export class Dev {
   get deModos() {
     return Object.fromEntries(CLAVES.map(m => {
       const a = POR_MODO[m], f = FABRICA[m];
-      return [m, { ajustes: tocados(CAMPOS, a.ajustes, f.ajustes), sorpresas: Object.fromEntries(Object.keys(DE_SORPRESA).map(s => [s, tocados(DE_SORPRESA[s], a.sorpresas[s], f.sorpresas[s])])), gancho: tocados(DE_GANCHO, a.gancho, f.gancho) }];
+      return [m, { ajustes: tocados(CAMPOS, a.ajustes, f.ajustes), sorpresas: Object.fromEntries(Object.keys(DE_SORPRESA).map(s => [s, tocados(DE_SORPRESA[s], a.sorpresas[s], f.sorpresas[s])])), gancho: tocados(DE_GANCHO, a.gancho, f.gancho), logros: tocados(DE_LOGROS, a.logros, f.logros) }];
     }));
   }
-  get cambiado() { return [...Object.values(this.deInvitaciones), ...Object.values(this.deModos).flatMap(m => [m.ajustes, m.gancho, ...Object.values(m.sorpresas)])].some(o => Object.keys(o).length); }
+  get cambiado() { return [...Object.values(this.deInvitaciones), ...Object.values(this.deModos).flatMap(m => [m.ajustes, m.gancho, m.logros, ...Object.values(m.sorpresas)])].some(o => Object.keys(o).length); }
   lee() { try { return JSON.parse(sessionStorage.getItem('trile.pruebas')) ?? {}; } catch { return {}; } }
   guarda() {                               // solo lo que se ha tocado: lo demás sigue siempre a ajustes.js
     try { sessionStorage.setItem('trile.pruebas', JSON.stringify({ modos: this.deModos, bebidas: this.deInvitaciones, cual: this.cual, sorpresa: this.sorpresa, efectos: this.juego.efectos.fuerza, ficha: this.ficha, tanda: this.tanda, abierto: !this.panel.hidden })); } catch { /* sin almacenamiento */ }
