@@ -142,9 +142,13 @@ Para ver los cambios sin empaquetar cada vez: `node servidor.js` y abre http://l
 `fuente/exportar_glb.py`, ejecutado con Blender, lee `../trile_completo/trile_completo.blend` y `fuente/movimientos.json` y crea de nuevo `assets/trile.blend` y `assets/trile.glb`. Sobrescribe los dos.
 
 ## Licencias
-Three.js es MIT (`ejemplo_web/lib/LICENSE`). La tipografía Cuprum, de Jovanny Lemonad, es SIL OFL 1.1 (`ejemplo_web/arte/Cuprum-OFL.txt`; hay que repartirla con ese texto). Las imágenes de `arte/` están generadas con ComfyUI en este equipo (Krea 2 y CHORD; a los retratos se les ha quitado el fondo con BiRefNet), y el gorro también (Pixal3D), a partir de una foto de un gorro: mira las condiciones de esos modelos y de la foto antes de publicar o vender el juego. Los retratos son inventados: no son de personas reales.
+El juego nombra lo que se ha usado en «Créditos», el botón «?» del menú (`#creditos`, en `index.html`): si cambias algo de esto, ponlo también ahí.
+
+Three.js es MIT (`ejemplo_web/lib/LICENSE`). La tipografía Cuprum, de Jovanny Lemonad, es SIL OFL 1.1 (`ejemplo_web/arte/Cuprum-OFL.txt`). Las dos hay que repartirlas con ese texto: `empaquetar.js` lo mete al principio de `trile.html`. Las imágenes de `arte/` están generadas con ComfyUI en este equipo (Krea 2 y CHORD; a los retratos se les ha quitado el fondo con BiRefNet), y el gorro también (Pixal3D), a partir de una foto de un gorro: mira las condiciones de esos modelos y de la foto antes de publicar o vender el juego. Los retratos son inventados: no son de personas reales.
 
 Los ruidos de `ruidos.js` los calcula el juego. Los demás sonidos son de [Soundza](https://soundza.com): se pueden usar gratis, también en un juego que se venda, y no hay que citarlos, aunque agradecen un enlace a su página. No se pueden revender ni repartir sueltos tal cual, ni usar para entrenar modelos de IA ([condiciones](https://soundza.com/license)). Nueve están hechos con IA: la voz de Remy, la música, los tres golpes de vaso, el roce, la bola, las gafas y el botón.
+
+Los movimientos de las manos se captaron con RGB MoCap y ViDiHand2 de vídeos generados con Muse Video, de Meta.
 
 Remy viene de Mixamo (condiciones consultadas el 25-12-2026: [FAQ de Mixamo](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html), [condiciones generales de Adobe](https://www.adobe.com/legal/terms.html) y [mensaje del foro de Adobe](https://community.adobe.com/questions-696/mixamo-faq-licensing-royalties-ownership-eula-and-tos-589400)):
 - Se puede publicar y vender el juego con Remy dentro, sin pagar ni citar a Adobe.

@@ -1064,6 +1064,12 @@ async function vitrina(todos = false) {
   await ui.dialogo('logros');
   parar(p);
 }
+async function creditos() {
+  const p = parado;
+  parar(true);
+  await ui.dialogo('creditos');
+  parar(p);
+}
 const pulsar = (id, hacer) => { document.getElementById(id).onclick = () => { sonido.empezar(); sonido.boton(); hacer(); }; };
 // Sigue la partida guardada, si la hay
 function empezar(conTutorial) {
@@ -1121,6 +1127,7 @@ pulsar('al-menu', alMenu);
 pulsar('como', reglas);
 pulsar('ver-reglas', reglas);
 for (const id of ['ver-logros', 'pausa-logros']) pulsar(id, () => vitrina());
+pulsar('ver-creditos', creditos);
 pulsar('entera', () => ui.completa());
 pulsar('mezcla', () => ui.mezclador());
 pulsar('pausa', pausar);

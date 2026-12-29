@@ -29,7 +29,7 @@ const estilo = fs.readFileSync(path.join(WEB, 'estilo.css'), 'utf8').replace(/ur
 const sueltos = (carpeta, tipos) => JSON.stringify(Object.fromEntries(fs.readdirSync(path.join(WEB, carpeta)).filter(f => tipos.test(f)).map(f => [f, dato(carpeta + '/' + f)])));
 
 let html = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
-html = poner(html, /<title>/, `<!--\nTipografía incluida en este archivo:\n${fs.readFileSync(path.join(WEB, 'arte', 'Cuprum-OFL.txt'), 'utf8')}-->\n<title>`);   // su licencia pide que vaya con ella
+html = poner(html, /<title>/, `<!--\nTipografía incluida en este archivo:\n${fs.readFileSync(path.join(WEB, 'arte', 'Cuprum-OFL.txt'), 'utf8')}\nThree.js, incluido en este archivo:\n${fs.readFileSync(path.join(WEB, 'lib', 'LICENSE'), 'utf8')}-->\n<title>`);   // sus licencias piden ir con ellos
 html = poner(html, /<link rel="stylesheet" href="\.\/estilo\.css">/, `<style>${estilo}</style>`);
 html = html.replace(/src="(\.\/arte\/[^"]+)"/g, (_, ruta) => `src="${dato(ruta)}"`);
 html = poner(html, /<script type="importmap">[\s\S]*?<\/script>/, `<script type="importmap">${JSON.stringify({ imports: modulos })}</script>`);
