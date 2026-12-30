@@ -304,6 +304,46 @@ export class Efectos {
     this.ensayo = this.imagen && claves;            // y un dibujo entero sin nada que se note: algunas tarjetas no acaban de prepararse hasta que dibujan
   }
 
+  // ---------- Al abrir el juego, en Firefox ----------
+  // Casi todos los navegadores preparan los programas aparte, sin parar el juego. Firefox no: la primera vez que hacía falta algo se quedaba parado hasta dos segundos y medio
+  get enParalelo() { return !!this.renderer.getContext().getExtension('KHR_parallel_shader_compile'); }
+
+  // Así que ahí se prepara todo lo que puede hacer falta en una partida (los efectos y lo que se añade a la escena, sueltas) con el juego aún parado.
+  // Va de uno en uno, para que entretanto el menú responda, y sin pasar de tope segundos: lo que falte se preparará cuando toque
+  async calentarPorPartes(escena, camara, sueltas, tope = 8) {
+    const r = this.renderer, acaba = performance.now() + tope * 1000, vistos = new Set();
+    const nuevos = de => { const l = []; de.traverse(o => { if (o.material && !vistos.has(o.material)) { vistos.add(o.material); l.push(o); } }); return l; };
+    let hechos = 0;
+    // Tras cada paso; solo espera si ha preparado algo. Devuelve si queda tiempo
+    const turno = async () => { const van = r.info.programs.length; if (van !== hechos) { hechos = van; await new Promise(ok => setTimeout(ok, 0)); } return performance.now() < acaba; };
+    this.preparar();
+    // primero, los efectos, que son los que más tardan: cada cosa de la escena, sola, y luego lo que se le hace a la imagen
+    const todos = [], capas = l => { for (const o of l) [o.layers.mask, o.capa] = [o.capa, o.layers.mask]; };
+    for (const k of ['fantasmas', 'confeti']) this.estorbos.hecho(k);
+    escena.add(...sueltas);
+    escena.traverse(o => { if (o.material) { todos.push(o); o.capa = 0; } });
+    let queda = true;
+    for (const o of nuevos(escena)) if (queda) {
+      const demas = todos.filter(x => x !== o);
+      capas(demas);
+      r.setRenderTarget(this.imagen); r.render(escena, camara); r.setRenderTarget(null);
+      capas(demas);
+      queda = await turno();
+    }
+    for (const o of todos) delete o.capa;
+    for (const m of [this.rastro, this.estorbos.dibujo(['mirones']), this.estorbos.dibujo(['vaho'])]) if (queda) { this.pasa(m, this.turnos[0]); queda = await turno(); }
+    for (const k of ['fantasmas', 'confeti']) this.estorbos.hecho(k).guarda();
+    if (queda) for (const claves of [['mirones', 'fantasmas', 'confeti'], ['vaho']]) { await this.calentar(escena, camara, claves); this.dibujar(escena, camara, 0); }
+    // y las sueltas, sin efectos, que son otros programas
+    vistos.clear();
+    const suyos = sueltas.flatMap(nuevos);
+    for (const o of suyos) o.visible = false;
+    for (const o of suyos) { o.visible = true; if (queda) { r.render(escena, camara); queda = await turno(); } }
+    escena.remove(...sueltas);
+    this.estorbos.descansa();
+    if (!this.hay) this.soltar();
+  }
+
   // Dibuja la escena con los efectos que haya
   dibujar(escena, camara, dt) {
     const r = this.renderer;

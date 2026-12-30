@@ -1072,8 +1072,15 @@ async function creditos() {
 }
 const pulsar = (id, hacer) => { document.getElementById(id).onclick = () => { sonido.empezar(); sonido.boton(); hacer(); }; };
 // Sigue la partida guardada, si la hay
-function empezar(conTutorial) {
+let preparando = null, aPunto = false;           // lo que falta por preparar al abrir el juego, y si ya has pulsado para empezar
+async function empezar(conTutorial) {
   ui.jugar.disabled = true;
+  if (preparando) {
+    if (aPunto) return;
+    aPunto = true;
+    ui.jugar.textContent = 'Preparando…';
+    await preparando;
+  }
   suelta = false;
   vida.estado = 'espera';
   ui.pantalla('juego');
@@ -1242,10 +1249,17 @@ function fotograma(t) {
   });
   dibujar(dt);
 }
-renderer.setAnimationLoop(fotograma);
-
 pintar();
 menu();
 vida.estado = 'menu';
+// En Firefox, la sala se queda quieta hasta tener preparados los efectos y las copas. El menú se puede usar; si pulsas «Jugar» antes, espera (empezar)
+if (!efectos.enParalelo) {
+  for (let i = 0, t = performance.now(); i < 9; i++) fotograma(t + 50 * i);       // que se quede quieto ya en su postura
+  preparando = efectos.calentarPorPartes(escena, camara, copas.muestras()).catch(e => console.warn('Sin preparar los efectos', e));
+  await preparando;
+  preparando = null;
+  contados = desde = 0;                       // esta espera no cuenta para los fps
+}
+renderer.setAnimationLoop(fotograma);
 window.trile = trile;     // para probar cosas desde la consola del navegador
 window.vista = { escena, camara, renderer, control, efectos, copas, fichas, vida, corrillo };

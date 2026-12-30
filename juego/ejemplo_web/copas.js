@@ -358,7 +358,18 @@ export class Copas {
     copa.position.y = -4;                                  // bajo el suelo: se dibuja, pero no se ve
     copa.traverse(o => { o.frustumCulled = false; });
     this.escena.add(copa);
-    return renderer.compileAsync(this.escena, camara);
+    return renderer.compileAsync(copa, camara, this.escena);      // solo los suyos, con la luz de la sala
+  }
+
+  // Una de cada, para dejar hechos sus programas mientras carga el juego (efectos.calentarPorPartes). Se guardan sin usar: al tirarlas se borrarían, y habría que volver a hacerlos
+  muestras() {
+    this.gesto();
+    return this.guardadas ??= Object.keys(COPAS).map(clave => {
+      const copa = new Copa(clave);
+      copa.position.y = -4;                                // bajo el suelo: se dibuja, pero no se ve
+      copa.traverse(o => { o.frustumCulled = false; });
+      return copa;
+    });
   }
 
   // Remy te la sirve (hay que estar en reposo)
