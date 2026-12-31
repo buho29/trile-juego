@@ -81,9 +81,14 @@
 <main id="menu">
   <h1><img src="./arte/pirata/logo.webp" alt="Trile"></h1>
   <p class="lema">Sigue la bola. Vigila sus manos.</p>
-  <button id="jugar" class="ficha roja grande" disabled>Cargando…</button>
+  <div id="carga">
+    <div id="cargando" role="progressbar" aria-label="Cargando" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><b id="cargado">0 %</b></div>
+    <p id="que-carga" role="status"></p>
+    <button id="reintentar" class="ficha roja">Reintentar</button>
+  </div>
+  <button id="jugar" class="ficha roja grande" disabled>Jugar</button>
   <button id="nueva" class="enlace" hidden></button>
-  <button id="ver-logros" class="enlace">Logros</button>
+  <button id="ver-logros" class="enlace">Logros <b>0 de 12</b></button>
   <button id="como" class="enlace">Cómo se juega</button>
   <button id="pruebas" class="enlace" hidden>Pruebas</button>
 </main>
@@ -158,6 +163,7 @@
   <button class="enlace" id="salir">Salir al menú</button>
 </dialog>
 
+<script type="module" src="./carga.js"></script>
 <script type="module" src="./main.js"></script>
 </body>
 </html>

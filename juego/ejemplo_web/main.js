@@ -1,6 +1,7 @@
 // Las reglas del juego: apuestas, enseña la bola, mezcla y eliges vaso, o le pillas haciendo trampas. Cada acierto sube la velocidad.
 // La partida acaba cuando te plantas, cuando te quedas sin dinero o cuando se queda sin nada Barbabola.
 import * as THREE from 'three';
+import { archivo, preparando as avanza } from './carga.js';
 import { Trile, SITIOS } from './trile.js';
 import { FPS } from './enlaces.js';
 import { ROBO, PESCA, LADOS } from './trampa.js';
@@ -40,10 +41,10 @@ const ajustar = () => { renderer.setSize(innerWidth, innerHeight); control.encaj
 addEventListener('resize', ajustar);
 ajustar();
 
-// La terraza y Barbabola. TRILE_GLB: el modelo que ha incrustado empaquetar.js
+// La terraza y Barbabola
 const [bar, trile] = await Promise.all([
   montarPuerto(renderer),
-  Trile.cargar(window.TRILE_GLB ?? '../assets/pirata.glb'),
+  archivo('pirata.glb').then(m => { avanza(0, 'Despertando a Barbabola…'); return Trile.cargar(m); }),
 ]);
 const { escena, tono } = bar;
 trile.escena.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
@@ -1273,8 +1274,11 @@ function fotograma(t) {
   dibujar(dt);
 }
 pintar();
-menu();
 vida.estado = 'menu';
+await efectos.primerDibujo(escena, camara, aviso, u => avanza(u, u > 0.5 ? 'Escondiendo la bola…' : undefined));
+fotograma(performance.now());                 // con la barra aún puesta: el menú sale con todo dibujado
+contados = desde = 0;
+menu();
 // En Firefox, la sala se queda quieta hasta tener preparados los efectos y las copas. El menú se puede usar; si pulsas «Jugar» antes, espera (empezar)
 if (!efectos.enParalelo) {
   for (let i = 0, t = performance.now(); i < 9; i++) fotograma(t + 50 * i);       // que se quede quieto ya en su postura

@@ -338,7 +338,7 @@ kbd{font:inherit;font-weight:700;color:var(--marfil);background:#0c1517;border-r
   #menu{left:0;right:0;width:auto;padding:0 26px;top:max(7vh,env(safe-area-inset-top));bottom:max(6vh,env(safe-area-inset-bottom));transform:none;justify-items:center;text-align:center;grid-template-rows:auto auto 1fr auto auto}
   [data-pantalla=juego] #menu{transform:translateY(-30px)}
   #menu h1 img{width:min(82vw,400px)}
-  #jugar{grid-row:4}#nueva{grid-row:5;margin-top:10px!important}#ver-logros{grid-row:6;margin-top:4px!important}#como{grid-row:7;margin-top:4px!important}#pruebas{grid-row:8;margin-top:4px!important}
+  #jugar,#carga{grid-row:4}#nueva{grid-row:5;margin-top:10px!important}#ver-logros{grid-row:6;margin-top:4px!important}#como{grid-row:7;margin-top:4px!important}#pruebas{grid-row:8;margin-top:4px!important}
   #anuncio{top:132px}#cruces{top:140px}
   .dinero{font-size:38px}#cambia{font-size:.6em}
   .juego{position:absolute;left:0;top:100%;margin-top:4px}

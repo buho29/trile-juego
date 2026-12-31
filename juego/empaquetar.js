@@ -38,6 +38,7 @@ html = poner(html, /<title>/, `<!--\nTipografía incluida en este archivo:\n${le
 html = poner(html, /<link rel="stylesheet" href="\.\/estilo\.css">\n<link rel="stylesheet" href="\.\/pirata\.css">/, `<style>${estilo}</style>`);
 html = html.replace(/src="(\.\/arte\/[^"]+)"/g, (_, ruta) => `src="${dato(ruta)}"`);
 html = poner(html, /<script type="importmap">[\s\S]*?<\/script>/, `<script type="importmap">${JSON.stringify({ imports: modulos })}</script>`);
+html = poner(html, /<script type="module" src="\.\/carga\.js"><\/script>\n/, '');      // va dentro de main.js
 html = poner(html, /<script type="module" src="\.\/main\.js"><\/script>/, `<script>window.TRILE_GLB = '${dato('../assets/pirata.glb')}';
 window.TRILE_ARTE = ${lista(ARTE.map(f => [f, dato('arte/' + f)]))};
 window.TRILE_SALA = ${lista(['puerto.glb', 'puerto.jpg'].map(f => [f, dato('../assets/' + f)]))};

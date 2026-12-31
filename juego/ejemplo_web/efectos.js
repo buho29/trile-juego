@@ -314,7 +314,29 @@ export class Efectos {
     this.ensayo = this.imagen && claves;            // y un dibujo entero sin nada que se note: algunas tarjetas no acaban de prepararse hasta que dibujan
   }
 
-  // ---------- Al abrir el juego, en Firefox ----------
+  // ---------- Al abrir el juego ----------
+  // El primer dibujo, a trozos: de una vez, la página se quedaba parada de dos a seis segundos. Primero los programas, luego las imágenes y después cada cosa sola.
+  // avance: se le dice por dónde va, de 0 a 1
+  async primerDibujo(escena, camara, aviso, avance) {
+    const r = this.renderer, cosas = [], imagenes = new Set(), turno = () => new Promise(ok => setTimeout(ok, 0));
+    let desde = performance.now();
+    const respira = async u => { avance(u); if (performance.now() - desde > 12) { await turno(); desde = performance.now(); } };
+    if (this.enParalelo) await Promise.all([r.compileAsync(escena, camara), r.compileAsync(aviso.escena, aviso.camara)]);      // en Firefox pararía la página: ahí se hacen de uno en uno, abajo
+    escena.traverse(o => {
+      if (!o.material) return;
+      cosas.push([o, o.layers.mask]);
+      for (const m of [o.material].flat()) for (const v of Object.values(m)) if (v?.isTexture && v.image) imagenes.add(v);
+    });
+    let i = 0;
+    for (const t of imagenes) { r.initTexture(t); await respira(0.2 + 0.2 * ++i / imagenes.size); }
+    for (const [o] of cosas) o.layers.mask = 0;
+    try {
+      i = 0;
+      for (const [o, capa] of cosas) { o.layers.mask = capa; r.render(escena, camara); await respira(0.4 + 0.55 * ++i / cosas.length); }
+    } finally { for (const [o, capa] of cosas) o.layers.mask = capa; }
+  }
+
+  // Y en Firefox, algo más:
   // Casi todos los navegadores preparan los programas aparte, sin parar el juego. Firefox no: la primera vez que hacía falta algo se quedaba parado hasta dos segundos y medio
   get enParalelo() { return !!this.renderer.getContext().getExtension('KHR_parallel_shader_compile'); }
 

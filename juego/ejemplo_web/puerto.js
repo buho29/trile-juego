@@ -2,6 +2,7 @@
 // Las piezas vienen en assets/puerto.glb y la vista, en assets/puerto.jpg (las dos salen de pirata/puerto/). Aquí se dice dónde va cada una, la luz, y cómo se vacían los cofres.
 import * as THREE from 'three';
 import { GLTFLoader } from './lib/loaders/GLTFLoader.js';
+import { archivo } from './carga.js';
 import { Tono } from './escena.js';
 
 const SUELO = -1.005, MESA = -0.3413;      // el suelo, a la altura de sus botas; el tablero, donde estaba
@@ -32,15 +33,17 @@ const COSAS = [
   { pieza: 'Farol', x: -2.55, z: -1.25, y: 0.87, giro: 10, esc: 0.72 },
 ];
 
-// Archivo de assets/: dentro de pirata.html va incrustado (window.TRILE_SALA lo rellena empaquetar.js)
-const archivo = nombre => window.TRILE_SALA?.[nombre] ?? new URL('../assets/' + nombre, document.baseURI).href;
+async function abrirVista(imagen) {
+  const url = URL.createObjectURL(imagen);
+  try { return await new THREE.TextureLoader().loadAsync(url); } finally { URL.revokeObjectURL(url); }
+}
 
 export async function montarPuerto(renderer) {
   const escena = new THREE.Scene();
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
-  const [vista, { scene: piezas }] = await Promise.all([new THREE.TextureLoader().loadAsync(archivo('puerto.jpg')), new GLTFLoader().loadAsync(archivo('puerto.glb'))]);
+  const [vista, { scene: piezas }] = await Promise.all([archivo('puerto.jpg').then(abrirVista), archivo('puerto.glb').then(async b => new GLTFLoader().parseAsync(await b.arrayBuffer(), ''))]);
 
   // La vista del puerto, en 360°: es el fondo y da los reflejos
   vista.colorSpace = THREE.SRGBColorSpace;
@@ -235,10 +238,12 @@ class Puerto {
     if (camara) this.apartar(camara, mira);
     if (this.sinSombra && this.modelo && camara) {
       this.sinSombra = false;
-      const { modelo, renderer, sol } = this, chico = new THREE.WebGLRenderTarget(4, 4);
+      // Solo hace falta la sombra: la cámara mira a la nada, para no preparar los materiales. Lo que quede en el lienzo se tapa al dibujar este mismo fotograma
+      const { modelo, renderer, sol } = this, ciega = new THREE.PerspectiveCamera(1, 1, 0.01, 0.02);
+      ciega.position.y = 1000;
       modelo.visible = false; sol.shadow.needsUpdate = true;
-      renderer.setRenderTarget(chico); renderer.render(this.escena, camara); renderer.setRenderTarget(null);
-      modelo.visible = true; chico.dispose();
+      renderer.setRenderTarget(null); renderer.render(this.escena, ciega);
+      modelo.visible = true;
     }
   }
 

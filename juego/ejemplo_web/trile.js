@@ -15,9 +15,9 @@ const recogida = (v, tope) => v > tope ? f => THREE.MathUtils.lerp(tope, v, THRE
 export const SITIOS = ['A', 'B', 'C'];    // A y C son izquierda y derecha de Barbabola
 
 export class Trile {
-  static async cargar(url) {
-    const gltf = await new GLTFLoader().loadAsync(url);
-    return new Trile(gltf);
+  // modelo: pirata.glb, ya bajado (un Blob)
+  static async cargar(modelo) {
+    return new Trile(await new GLTFLoader().parseAsync(await modelo.arrayBuffer(), ''));
   }
 
   constructor(gltf) {
