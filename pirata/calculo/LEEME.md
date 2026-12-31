@@ -5,11 +5,12 @@ Guiones de trabajo: no están pensados para leerlos de corrido, pero funcionan d
 | Orden | Qué hace | Tarda |
 |---|---|---|
 | `rehaz.ps1` | Monta `pirata.blend` y `juego/assets/pirata.glb` con lo ya calculado | 20 s |
-| `rehaz.ps1 -datos` | Antes repasa el cuello, el esqueleto, los movimientos, las manos y los materiales (`cuello.py`, `datos.py` y `piezas.py`). Necesita lo que deja `-todo` en `r/` | 15 s |
-| `rehaz.ps1 -todo` | Lo rehace desde el principio, menos los agarres y los caminos | 3 min |
+| `rehaz.ps1 -datos` | Antes repasa los pesos del cuello y de la cabeza, el esqueleto, los movimientos, las manos y los materiales (`cuello.py une`, `datos.py` y `piezas.py`). Necesita lo que deja `-todo` en `r/` | 30 s |
+| `rehaz.ps1 -todo` | Lo rehace desde el principio, menos los agarres y los caminos | 5 min |
+| `cabeza.ps1` y luego `cuello.ps1` | Solo la textura de la cabeza, y el cuello con la ropa que pisa. Después, `rehaz.ps1 -datos` | 2 min |
 | `manos.ps1` | Busca otra vez los agarres. Cambia algo en cada búsqueda: después hay que repasar los caminos | varios minutos |
 | `caminos.ps1` | Afina por dónde van las manos vacías para que no den en nada | 1 min por vuelta |
-| `foto.ps1 pruebas/g_rostro.js rostro 5` | Hace fotos dentro del juego (`r/h_rostro.jpg`): aquí, todas sus caras | 40 s |
+| `foto.ps1 pruebas/g_rostro.js rostro 5` | Hace fotos dentro del juego (`r/h_rostro.jpg`): aquí, todas sus caras. Con `g_cuello.js`, el cuello y la camisa mientras mueve la cabeza | 40 s |
 
 ## Los pasos
 1. **Imágenes y modelos** (`arte/`): `krea.mjs` y `klein.mjs` hacen las imágenes en ComfyUI; con ellas, Triverse hizo los tres modelos de `arte/web/` (`cuerpo`, `sonrisa` y `risa`). `web_lee.py` los lee y `web_prep.py` les saca el color y los pone en su sitio (`r/web_sitio.json`).
@@ -17,20 +18,24 @@ Guiones de trabajo: no están pensados para leerlos de corrido, pero funcionan d
 3. **Agarres**: `conjunto.py` coloca muñeca y dedos sobre el vaso y cierra dos dedos con la bola, contra la piel de verdad; `tapa.py` junta esos dos dedos para que la bola no se vea desde enfrente; `mesa.py`, `mesa_puno.py` y `recoge.py`, las manos en la mesa y el paso intermedio.
 4. **Movimientos**: `retarget.py` lleva los captados (`juego/fuente/movimientos.json`) a estas manos y `codos.py` elige por dónde va el codo.
 5. **Brazos**: `brazo_malla.py` y `brazos_color.py`.
-6. **Ropa** (`ropa.ps1`; con `-tronco`, solo el chaleco, en 1 min): `web_cuerpo.py` coloca el cuerpo y `ropa.py` lo corta en tronco, mangas y piernas a la medida del esqueleto.
-   - `correa.py` hace lo que el pelo tapaba en el modelo: la correa por encima del hombro, con un trozo de la que se ve en la espalda, y el cuero de alrededor. También quita las sombras del pelo.
-   - `aligera.py`, `ropa_reparte.py`, `cartas.py` y `desdobla_z.py` dejan el tronco en 28.000 caras, con la textura en zonas grandes. `viste.py` lo pinta con la textura original del modelo (4096 píxeles): `detalle.py` busca qué cae justo en cada píxel. Antes se llevaba un solo color por punto y salía borroso.
+6. **Ropa** (`ropa.ps1`): `web_cuerpo.py` coloca el cuerpo y `ropa.py` lo corta en tronco, mangas y piernas a la medida del esqueleto.
+   - `correa.py` hace lo que el pelo y el cuello tapaban en el modelo: la correa, de una pieza desde la trabilla hasta la espalda, con el dibujo de la que se ve por detrás; el cuero de alrededor; y lo que hay bajo las puntas de su cuello de camisa, que se quitan (`relleno.py`) porque las buenas son las del busto. También quita las sombras del pelo.
    - `mangas.py` hace las mangas, con su tela, y el cordón de las sisas. Las piernas van con `desdobla.py`, `hornea_np.py` y `colores.py`.
-   La piel del escote no va con la ropa: `ropa.py` la aparta en `r/ro_escote.npz` para `cuello.py`.
+   - El tronco se acaba en el paso 8, con el cuello ya puesto.
 7. **Cabeza** (`cabeza.ps1`), toda sacada de los dos bustos:
    - `web_cabeza.py` separa la cabeza de la ropa; `web_corta.py` abre el ojo y la boca por su filo (puntos marcados a mano en `refs.py`); `web_zonas.py` y `aligera_z.py` la aligeran, menos junto al ojo y los labios.
    - `web_risa.py` lleva la cara que sonríe a la forma de la que ríe: la diferencia es el gesto `rie`. `web_gestos.py` calcula los demás, el interior de la boca y la lengua. `web_ver.py` hace una vista previa.
    - Cada expresión está copiada de una imagen de `arte/caras/`, que cuadra al milímetro con el modelo. En `marcas.py` está apuntado, en milímetros, dónde queda cada línea (labios, bigote, barba, cejas, correa y parche); `web_lineas.py` las lleva allí y estira la piel detrás. Para cambiar una cara, se tocan sus marcas.
    - `dientes.py` hace la dentadura, y dice dónde se pone con cada gesto.
-   - `cartas.py` y `desdobla_z.py` reparten la textura en zonas grandes, y `web_piezas.py` la pinta y prepara las piezas. Si una zona se pisa a sí misma, se parte en dos; aun así, avisa de lo que se solape: en la cara tiene que salir casi cero.
+   - `cartas.py` y `desdobla_z.py` reparten la textura en zonas grandes, y `web_piezas.py` la pinta, copiándola píxel a píxel de la original (`detalle.py` busca qué cae justo en cada uno), y prepara las piezas. Qué es sombrero y qué es pelo lo decide `cuero_o_pelo`, por el pliegue que los separa. Si una zona se pisa a sí misma, se parte en dos; aun así, avisa de lo que se solape: en la cara tiene que salir casi cero.
    - Se trabaja en espejo, con el parche a su izquierda; `web_piezas.py` le da la vuelta al acabar.
    - La cabeza se monta inclinada como su hueso, que en reposo mira 16° hacia abajo (`QH`, en `web_piezas.py`). Si se monta recta, el juego le levanta la nariz y le hunde el iris.
-8. **Cuello** (`cuello.py`), después de la ropa y la cabeza: una sola piel desde el escote hasta debajo de la barba. Es un mapa de radios alrededor del cuello; lo conocido (el escote, el filo de la barba y la piel de debajo de las orejas) se une sin arista y queda siempre por debajo de la camisa. También aparta la camisa por donde pasa la barba al agacharse (`r/ropa_abierta.npz`).
+8. **Cuello** (`cuello.ps1`), después de la ropa y la cabeza. El busto de la sonrisa trae cara, cuello, pecho y camisa en una sola pieza: `cuello.py` los separa del chaleco por el pliegue (`recorta`) y los pone sobre el tronco sin despegarlos de la cabeza.
+   - Las puntas de la camisa descansan en el chaleco y en la correa: una parte la suben ellas (`asienta`) y lo demás lo cede la ropa (`cede`). Lo que no traía el busto se añade: la tela que sigue bajo la correa y el galón; la vuelta por detrás, que tapaba el pelo; y un dobladillo hacia dentro, para que de lado no quede una rendija.
+   - `ropa_puesta` quita del tronco la parte de arriba de su camisa y la correa que ya va por debajo de la nueva. Luego `aligera.py`, `ropa_reparte.py`, `cartas.py` y `desdobla_z.py` dejan la ropa en 29.500 caras, con la textura en zonas grandes, y `viste.py` la pinta con la original del modelo (4096 píxeles).
+   - El cuello ligero se cose punto a punto al filo de la barba (`cose`), así que es la misma malla que la cabeza: no hay junta que se abra. Los pesos (`pesos_cuello`) pasan de la cabeza al tronco por la piel; las puntas de los rizos se quedan con los hombros (`pesos_cabeza`).
+   - Todo se coloca con la cabeza recta, como la esculpió el busto, y `reposo` (en `web_piezas.py`) lo lleva a la postura del esqueleto deshaciendo lo que hará el juego: cuando mira al jugador, el cuello queda tal cual era.
+   - Los gestos que bajan la barba arrastran la piel que tiene pegada, y en la risa y el asombro las puntas de la camisa se abren para que no la tapen (`aparta`).
 9. **Montaje**: `datos.py`, `piezas.py` y `montar.py`.
 
 ## Comprobaciones
@@ -40,7 +45,7 @@ En `pruebas/`, con el juego empaquetado y Chrome sin ventana ni sonido. Se lanza
 - `roce.mjs` (partes 0 a 2): si las manos o las mangas llegan a la cabeza.
 - `seve.mjs`: desde dónde se ve la bola robada. `saltos.mjs`: si algo salta de un fotograma a otro.
 - `miradas.mjs`: cómo está girada la mano que lleva la bola (lo usa `tapa.py`). `planos.mjs`: busca los planos cortos del tutorial.
-- `fotos.mjs` con un `g_*.js`: fotos con la cámara donde se quiera. `g_rostro.js`, todas sus caras en una hoja; `g_vivo.js`, algunos gestos según los hace; `g_cerca.js`, ojo y boca de cerca, gesto a gesto.
+- `fotos.mjs` con un `g_*.js`: fotos con la cámara donde se quiera. `g_rostro.js`, todas sus caras en una hoja; `g_cuello.js`, el cuello, la camisa y los rizos al mirar los vasos y a cada lado, al reír y al asustarse, y desde atrás; `g_vivo.js`, algunos gestos según los hace; `g_cerca.js`, ojo y boca de cerca, gesto a gesto.
 - `motas.py`: si alguna cara va a salir con motas negras, y de qué puntos son.
 
 ## Imágenes de partida

@@ -1,8 +1,8 @@
-// Cuánto se acercan las manos, los antebrazos y las mangas a la cabeza (barba, rizos y sombrero): roce.mjs carpeta puerto parte(0 a 2)
+// Cuánto se acercan las manos, los antebrazos y las mangas a la cabeza (barba, rizos y sombrero; el cuello y la camisa van en la misma malla y no cuentan): roce.mjs carpeta puerto parte(0 a 2)
 import {abrir} from './reloj.mjs';const [D,pt,parte='0']=process.argv.slice(2);const n=await abrir(D,pt,'pr'+pt,'420,320');const {ch,ev}=n;
 try{console.log(await ev(`(async()=>{
  vista.renderer.render=()=>{};const T=trile,V3=T.bola.position.constructor,h=T.enlaces.hueso,H=h.Head;T.parar();const p=new V3(),N=112,C=.006,L=N*C/2,g=new Uint8Array(N**3).fill(9),id=(x,y,z)=>x+N*(y+N*z),cel=v=>Math.floor((v+L)/C);
- T.escena.updateMatrixWorld(true);let inv=H.matrixWorld.clone().invert();const cab=[],mano=[];T.escena.traverse(o=>{if(!o.isSkinnedMesh)return;const q=(o.name+' '+(o.parent?.name??''));if(/Cabeza/.test(q))cab.push(o);if(/Body|Manga/.test(q))mano.push(o)});
+ T.escena.updateMatrixWorld(true);let inv=H.matrixWorld.clone().invert();const cab=[],mano=[];T.escena.traverse(o=>{if(!o.isSkinnedMesh)return;const q=(o.name+' '+(o.parent?.name??''));if(/Cabeza/.test(q)&&o.material.name!=='cuello')cab.push(o);if(/Body|Manga/.test(q))mano.push(o)});
  let cola=[];const pon=(x,y,z)=>{const a=cel(x),b=cel(y),c=cel(z);if(a>0&&b>0&&c>0&&a<N-1&&b<N-1&&c<N-1){const i=id(a,b,c);if(g[i]){g[i]=0;cola.push(i)}}};
  for(const o of cab){const P=[],k=o.geometry.index.array;for(let i=0;i<o.geometry.attributes.position.count;i++){o.getVertexPosition(i,p).applyMatrix4(o.matrixWorld).applyMatrix4(inv);P.push([p.x,p.y,p.z])}for(let t=0;t<k.length;t+=3){const [a,b,c]=[P[k[t]],P[k[t+1]],P[k[t+2]]];for(let u=0;u<=3;u++)for(let v=0;v<=3-u;v++){const s=u/3,r=v/3,w=1-s-r;pon(...a.map((x,j)=>x*w+b[j]*s+c[j]*r))}}}
  for(let d=1;d<8;d++){const s=[];for(const i of cola)for(const e of[1,-1,N,-N,N*N,-N*N]){const j=i+e;if(g[j]===9){g[j]=d;s.push(j)}}cola=s}

@@ -16,7 +16,7 @@ def pesos_manga(V,l,s):                       # sale de la sisa con los pesos de
 def guarda_pz(n,V,F,U,W,**mas):K=[k for k in W if W[k].max()>1e-4];np.savez_compressed(f'{S}/r/pz_{n}.npz',V=V,F=F,U=U,K=np.array(K),W=np.stack([W[k] for k in K],1),**mas)
 MAL=[];MATS={}
 def ropa():
-    z=np.load(S+'/r/ho_tronco.npz');V=np.load(S+'/r/ropa_abierta.npz')['V'];assert len(V)==len(z['V']),'falta pasar cuello.py';guarda_pz('Ropa',V,z['F'],z['U'],pesos_tronco(z['V']));MATS['ropa']=dict(imagen_='../texturas/tronco.jpg',relieve='../texturas/tronco_relieve.jpg',orm='../texturas/tronco_orm.jpg',dos=True);MAL.append(dict(nombre='Ropa',npz='pz_Ropa.npz',material='ropa'))
+    z=np.load(S+'/r/ho_tronco.npz');guarda_pz('Ropa',z['V'],z['F'],z['U'],pesos_tronco(z['V']));MATS['ropa']=dict(imagen_='../texturas/tronco.jpg',relieve='../texturas/tronco_relieve.jpg',orm='../texturas/tronco_orm.jpg',dos=True);MAL.append(dict(nombre='Ropa',npz='pz_Ropa.npz',material='ropa'))
     z=np.load(S+'/r/ho_piernas.npz');guarda_pz('Piernas',z['V'],z['F'],z['U'],{'Hips':np.ones(len(z['V']))});MATS['piernas']=dict(imagen_='../texturas/piernas.jpg',relieve='../texturas/piernas_relieve.jpg',orm='../texturas/piernas_orm.jpg',dos=True);MAL.append(dict(nombre='Piernas',npz='pz_Piernas.npz',material='piernas'))
     for l,s in(('Right',1),('Left',-1)):z=np.load(f'{S}/r/manga_{l}.npz');guarda_pz('Manga'+l,z['V'],z['F'],z['U'],pesos_manga(z['V'],l,s));MATS['manga'+l]=dict(imagen_=f'../texturas/manga_{l}.jpg',relieve=f'../texturas/manga_{l}_relieve.jpg',rug=.92);MAL.append(dict(nombre='Manga'+l,npz=f'pz_Manga{l}.npz',material='manga'+l))
 def oro(n=256):                                        # oro viejo, martillado: del tono de la hebilla
@@ -32,8 +32,8 @@ def brazos():
     if not os.path.exists(S+'/r/pz_Cabeza.npz'):mas={'G_'+g:np.eye(3)[2]*1e-4*(np.arange(n)==0)[:,None] for g in('cierraL','cierraR','guina','cejaL','cejaR','ceno','sonrieL','sonrieR','abre','dientes','morros')}
     np.savez_compressed(S+'/r/pz_Body.npz',V=np.concatenate(V),F=np.concatenate(F),U=np.concatenate(U),K=np.array(K),W=np.concatenate(W),C=np.concatenate(C),M=np.concatenate(M),**mas);MATS['piel']=dict(vertices=True,rug=.62);MATS['una']=dict(color=[.66,.36,.27],rug=.32);MAL.append(dict(nombre='Body',npz='pz_Body.npz',material=['piel','una'],suaviza=1))
 def cabeza():
-    MATS['cabeza']=dict(imagen_='../texturas/cabeza.jpg',relieve='../texturas/cabeza_relieve.jpg',orm='../texturas/cabeza_orm.jpg',dos=True);MATS['boca']=dict(color=[.055,.009,.008],rug=1.,dos=True);MATS['ojos']=dict(imagen_='../texturas/ojo.jpg',rug=.12);MATS['dientes']=dict(imagen_='../texturas/diente.jpg',rug=.30,brillo=.34);MATS['lengua']=dict(color=[.62,.20,.17],rug=.5)
-    MAL.extend([dict(nombre='Cabeza',npz='pz_Cabeza.npz',material=['cabeza','boca']),dict(nombre='Ojos',npz='pz_Ojos.npz',material='ojos'),dict(nombre='Dientes',npz='pz_Dientes.npz',material='dientes'),dict(nombre='Lengua',npz='pz_Lengua.npz',material='lengua'),dict(nombre='Cuello',npz='pz_Cuello.npz',material=['piel'])])
+    MATS['cabeza']=dict(imagen_='../texturas/cabeza.jpg',relieve='../texturas/cabeza_relieve.jpg',orm='../texturas/cabeza_orm.jpg',dos=True);MATS['cuello']=dict(imagen_='../texturas/cuello.jpg',relieve='../texturas/cuello_relieve.jpg',orm='../texturas/cuello_orm.jpg',dos=True);MATS['boca']=dict(color=[.055,.009,.008],rug=1.,dos=True);MATS['ojos']=dict(imagen_='../texturas/ojo.jpg',rug=.12);MATS['dientes']=dict(imagen_='../texturas/diente.jpg',rug=.30,brillo=.34);MATS['lengua']=dict(color=[.62,.20,.17],rug=.5)
+    MAL.extend([dict(nombre='Cabeza',npz='pz_Cabeza.npz',material=['cabeza','boca','cuello']),dict(nombre='Ojos',npz='pz_Ojos.npz',material='ojos'),dict(nombre='Dientes',npz='pz_Dientes.npz',material='dientes'),dict(nombre='Lengua',npz='pz_Lengua.npz',material='lengua')])
 if __name__=='__main__':
     ropa();ribetes();brazos()
     if os.path.exists(S+'/r/pz_Cabeza.npz'):cabeza()

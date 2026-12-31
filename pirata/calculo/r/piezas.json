@@ -46,6 +46,12 @@
    "orm": "../texturas/cabeza_orm.jpg",
    "dos": true
   },
+  "cuello": {
+   "imagen_": "../texturas/cuello.jpg",
+   "relieve": "../texturas/cuello_relieve.jpg",
+   "orm": "../texturas/cuello_orm.jpg",
+   "dos": true
+  },
   "boca": {
    "color": [
     0.055,
@@ -113,7 +119,8 @@
    "npz": "pz_Cabeza.npz",
    "material": [
     "cabeza",
-    "boca"
+    "boca",
+    "cuello"
    ]
   },
   {
@@ -130,13 +137,6 @@
    "nombre": "Lengua",
    "npz": "pz_Lengua.npz",
    "material": "lengua"
-  },
-  {
-   "nombre": "Cuello",
-   "npz": "pz_Cuello.npz",
-   "material": [
-    "piel"
-   ]
   }
  ]
 }

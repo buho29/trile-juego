@@ -14,15 +14,16 @@ def tangente(v,n,V,F,Q,I):                            # una dirección, en el ma
 def puntos(V,F,U,tam):                                # qué punto de la malla toca a cada píxel
     Q=U.reshape(-1,3,2);I,B=raster(Q,tam);m=I>=0;i,b=I[m],B[m];N=normales_punto(V,F);P=(V[F[i]]*b[...,None]).sum(1);n=(N[F[i]]*b[...,None]).sum(1);return m,i,Q,P,n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9)
 def hornea():
-    t0=time.time();z=np.load(S+'/r/ro_vestido.npz');b=np.load(S+'/r/ho_tronco.npz');V,F=b['V'].astype(float),b['F'];m,i,Q,P,n=puntos(V,F,b['U'],TAM);print('píxeles',m.sum(),f'{time.time()-t0:.0f}s');fu=Fuente(z['V'],z['F']);j,w,d=fu.busca(P,n);uv=(z['U'][j]*w[...,None]).sum(1);t=z['tex'][j];to=(z['tono'][z['F'][j]]*w[...,None]).sum(1);c=np.zeros((len(P),3),np.float32);r=np.zeros((len(P),3),np.float32)
-    for k,(T,M) in enumerate(((textura('cuerpo'),textura('cuerpo',1)),(z['correa'],z['correa_mr']),(z['cuero'],None))):
+    t0=time.time();z=np.load(S+'/r/ro_puesto.npz');b=np.load(S+'/r/ho_tronco.npz');V,F=b['V'].astype(float),b['F'];m,i,Q,P,n=puntos(V,F,b['U'],TAM);print('píxeles',m.sum(),f'{time.time()-t0:.0f}s');fu=Fuente(z['V'],z['F']);j,w,d=fu.busca(P,n);uv=(z['U'][j]*w[...,None]).sum(1);t=z['tex'][j];to=(z['tono'][z['F'][j]]*w[...,None]).sum(1);c=np.zeros((len(P),3),np.float32);r=np.zeros((len(P),3),np.float32)
+    for k,(T,M) in enumerate(((textura('cuerpo'),textura('cuerpo',1)),(z['correa'],z['correa_mr']),(z['cuero'],None),(z['relleno'],z['relleno_mr']))):
         q=t==k;u=uv[q]
         if k==2:u=u%1
         c[q]=toma(T,u);r[q]=toma(M,u) if M is not None else z['cuero_mr']
-    c*=to;r[:,2]*=(z['metal'][z['F'][j]]*w).sum(1);v=tangente(fu.normal(j,w),n,V,F,Q,i);np.savez(S+'/r/vestido_mapas.npz',m=m,c=c,r=r.astype(np.float32),v=v.astype(np.float32),P=P.astype(np.float32),t=t.astype(np.int8));print('distancia: media %.2f mm, el 99 %% a menos de %.1f; %.0f s'%(d.mean()*1000,np.quantile(d,.99)*1000,time.time()-t0))
+    c*=to;v=tangente(fu.normal(j,w),n,V,F,Q,i);np.savez(S+'/r/vestido_mapas.npz',m=m,c=c,r=r.astype(np.float32),v=v.astype(np.float32),P=P.astype(np.float32),t=t.astype(np.int8));print('distancia: media %.2f mm, el 99 %% a menos de %.1f; %.0f s'%(d.mean()*1000,np.quantile(d,.99)*1000,time.time()-t0))
 ss=lambda t:(lambda t:t*t*(3-2*t))(np.clip(t,0,1))
 def tonos():
-    z=np.load(S+'/r/vestido_mapas.npz');m,c,mr,v=z['m'],z['c'].astype(float),z['r'],z['v'];L=lum(c);R=np.maximum(c[:,0],1e-5);G,B=c[:,1]/R,c[:,2]/R;pon=lambda x,f=0.:(lambda a:(a.__setitem__(m,x),a)[1])(np.full(m.shape+np.shape(x)[1:],f,float));sua=lambda q,s=1.:(gaussian_filter(pon(q.astype(float)),s)/np.maximum(gaussian_filter(m.astype(float),s),.05))[m]      # sin contar lo de fuera de cada zona: si no, sus bordes salían brillantes
+    z=np.load(S+'/r/vestido_mapas.npz');m,c,mr,v=z['m'],z['c'].astype(float),z['r'],z['v'];x,y,h=z['P'].T;k=(x>.052)&(x<.108)&(h>-.140)&(h<-.108)&(y>.125)&(c[:,0]>.14)&(c[:,1]>.50*c[:,0])&(c[:,2]>.30*c[:,0]);c[k]=np.array([.105,.036,.021])*np.clip(lum(c[k])/.35,.7,1.3)[:,None]      # junto a la trabilla quedaban motas de la camisa vieja
+    L=lum(c);R=np.maximum(c[:,0],1e-5);G,B=c[:,1]/R,c[:,2]/R;pon=lambda x,f=0.:(lambda a:(a.__setitem__(m,x),a)[1])(np.full(m.shape+np.shape(x)[1:],f,float));sua=lambda q,s=1.:(gaussian_filter(pon(q.astype(float)),s)/np.maximum(gaussian_filter(m.astype(float),s),.05))[m]      # sin contar lo de fuera de cada zona: si no, sus bordes salían brillantes
     tela=(c[:,0]>.16)&(B>.40)&(G>.6);roja=(c[:,0]>.05)&(G<.20)&(mr[:,2]<.4)&(z['t']==0)&(z['P'][:,2]<-.33);metal=ss((mr[:,2]-.30)/.30)*(~tela)*(~roja);metal=sua(metal)
     o=c*ORO_CLARO[None]*metal[:,None]+c*(CUERO[None]*(1-sua(tela)[:,None])+TELA[None]*sua(tela)[:,None])*(1-metal[:,None])
     rug=mr[:,1]*(1-metal)*1.0+metal*np.clip(mr[:,1],.28,.55);rug=np.where(tela,.92,np.clip(rug,.28,.95));orm=np.stack([np.ones(len(L)),sua(rug,.7),metal*.85],-1)
