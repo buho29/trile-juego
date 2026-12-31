@@ -41,10 +41,8 @@ export class Repeticion {
     await espera(260);
     await empieza;
     trile.lento = lento;
-    this.sonido.zoom();
     await control.plano(this.plano(sitio, giro, MEDIO, lado), 0.10);
     await espera(230);
-    this.sonido.zoom();
     await control.plano(this.plano(sitio, giro, CERCA, lado), 0.10);
     return cambio;
   }
@@ -101,7 +99,7 @@ export class Repeticion {
     await espera(850);
     const lista = [...(antes ? [[antes, 3.8]] : []), [pasos[paso], o ? 2 : 2.4], ...(o ? [] : pasos.slice(paso + 1).map(p => [p, 2.4]))];
     for (const [i, [p, v]] of lista.entries()) {
-      if (o && p === pasos[paso]) { ui.anunciar('Aquí se te fue', 'Se cruzan *el uno con el otro*'); this.sonido.zoom(); control.plano({ giro: 0, alto: 66 * RAD, dist: 0.68, mira: V(0, -0.31, -0.43) }, 0.10); }
+      if (o && p === pasos[paso]) { ui.anunciar('Aquí se te fue', 'Se cruzan *el uno con el otro*'); control.plano({ giro: 0, alto: 66 * RAD, dist: 0.68, mira: V(0, -0.31, -0.43) }, 0.10); }
       await trile.cruzar(p.de, p.a, v, {});
       b = vuelve(b, p); o = vuelve(o, p);
       if (i < lista.length - 1) marcar(false);

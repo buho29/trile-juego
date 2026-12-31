@@ -623,7 +623,7 @@ async function repetir(jugada, toma) {
   await espera(250);
   ui.anunciar('');
   vida.callar();
-  sonido.corte(); ui.corte();
+  ui.corte();
   await espera(190);
   repeticion.espera = pausa;
   ui.saltar.hidden = false;
@@ -631,7 +631,7 @@ async function repetir(jugada, toma) {
   sigue = false;                                // si se ha saltado, que no siga por su cuenta
   for (const e of suyas) esperas.delete(e);
   ui.saltar.hidden = true;
-  sonido.corte(); ui.corte();
+  ui.corte();
   await espera(190);
   ui.camara(null);
   ui.anunciar('');
@@ -1206,14 +1206,17 @@ for (const c in sonido.volumen) ui.volumen(c, c === 'general' ? sonido.suena : s
 
 // ---------- Cada fotograma ----------
 const pos = Object.fromEntries([...SITIOS, 'bola'].map(s => [s, new THREE.Vector3()])), q = new THREE.Vector3(), alto = {};
+let movia = null;                              // el movimiento del fotograma anterior
 function oir(dt) {
   if (!sonido.ctx || dt <= 0) return;
-  const robando = trile.actual?.getClip().name.includes('!');     // el robo suena igual que un cruce
+  const robando = trile.actual?.getClip().name.includes('!'), sigue = trile.actual === movia;     // el robo suena igual que un cruce
+  movia = trile.actual;
   for (const s in pos) {
     (s === 'bola' ? trile.bola : trile.sitios[s]).getWorldPosition(q);
     const v = q.distanceTo(pos[s]) / dt, y = s === 'bola' ? 0 : q.y - trile.casa[s].y;
-    const suena = s === 'bola' ? !!trile.viaje && !trile.viaje.accion : robando || y < 0.004;        // y no deja pista
-    sonido.roce(s, !suena || v > 9 ? 0 : v, q.clone().project(camara).x);
+    const suena = s === 'bola' ? !!trile.viaje && !trile.viaje.accion : !ui.repitiendo && (robando || y < 0.004);        // y no deja pista. En la repetición no rozan: a cámara lenta sonaban a golpes
+    // Al cambiar de movimiento los vasos se renombran, o vuelven a su sitio, de un salto: no se han movido, y con pocos fps sonaba como un golpe
+    if (sigue || s === 'bola') sonido.roce(s, !suena || v > 9 ? 0 : v, q.clone().project(camara).x);
     if (s !== 'bola') {
       if (alto[s] > 0.004 && y <= 0.004 && !robando) sonido.posar();
       alto[s] = robando ? 0 : y;

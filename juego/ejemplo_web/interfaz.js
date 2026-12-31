@@ -237,8 +237,10 @@ export const ui = {
   // ---------- Repetición ----------
   // Fundido de cámara vieja: a los 0,19 segundos no se ve nada, y es cuando hay que cambiar la imagen
   corte() { reinicia($('corte'), 'corta'); },
+  repitiendo: false,
   camara(nombre) {
-    document.body.classList.toggle('repite', !!nombre);
+    this.repitiendo = !!nombre;
+    document.body.classList.toggle('repite', this.repitiendo);
     document.body.classList.toggle('techo', !!nombre?.includes('TECHO'));
     $('camara').hidden = !nombre;
     if (!nombre) { this.marcas([]); return; }

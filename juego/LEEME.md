@@ -55,7 +55,7 @@ A veces Barbabola hace trampas: al acabar un cruce inclina el vaso, saca la bola
 - A veces los ojos se le van a la mano en la que tiene la bola. Otras veces se la mira sin tener nada.
 - Si pierdes (fallas el vaso, la tenía él o le acusas sin razón), un comodín te devuelve la apuesta. El juego pregunta si lo gastas o lo guardas; si te has quedado sin nada, se gasta solo.
 
-Al perder se repite la jugada, como la grabó la cámara de la taberna: cómo te robó la bola, en qué cambio se te fue el vaso (el último en que se cruzaron el bueno y el que elegiste) o que solo fingía. Dura unos cinco segundos y se puede saltar.
+Al perder se repite la jugada, como la grabó la cámara de la taberna: cómo te robó la bola, en qué cambio se te fue el vaso (el último en que se cruzaron el bueno y el que elegiste) o que solo fingía. Dura unos cinco segundos y se puede saltar. Va sin el roce de los vasos ni ruidos de cámara: solo suena el rotulador, con la música y el puerto de fondo.
 
 Desde el nivel 2, a veces se acerca alguien a decirte dónde está la bola. En cada partida hay tres personas de cuatro (Paco, La Juani, El Rizos y Don Anselmo), y una o dos van con Barbabola. Quien te ayuda acierta casi siempre, aunque no siempre ve si Barbabola ha robado la bola. Quien va con él miente más cuanto más te acercas a lo máximo que podías jugarte, y nunca lo descubre. Al lado de su nombre sale si acertó las otras veces. A Barbabola a veces se le nota: guiña un ojo a los suyos y pone mala cara a los demás.
 

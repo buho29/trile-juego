@@ -8,7 +8,7 @@ const GOLPES = {
   acierto: 3.2, fallo: 1.1, palmada: 10.4, susto: 0.4, comodin: 3, rasgar: -0.9, publico: 3.3,
   copa: -0.7, trago: -2.8, bocado1: -1.8, bocado2: -1.8, bocado3: -1.8, frasco1: -7.2, frasco2: -7.2, tragar: -7.2,
   aliento: -4.1, ropa: -12.1, latido: -6, hipo: 4.2, fantasma: -5.3, bostezo: -4.3,
-  chapa: -12, arrastra: -22, zoom: -20, corte: -20, rotulador: -29, sello: -15,
+  chapa: -12, arrastra: -22, rotulador: -29, sello: -15,
   moneda1: -13.5, moneda2: -13.5, moneda3: -13.5, moneda4: -13.5, calderilla: -17, monton: -11,      // los doblones
 };
 const CAE = ['moneda1', 'moneda2', 'moneda3', 'moneda4'];      // una moneda que cae
@@ -226,8 +226,6 @@ export class Sonido {
   }
 
   // La repetición y la cuenta
-  zoom() { this.toca('zoom'); }
-  corte() { this.toca('corte'); }
   rotulador() { this.toca('rotulador', { tono: 0.92 + 0.16 * Math.random() }); }
   imprime() { this.toca('ropa', { f: 1.5, tono: 0.72 }); }      // el pergamino de la cuenta, que se desenrolla
   sello() { this.toca('sello'); }

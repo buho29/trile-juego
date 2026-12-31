@@ -1,4 +1,4 @@
-// Ruidos hechos con números, sin grabaciones: las chapas, el montón que se arrastra, la cámara de seguridad, el rotulador y el sello de la cuenta.
+// Ruidos hechos con números, sin grabaciones: las chapas, el montón que se arrastra, el rotulador y el sello de la cuenta.
 // Cada uno devuelve sus muestras, de -1 a 1. Lo fuerte que suena cada uno se decide en sonido.js, como los demás.
 const HZ = 32000, { sin, exp, PI, random, max, min, floor, tanh } = Math;
 const hacer = (dura, f) => Float32Array.from({ length: floor(dura * HZ) }, (_, i) => f(i / HZ));
@@ -21,21 +21,6 @@ function arrastra() {
     return f * (1.6 * bajo(n) + 0.6 * roza(n) * (0.7 + 0.3 * sin(2 * PI * 23 * t))) + 0.16 * f * golpes.reduce((s, [t0, hz, a]) => t < t0 ? s : s + a * exp(-(t - t0) / 0.007) * sin(2 * PI * hz * (t - t0)), 0);
   });
 }
-// El motor del zoom: arranca, gira y se para en seco
-function zoom() {
-  let fase = 0;
-  const cuerpo = paso(1500, 1200);
-  return hacer(0.17, t => {
-    fase += (620 + 520 * sube(t, 0, 0.10)) / HZ;
-    const clic = t > 0.125 ? exp(-(t - 0.125) / 0.004) * ruido() * 0.7 : exp(-t / 0.002) * ruido() * 0.4;
-    return 0.55 * cuerpo((fase % 1) * 2 - 1 + 0.25 * ruido()) * sube(t, 0, 0.015) * (1 - sube(t, 0.115, 0.13)) + clic;
-  });
-}
-// La imagen que se va y vuelve en un monitor viejo
-function corte() {
-  const n = paso(2600, 3400), zumba = paso(110, 60);
-  return hacer(0.42, t => { const f = sube(t, 0, 0.03) * (1 - sube(t, 0.22, 0.42)); return f * (0.75 * n(ruido()) * (0.6 + 0.4 * (sin(2 * PI * 57 * t) > 0 ? 1 : 0)) + 2.2 * zumba(ruido())) + 0.6 * exp(-t / 0.02) * sin(2 * PI * 95 * t); });
-}
 // Rotulador sobre cristal
 function rotulador() {
   const a = paso(3100, 500), b = paso(1500, 700);
@@ -45,5 +30,5 @@ function rotulador() {
 // Un sello de goma contra el mostrador
 function sello() { const g = paso(320, 260); return hacer(0.22, t => tanh(1.5 * exp(-t / 0.035) * sin(2 * PI * (150 - 260 * t) * t) + 1.3 * g(ruido()) * exp(-t / 0.018))); }
 
-export const RUIDOS = { chapa, arrastra, zoom, corte, rotulador, sello };
+export const RUIDOS = { chapa, arrastra, rotulador, sello };
 export const grabar = muestras => { const b = new AudioBuffer({ length: muestras.length, sampleRate: HZ, numberOfChannels: 1 }); b.copyToChannel(muestras, 0); return b; };
