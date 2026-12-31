@@ -1,0 +1,21 @@
+// Corta cada toma en frases: node corta.mjs   Lee bloques.json (las frases de cada toma, en orden) y toma1.wav, toma2.wav…; deja en trabajo/ fr/N.wav, fr/lista.txt y cortes.json
+import fs from 'node:fs'; import { wav, tramos } from './onda.mjs';
+const G = JSON.parse(fs.readFileSync('bloques.json', 'utf8')).map((F, g) => [`toma${g + 1}.wav`, F]).filter(([w]) => fs.existsSync(w));
+const guarda = (f, x, hz, orla = 0) => { const p = orla * hz | 0, n = x.length + 2 * p, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(hz, 24); b.writeUInt32LE(hz * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); x.forEach((v, i) => b.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(v * 32767))), 44 + (p + i) * 2)); fs.writeFileSync(f, b); };
+let n = 0; const L = [], C = []; for (const d of ['fr', 'pad']) fs.mkdirSync('trabajo/' + d, { recursive: true });
+for (const [w, F] of G) {
+  const a = wav(w), t = tramos(a, .12, .006), voz = f => f.replace(/[^\p{L}]/gu, '').length * .066 + .12, pau = f => (f.match(/[.,…!?](?= )/g) ?? []).length;
+  // reparte los tramos entre las frases: que lo hablado dure lo que toca, que haya tantas pausas dentro como signos, y que se corte en los huecos largos
+  const N = F.length, K = t.length, hue = i => i ? t[i][0] - t[i - 1][1] : 0, D = Array.from({ length: N + 1 }, () => Array(K + 1).fill(1e9)), V = D.map(r => r.slice()); D[0][0] = 0;
+  for (let i = 1; i <= N; i++) for (let j = i; j <= K; j++) for (let k = Math.max(i - 1, j - 9); k < j; k++) { if (D[i - 1][k] > 1e8) continue; let s = 0; for (let q = k; q < j; q++) s += t[q][1] - t[q][0]; const c = D[i - 1][k] + (6 * Math.log(s / voz(F[i - 1]))) ** 2 / 4 + .8 * Math.max(j - k - 1 - pau(F[i - 1]), 0) ** 2 + .15 * Math.max(pau(F[i - 1]) - (j - k - 1), 0) - (k ? 4 * Math.min(hue(k), 1.2) : 0); if (c < D[i][j]) { D[i][j] = c; V[i][j] = k; } }
+  const cor = []; for (let i = N, j = K; i > 1; i--) { j = V[i][j]; cor.unshift(j); }
+  const hs = cor.map(hue), dentro = t.map((_, i) => i).filter(i => i && !cor.includes(i)).map(hue); console.log(w, F.length, 'frases', K, 'tramos | hueco de corte más corto', Math.min(...hs).toFixed(2), '| dentro, el más largo', Math.max(0, ...dentro).toFixed(2));
+  F.forEach((f, i) => { const mios = t.slice(i ? cor[i - 1] : 0, cor[i] ?? K), X = []; if (process.env.VER) console.log(String(n).padStart(3), mios.map(r => r.map(v => v.toFixed(2)).join('-')).join(' + '), f);
+    mios.forEach((r, k) => { const de = k ? r[0] - Math.min((r[0] - mios[k - 1][1]) / 2, .21) : Math.max(r[0] - .06, 0), hasta = k < mios.length - 1 ? r[1] + Math.min((mios[k + 1][0] - r[1]) / 2, .21) : Math.min(r[1] + .16, a.x.length / a.hz); X.push(...a.x.slice(de * a.hz | 0, hasta * a.hz | 0)); });
+    const orla = a.hz * .012 | 0; for (let k = 0; k < orla; k++) { X[k] *= k / orla; X[X.length - 1 - k] *= k / orla; }
+    let s = 0, k = 0, m = 0; for (const v of X) if (Math.abs(v) > .01) { s += v * v; k++; } const sube = Math.min(.12 / Math.sqrt(s / k), 4), x = X.map(v => { const y = v * sube; return Math.abs(y) < .7 ? y : Math.sign(y) * (.7 + .25 * Math.tanh((Math.abs(y) - .7) / .25)); }); s = k = 0; for (const v of x) { m = Math.max(m, Math.abs(v)); if (Math.abs(v) > .01) { s += v * v; k++; } }
+    guarda(`trabajo/fr/${n}.wav`, x, a.hz); guarda(`trabajo/pad/${n}.wav`, x, a.hz, .5); L.push([n, 'pirata', f].join('\t')); C.push({ n, f, dura: x.length / a.hz, rms: Math.sqrt(s / k), pico: m }); n++; });
+}
+for (const d of ['fr', 'pad']) { fs.writeFileSync('trabajo/' + d + '/lista.txt', L.join('\n')); fs.writeFileSync('trabajo/' + d + '/cuales.txt', C.map(c => c.n).join('\n')); } fs.writeFileSync('trabajo/cortes.json', JSON.stringify(C));
+console.log(n, 'frases', C.reduce((s, c) => s + c.dura, 0).toFixed(0), 's | volumen', Math.min(...C.map(c => c.rms)).toFixed(3), Math.max(...C.map(c => c.rms)).toFixed(3));
+const r = C.map(c => [c.f.length / c.dura, c]).sort((a, b) => a[0] - b[0]); console.log('letras por segundo raras:', [...r.slice(0, 5), ...r.slice(-4)].map(([v, c]) => `${v.toFixed(0)} «${c.f}» ${c.dura.toFixed(1)}s`).join(' | '));

@@ -1,22 +1,34 @@
 # Trile
 
-Juego de trileros en 3D para el navegador: Remy mezcla los vasos, a veces hace trampas y tú tienes que encontrar la bola.
+Juego de trileros en 3D para el navegador. Barbabola, un pirata, mezcla los vasos en la terraza de una taberna; a veces hace trampas, y tú tienes que encontrar la bola.
 
-**[Jugar con Remy](https://buho29.github.io/trile-juego/)** · **[Jugar con Barbabola, el pirata](https://buho29.github.io/trile-juego/pirata.html)** (40 MB)
+**[Jugar](https://buho29.github.io/trile-juego/)**
 
-También puedes descargar `index.html` o `pirata.html` y abrirlo con doble clic: lleva todo dentro y no necesita internet.
+![Barbabola, con los tres vasos en la mesa y los cofres detrás](captura.jpg)
+
+## Probarlo en tu equipo
+Descarga el repositorio («Code», «Download ZIP») o clónalo. Hace falta [Node.js](https://nodejs.org) y nada más: no hay que instalar ni compilar.
+
+    cd juego
+    node servidor.js
+
+y abre http://localhost:5173/ejemplo_web/. Los cambios se ven al recargar la página.
+
+Para tener el juego en un solo archivo que se abra con doble clic, sin servidor ni internet: `node empaquetar.js` crea `pirata.html` (40 MB).
 
 ## Qué hay
-- `index.html`: el juego empaquetado en un solo archivo.
-- `pirata.html`: el mismo juego con un pirata, Barbabola, en una taberna sobre el puerto. Su código y sus modelos no están sueltos aquí. El pirata y su mesa se crearon con [Triverse](https://triverse.ai), licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modificados; el resto de los créditos, en el menú del juego.
-- `juego/ejemplo_web/`: el código del juego.
-- `juego/fuente/`: los movimientos y los scripts con los que se calcularon.
-- [`juego/LEEME.md`](juego/LEEME.md): cómo funciona por dentro.
+| Carpeta | Qué es |
+|---|---|
+| [`juego/ejemplo_web/`](juego/ejemplo_web/) | El juego: código, estilos, imágenes ([`arte/`](juego/ejemplo_web/arte/)) y sonidos ([`sonidos/`](juego/ejemplo_web/sonidos/)) |
+| [`juego/assets/`](juego/assets/) | Los modelos que carga: Barbabola (`pirata.glb`) y la terraza (`puerto.glb`), con la vista del puerto en 360° (`puerto.jpg`) |
+| [`juego/fuente/`](juego/fuente/) | Los movimientos captados de las manos |
+| [`pirata/`](pirata/) | De dónde sale todo: `pirata.blend`, las texturas, la terraza (`puerto/`), la voz (`voz/`) y los guiones con los que se hizo (`calculo/`) |
 
-## Qué falta
-Remy es un personaje de Mixamo (Adobe) y sus archivos no se pueden repartir sueltos. Por eso no están `juego/assets/trile.glb`, `trile.blend`, las texturas de Remy ni las carpetas `trile_...` que nombra el LEEME. Sin `trile.glb` no funcionan ni `empaquetar.js` ni la versión de `ejemplo_web/`; para jugar, usa `index.html`.
-
-Tampoco está `juego/ejemplo_web/sonidos/`: los sonidos son de [Soundza](https://soundza.com) y no se pueden repartir sueltos. Van dentro de `index.html` y de `pirata.html`.
+[`juego/LEEME.md`](juego/LEEME.md) explica las reglas y cómo funciona por dentro; [`pirata/LEEME.md`](pirata/LEEME.md), cómo cambiar el personaje en Blender.
 
 ## Licencias
-Los componentes de terceros conservan su licencia. Están en «Licencias», en [`juego/LEEME.md`](juego/LEEME.md).
+- **Barbabola y su mesa:** modelos creados con [Triverse](https://triverse.ai) (IA), licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modificados.
+- **Sonidos y voz:** de [Soundza](https://soundza.com). No van con la licencia de este repositorio: solo se pueden usar como parte de este juego, forks incluidos. Las condiciones están en [`SOUNDZA-LICENSE.txt`](juego/ejemplo_web/sonidos/SOUNDZA-LICENSE.txt).
+- **Three.js:** MIT. **Tipografías** Cuprum, Lilita One y Baloo 2: SIL OFL 1.1.
+
+El detalle, con las imágenes y las herramientas de IA usadas, está en «Licencias», en [`juego/LEEME.md`](juego/LEEME.md), y en los créditos del juego (el botón «?» del menú).

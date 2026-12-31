@@ -1,0 +1,38 @@
+{
+ "placa": {
+  "modelo": "FLUX.3 Klein",
+  "parte de": [
+   "guia/terraza_jugando.png"
+  ],
+  "semilla": 7,
+  "pasos": 12,
+  "texto": "Remove the pirate, the table, the cups, the green ball, the stone wall, the stone column, the balustrade and the terrace floor. Leave only the open view that was behind them, as seen from high up: a turquoise bay seen from high above, a big wooden pirate galleon with cream sails moored at a wooden pier, market stalls with cream and red awnings on the quay, terracotta tiled roofs and small stone houses of an old harbour town, a stone breakwater with a little lighthouse, open sea to the horizon. Keep the ship, the pier, the awnings, the lighthouse, the roofs, the sea, the sky and the horizon line exactly where they are now, with the same size, colors and warm evening light. Fill everything that was removed with more terracotta roofs, narrow streets, trees and harbour houses seen from above, all the way down to the bottom edge. No people, no text. Stylized 3D animated film look."
+ },
+ "derecha": {
+  "modelo": "FLUX.3 Klein",
+  "parte de": [
+   "arte/placa.png: sus últimos 600 píxeles a la izquierda y lo demás en gris"
+  ],
+  "semilla": 9,
+  "pasos": 12,
+  "texto": "The left part of this image is finished; the flat gray area on the right is empty. Fill the gray area by continuing the scene seamlessly to the right, without changing the left part: the ship's bowsprit ends, then open turquoise sea with a soft golden glow of the low sun near the horizon, a distant low green headland with palm trees and rocks, a small sailing boat far away, and along the bottom more terracotta roofs, palm trees and a small sandy cove seen from above. The horizon stays one straight level line at the same height across the whole image. Same golden evening light, same turquoise water, same stylized 3D animated film look, no people, no text, no gray areas left."
+ },
+ "izquierda": {
+  "modelo": "FLUX.3 Klein",
+  "parte de": [
+   "arte/placa.png: sus primeros 600 píxeles a la derecha y lo demás en gris"
+  ],
+  "semilla": 9,
+  "pasos": 12,
+  "texto": "The right part of this image is finished; the flat gray area on the left is empty. Fill the gray area by continuing the scene seamlessly to the left, without changing the right part: the harbour town goes on with more terracotta roofs and small stone houses, trees and gardens climbing a hillside seen from above, and behind them the turquoise sea up to the horizon with a peach evening sky. The horizon stays one straight level line at the same height across the whole image. Same golden evening light, same turquoise water, same stylized 3D animated film look, no people, no text, no gray areas left."
+ },
+ "lejos": {
+  "modelo": "FLUX.3 Klein",
+  "parte de": [
+   "arte/lienzo.png, que lo hace «vista.py lienzo»"
+  ],
+  "semilla": 9,
+  "pasos": 12,
+  "texto": "The upper part (the sky) and the left part of this image are finished; the flat gray area is empty. Fill the gray area by continuing the scene seamlessly to the right and downwards, without changing the finished parts: the rocky green headland with palm trees ends soon in a few rocks in the water; the sandy beach with palm trees curves away and ends in a small rocky cape with low green bushes; after the cape, only open calm turquoise sea with soft small waves up to the horizon, with one tiny sailing boat far away. Along the bottom on the left, a few terracotta roofs, palm trees and gardens seen from above that give way to rocks, foam and turquoise water towards the right. The horizon is one straight level line across the whole image, exactly where the sky ends now. Same golden evening light, same turquoise water, same stylized 3D animated film look, no people, no text, no gray areas left."
+ }
+}

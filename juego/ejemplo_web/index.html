@@ -2,18 +2,24 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0c1517">
-<title>Trile</title>
+<meta name="theme-color" content="#2a1206">
+<title>Trile: Barbabola</title>
 <link rel="stylesheet" href="./estilo.css">
+<link rel="stylesheet" href="./pirata.css">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 </head>
 <body data-pantalla="carga">
 <div id="sombra" aria-hidden="true"></div>
 
 <header id="marcador">
-  <div class="dinero"><b id="dinero">0 €</b><span id="cambia" aria-hidden="true"></span></div>
+  <div class="cuentas">
+  <div class="barra" title="Lo que le queda a Barbabola"><i id="queda"></i></div><b id="quedan"></b>
+  <div class="dinero"><b id="dinero"></b><span id="cambia" aria-hidden="true"></span></div>
+  </div>
+  <div class="rango">
   <div class="nivel">Nivel <b id="nivel">1</b><span id="sin-guardar" role="img" hidden></span></div>
-  <div class="record">Récord en <span id="record-modo">medio</span> <b id="record">0 €</b></div>
+  <div class="record">Récord en <span id="record-modo">medio</span> <b id="record"></b></div>
+  </div>
   <div class="juego" id="juego" hidden>En juego <b id="jugado"></b></div>
   <div id="comodines" aria-label="Comodines"></div>
 </header>
@@ -38,7 +44,6 @@
 
 <section id="apostar" hidden aria-labelledby="apostar-titulo">
   <h2 id="apostar-titulo">¿Cuánto te juegas?</h2>
-  <p id="banca"></p>
   <div id="monedas"></div>
   <button id="plantarse" class="enlace" title="Plantarse (P)"></button>
 </section>
@@ -59,7 +64,7 @@
 
 <section id="cuenta" hidden aria-labelledby="cuenta-titulo">
   <div class="papel">
-    <p class="bar">Bar La Bolita</p>
+    <p class="bar">Taberna La Bolita</p>
     <p class="fecha" id="cuenta-fecha"></p>
     <h2 id="cuenta-titulo"></h2>
     <dl id="cuenta-lista"></dl>
@@ -74,7 +79,7 @@
 </section>
 
 <main id="menu">
-  <h1><img src="./arte/logo.webp" alt="Trile"></h1>
+  <h1><img src="./arte/pirata/logo.webp" alt="Trile"></h1>
   <p class="lema">Sigue la bola. Vigila sus manos.</p>
   <button id="jugar" class="ficha roja grande" disabled>Cargando…</button>
   <button id="nueva" class="enlace" hidden></button>
@@ -86,13 +91,13 @@
 <dialog id="reglas" aria-labelledby="reglas-titulo">
   <h2 id="reglas-titulo">Cómo se juega</h2>
   <dl>
-    <dt>Apuesta</dt><dd>Empiezas con <b class="con-que"></b>. Si aciertas dónde está la bola, ganas lo que te juegas; si fallas, lo pierdes.<span class="con-tope"> Hay un tope por ronda, que sube con el nivel.</span> Cuando superes tu récord o ganes un logro, puedes plantarte y llevártelo.</dd>
-    <dt>Tu récord y tus logros</dt><dd>El récord es lo más que te has llevado; cada logro, algo que has conseguido por el camino. Solo cuentan si te plantas, si dejas a Remy sin nada o si empiezas otra partida o cambias de dificultad: si te despluma, te vas con lo puesto. Si sales a medias, la partida se guarda. <button class="enlace" id="borrar-record" hidden></button></dd>
+    <dt>Apuesta</dt><dd>Empiezas con <b class="con-que"></b>. Si aciertas dónde está la bola, ganas lo que te juegas; si fallas, lo pierdes.<span class="con-tope"> Hay un tope por ronda, que sube con el nivel.</span> Cuando superes tu récord o ganes un logro, puedes plantarte y llevártelo. La barra de la calavera es lo que le queda a Barbabola.</dd>
+    <dt>Tu récord y tus logros</dt><dd>El récord es lo más que te has llevado; cada logro, algo que has conseguido por el camino. Solo cuentan si te plantas, si dejas a Barbabola sin nada o si empiezas otra partida o cambias de dificultad: si te despluma, te vas con lo puesto. Si sales a medias, la partida se guarda. <button class="enlace" id="borrar-record" hidden></button></dd>
     <dt>Vigila sus manos</dt><dd>A veces se guarda la bola en una mano. Si lo ves, pulsa «¡Trampa!»<span class="con-doble">: te paga <span class="cuanto"></span></span>. Dos dedos doblados no prueban nada; adónde mira, a veces, sí. <button class="enlace" id="ver-tutorial">Ver el tutorial</button></dd>
     <dt>Gana comodines</dt><dd>Píllalo mientras mueve los vasos y te llevas uno. Cada comodín te devuelve una apuesta perdida.</dd>
-    <dt class="con-gancho" hidden>No te fíes de todos</dt><dd class="con-gancho" hidden>Hay quien se acerca a decirte dónde está la bola. Unos ayudan; otros van con Remy, y mienten más cuanto más te juegas.</dd>
-    <dt class="con-copa" hidden>Acepta lo que te ofrece</dt><dd class="con-copa" hidden>Si llevas buena racha, Remy te invita a algo. Verás peor, pero si ganas así te compensa.</dd>
-    <dt>Muévete</dt><dd>Arrastra para girar alrededor de la mesa<span class="con-sorpresas" hidden> y esquivar a quien se te ponga delante</span>. <span class="raton">Con la rueda te acercas.</span><span class="tactil">Pellizca para acercarte.</span><span class="con-sorpresas" hidden> Si Remy te empaña las gafas, pásales <span class="raton">el ratón</span><span class="tactil">el dedo</span>.</span></dd>
+    <dt class="con-gancho" hidden>No te fíes de todos</dt><dd class="con-gancho" hidden>Hay quien se acerca a decirte dónde está la bola. Unos ayudan; otros van con Barbabola, y mienten más cuanto más te juegas.</dd>
+    <dt class="con-copa" hidden>Acepta lo que te ofrece</dt><dd class="con-copa" hidden>Si llevas buena racha, Barbabola te invita a algo. Verás peor, pero si ganas así te compensa.</dd>
+    <dt>Muévete</dt><dd>Arrastra para girar alrededor de la mesa<span class="con-sorpresas" hidden> y esquivar a quien se te ponga delante</span>. <span class="raton">Con la rueda te acercas.</span><span class="tactil">Pellizca para acercarte.</span><span class="con-sorpresas" hidden> Si Barbabola te empaña las gafas, pásales <span class="raton">el ratón</span><span class="tactil">el dedo</span>.</span></dd>
   </dl>
   <p class="teclas raton"><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>elegir vaso</span> <span><kbd>1</kbd> a <kbd>4</kbd>apostar</span> <span><kbd>P</kbd>plantarse</span> <span><kbd>T</kbd>trampa</span> <span class="con-copa" hidden><kbd>B</kbd>aceptar</span> <span class="con-copa" hidden><kbd>N</kbd>rechazar</span> <span><kbd>C</kbd>centrar</span> <span><kbd>M</kbd>sonido</span> <span><kbd>F</kbd>fps</span> <span><kbd>Esc</kbd>pausa</span></p>
   <form method="dialog"><button class="ficha roja" id="cerrar-reglas">Entendido</button></form>
@@ -100,7 +105,7 @@
 
 <dialog id="logros" aria-labelledby="logros-titulo">
   <header><h2 id="logros-titulo">Logros</h2><b id="logros-tiene"></b></header>
-  <p>Cuando ganes uno, plántate para guardarlo: si Remy te despluma, lo pierdes. La chapa es de cobre en fácil, de plata en medio y de oro en difícil.</p>
+  <p>Cuando ganes uno, plántate para guardarlo: si Barbabola te despluma, lo pierdes. La chapa es de cobre en fácil, de plata en medio y de oro en difícil.</p>
   <ul id="vitrina"></ul>
   <footer>
     <form method="dialog"><button class="ficha roja" id="cerrar-logros">Cerrar</button></form>
@@ -112,12 +117,13 @@
   <h2 id="creditos-titulo">Créditos</h2>
   <p>Un juego de <b>buho29</b>, hecho con la ayuda de Claude Opus 5.6 (Anthropic).</p>
   <dl>
-    <dt>Remy</dt><dd>Personaje de <a href="https://www.mixamo.com" target="_blank" rel="noopener">Mixamo</a> (Adobe).</dd>
+    <dt>Barbabola</dt><dd>Modelo creado con <a href="https://triverse.ai" target="_blank" rel="noopener">Triverse</a> (IA), licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, muy modificado: gestos, huesos, texturas y malla. Manos de MakeHuman (CC0). Imágenes de partida, Krea 2 y FLUX.3 Klein (IA local).</dd>
+    <dt>La terraza</dt><dd>Imagen de partida, Nano Banana (IA de Google). Mesa creada con <a href="https://triverse.ai" target="_blank" rel="noopener">Triverse</a> (IA), licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modificada. Vista del puerto y piedra, FLUX.3 Klein y Krea 2 (IA local). Lo demás, modelado en Blender.</dd>
+    <dt>Letreros</dt><dd>FLUX.3 Klein (IA local), a partir de una imagen de ChatGPT (IA de OpenAI).</dd>
     <dt>Movimientos</dt><dd>Las manos salen de vídeos hechos con Muse Video (Meta), captadas con RGB MoCap y ViDiHand2 (IA local, modelos abiertos). Animación terminada en Blender.</dd>
-    <dt>Imágenes</dt><dd>Krea 2, BiRefNet y CHORD, en ComfyUI (IA local, modelos abiertos). La gente del bar es inventada.</dd>
-    <dt>Gorro de Navidad</dt><dd>Pixal3D, en ComfyUI (IA local, modelo abierto).</dd>
-    <dt>Sonido</dt><dd><a href="https://soundza.com" target="_blank" rel="noopener">Soundza</a>. La voz de Remy, la música y algunos efectos están hechos con IA.</dd>
-    <dt>Tipografía</dt><dd><a href="https://fonts.google.com/specimen/Cuprum" target="_blank" rel="noopener">Cuprum</a>, de Jovanny Lemonad. Licencia SIL OFL 1.1.</dd>
+    <dt>Imágenes</dt><dd>Krea 2 y BiRefNet, en ComfyUI (IA local, modelos abiertos). La gente del puerto es inventada.</dd>
+    <dt>Sonido</dt><dd><a href="https://soundza.com" target="_blank" rel="noopener">Soundza</a>. La voz de Barbabola, la música y algunos efectos están hechos con IA.</dd>
+    <dt>Tipografía</dt><dd><a href="https://fonts.google.com/specimen/Lilita+One" target="_blank" rel="noopener">Lilita One</a>, de Juan Montoreano; <a href="https://fonts.google.com/specimen/Baloo+2" target="_blank" rel="noopener">Baloo 2</a>, de Ek Type, y <a href="https://fonts.google.com/specimen/Cuprum" target="_blank" rel="noopener">Cuprum</a>, de Jovanny Lemonad. Licencia SIL OFL 1.1.</dd>
     <dt>Motor 3D</dt><dd><a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a>, © 2010-2026 three.js authors. Licencia MIT.</dd>
   </dl>
   <form method="dialog"><button class="ficha roja" autofocus>Cerrar</button></form>

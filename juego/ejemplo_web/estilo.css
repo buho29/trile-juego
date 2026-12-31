@@ -103,7 +103,7 @@ input[type=range]{--v:1;-webkit-appearance:none;appearance:none;margin:0;height:
 .elige-modo .cambiar{margin:8px 0 0!important;padding:4px 0;font-size:17px;line-height:1.25;text-align:left;color:#ffcf5c;text-decoration-color:#ffcf5c}
 #descanso .elige-modo{margin-top:12px;font-size:clamp(18px,1.7vw,21px)}
 #dificultad{width:min(94vw,860px);margin-bottom:max(3vh,14px);padding:clamp(18px,2.4vw,30px)}
-#dificultad::backdrop{background:linear-gradient(#060b0c00 30%,#060b0cb8 70%)}      /* que se vea la cara de Remy */
+#dificultad::backdrop{background:linear-gradient(#060b0c00 30%,#060b0cb8 70%)}      /* que se vea la cara de Barbabola */
 #dificultad h2{margin-bottom:24px}
 .cartas{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .cartas label{display:grid;justify-items:center;align-content:start;gap:3px;padding:20px 14px 18px;border-radius:13px;text-align:center;color:#1a2426;background:linear-gradient(100deg,#f7f2e4,#e9dfc6);box-shadow:0 10px 22px #0008;filter:brightness(.72);transition:transform .22s var(--salta),filter .2s,box-shadow .2s}
@@ -185,7 +185,7 @@ body:has(#saltar:not([hidden])) #marcador{opacity:0}      /* en el tutorial y la
 .moneda:active .disco{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--cara) 58%,#000),0 4px 10px #000a,inset 0 1.5px 1px #ffffff70}
 .moneda.marcada .disco{outline:2.5px solid #ffcf5c;outline-offset:3px}
 .moneda:is(:hover,.marcada) small{color:#ffcf5c}
-#banca{margin:0;font-size:clamp(16px,1.25vw,18px);color:var(--humo)}#banca b{color:var(--marfil)}
+
 #plantarse{max-width:236px;line-height:1.5;text-align:right;text-wrap:balance;padding:8px 0;font-size:clamp(16px,1.25vw,18px);color:var(--humo)}#plantarse:hover{color:var(--marfil)}#plantarse b{color:inherit}
 dd .enlace{display:block;padding:2px 0;font-size:inherit;line-height:1.2;color:var(--humo)}dd .enlace:hover{color:var(--marfil)}#borrar-record:disabled{text-decoration:none;cursor:default}
 .enlace.duda,#plantarse.duda,#borrar-record.duda,#borrar-logros.duda{color:#ffcf5c;text-decoration-color:#ffcf5c}

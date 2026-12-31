@@ -1,0 +1,102 @@
+{
+ "paco": {
+  "modelo": "Krea 2 turbo",
+  "tamaño": [
+   832,
+   1024
+  ],
+  "semilla": 2112,
+  "pasos": 8,
+  "texto": "Stylized 3D animated family movie character, Pixar style, soft sculpted shapes, exaggerated appealing proportions, big head, big expressive eyes, high quality 3D render, subsurface skin, clean smooth surfaces, rich detailed fabrics. Chest-up portrait of one person leaning in towards the camera as if whispering a secret to the viewer, body turned slightly to the left, one single hand raised and cupped beside the mouth, the mouth still visible, eyes looking straight at the viewer. Warm golden late-afternoon sunlight from the upper left, soft light-blue sky fill in the shadows, warm rim light on the shoulder. The whole head, hair and hat fully inside the frame with empty space above. Isolated on a completely plain flat medium grey studio background, everything in sharp focus, no text, no props. The person is Paco, a seventy-year-old weathered old sea dog of a Caribbean pirate harbour: simple rolled-up navy blue knitted fisherman beanie without visor, big bushy white beard and moustache, bushy white eyebrows, big round red nose, deep wrinkles around the eyes, squinting sly knowing look with half-closed eyelids and one raised eyebrow, crooked half smile holding a small curved wooden pipe in the corner of the mouth opposite to the hand, dark navy wool sailor coat with brass buttons over a cream knitted turtleneck sweater."
+ },
+ "juani": {
+  "modelo": "Krea 2 turbo",
+  "tamaño": [
+   832,
+   1024
+  ],
+  "semilla": 2222,
+  "pasos": 8,
+  "texto": "Stylized 3D animated family movie character, Pixar style, soft sculpted shapes, exaggerated appealing proportions, big head, big expressive eyes, high quality 3D render, subsurface skin, clean smooth surfaces, rich detailed fabrics. Chest-up portrait of one person leaning in towards the camera as if whispering a secret to the viewer, body turned slightly to the left, one single hand raised and cupped beside the mouth, the mouth still visible, eyes looking straight at the viewer. Warm golden late-afternoon sunlight from the upper left, soft light-blue sky fill in the shadows, warm rim light on the shoulder. The whole head, hair and hat fully inside the frame with empty space above. Isolated on a completely plain flat medium grey studio background, everything in sharp focus, no text, no props. The person is Juani, a seventy-year-old grandmother with an old wrinkled face, veteran tavern keeper of an old Caribbean pirate harbour: deep wrinkles on the forehead and cheeks, bags under the eyes, sagging cheeks and double chin, small eyes with heavy eyelids, big nose, mostly grey hair with some auburn left, gathered in a bun under a red headscarf with small white dots, big golden hoop earrings, red lipstick, gossiping mischievous smile with one eyebrow raised high, cream linen peasant blouse with puffy sleeves closed at the neck, a knitted wine red shawl over the shoulders and a dark green laced bodice."
+ },
+ "rizos": {
+  "modelo": "Krea 2 turbo",
+  "tamaño": [
+   832,
+   1024
+  ],
+  "semilla": 2312,
+  "pasos": 8,
+  "texto": "Stylized 3D animated family movie character, Pixar style, soft sculpted shapes, exaggerated appealing proportions, big head, big expressive eyes, high quality 3D render, subsurface skin, clean smooth surfaces, rich detailed fabrics. Chest-up portrait of one person leaning in towards the camera as if whispering a secret to the viewer, body turned slightly to the left, one single hand raised and cupped beside the mouth, the mouth still visible, eyes looking straight at the viewer. Warm golden late-afternoon sunlight from the upper left, soft light-blue sky fill in the shadows, warm rim light on the shoulder. The whole head, hair and hat fully inside the frame with empty space above. Isolated on a completely plain flat medium grey studio background, everything in sharp focus, no text, no props. The person is Rizos, a skinny cheeky young man of twenty-two, deckhand of an old Caribbean pirate ship: masculine face with long jaw, big nose, thin dark moustache and small goatee stubble, huge mass of dark curly hair bursting out around a red bandana tied on the forehead, light brown skin, one thick eyebrow raised, sly crooked grin showing teeth with one gold tooth, one small gold earring, loose cream linen shirt with wide blue horizontal stripes and an open worn brown leather vest."
+ },
+ "anselmo": {
+  "modelo": "Krea 2 turbo",
+  "tamaño": [
+   832,
+   1024
+  ],
+  "semilla": 2402,
+  "pasos": 8,
+  "texto": "Stylized 3D animated family movie character, Pixar style, soft sculpted shapes, exaggerated appealing proportions, big head, big expressive eyes, high quality 3D render, subsurface skin, clean smooth surfaces, rich detailed fabrics. Chest-up portrait of one person leaning in towards the camera as if whispering a secret to the viewer, body turned slightly to the left, one single hand raised and cupped beside the mouth, the mouth still visible, eyes looking straight at the viewer. Warm golden late-afternoon sunlight from the upper left, soft light-blue sky fill in the shadows, warm rim light on the shoulder. The whole head, hair and hat fully inside the frame with empty space above. Isolated on a completely plain flat medium grey studio background, everything in sharp focus, no text, no props. The person is Don Anselmo, an elegant sixty-five-year-old retired navy captain in an old Caribbean pirate harbour: long thin face, long pointed nose, powdered white eighteenth-century wig with rolled curls on the sides and a black ribbon, golden monocle on one eye, trimmed white goatee and thin moustache, serious confident look with one eyebrow raised, royal blue eighteenth-century captain coat with golden embroidery and golden buttons, white lace cravat."
+ },
+ "paco_espalda": {
+  "modelo": "FLUX.3 Klein",
+  "parte de": [
+   "gente/paco.png"
+  ],
+  "tamaño": [
+   1024,
+   1024
+  ],
+  "semilla": 1,
+  "pasos": 8,
+  "texto": "Show the same character from the reference image, now seen exactly from behind: the camera is directly behind the person, we see only the back of the head, the back of the neck, both shoulders and the upper back. The face is completely hidden, no face, no eyes, no nose visible. Head upright and centered, looking straight ahead away from the camera, both arms down, no hands visible. From behind he wears the same navy blue ribbed knitted beanie with a rolled edge, white hair showing below it on the nape, both ears visible, and the thick turned-down collar and shoulders of the same dark navy wool sailor coat. Same stylized 3D animated family movie look, same materials and colors as the reference. Soft warm late-afternoon daylight falling on the back, clearly lit, no dark shadows. The whole head with empty space above it, both shoulders entirely inside the frame with a small margin on each side, the back continues down to the bottom edge. Isolated on a completely plain flat medium grey background, everything in sharp focus, no text."
+ },
+ "juani_espalda": {
+  "modelo": "FLUX.3 Klein",
+  "parte de": [
+   "gente/juani.png"
+  ],
+  "tamaño": [
+   1024,
+   1024
+  ],
+  "semilla": 1,
+  "pasos": 8,
+  "texto": "Show the same character from the reference image, now seen exactly from behind: the camera is directly behind the person, we see only the back of the head, the back of the neck, both shoulders and the upper back. The face is completely hidden, no face, no eyes, no nose visible. Head upright and centered, looking straight ahead away from the camera, both arms down, no hands visible. From behind she wears the same red headscarf with small white dots, tied with a knot at the nape with its triangular point hanging, a low round bun of grey hair showing under it, small golden hoop earrings at both sides, and the same wine red knitted shawl over the shoulders of the cream linen blouse. Same stylized 3D animated family movie look, same materials and colors as the reference. Soft warm late-afternoon daylight falling on the back, clearly lit, no dark shadows. The whole head with empty space above it, both shoulders entirely inside the frame with a small margin on each side, the back continues down to the bottom edge. Isolated on a completely plain flat medium grey background, everything in sharp focus, no text."
+ },
+ "rizos_espalda": {
+  "modelo": "FLUX.3 Klein",
+  "parte de": [
+   "gente/rizos.png"
+  ],
+  "tamaño": [
+   1024,
+   1024
+  ],
+  "semilla": 1,
+  "pasos": 8,
+  "texto": "Show the same character from the reference image, now seen exactly from behind: the camera is directly behind the person, we see only the back of the head, the back of the neck, both shoulders and the upper back. The face is completely hidden, no face, no eyes, no nose visible. Head upright and centered, looking straight ahead away from the camera, both arms down, no hands visible. From behind he wears the same red bandana tied with a knot at the back of the head with two loose tails, a huge mass of dark curly hair bursting out below and at both sides, and the back of the same worn brown leather vest over the cream linen shirt with wide blue horizontal stripes. Same stylized 3D animated family movie look, same materials and colors as the reference. Soft warm late-afternoon daylight falling on the back, clearly lit, no dark shadows. The whole head with empty space above it, both shoulders entirely inside the frame with a small margin on each side, the back continues down to the bottom edge. Isolated on a completely plain flat medium grey background, everything in sharp focus, no text.",
+  "y después": {
+   "parte de": [
+    "lo que salió del texto anterior"
+   ],
+   "semilla": 1,
+   "pasos": 8,
+   "texto": "The same image, with only one change: the grey-brown bald cap on top of the head is replaced by the same red bandana cloth, which now covers the whole crown of the head in one smooth piece of red fabric with soft folds going to the knot. The head is fully wrapped in the red bandana from the forehead to the knot. Keep exactly the same knot and two loose red tails, the same dark curly hair at both sides and below, the same leather vest, the same striped shirt, the same position, size, light and plain grey background."
+  }
+ },
+ "anselmo_espalda": {
+  "modelo": "FLUX.3 Klein",
+  "parte de": [
+   "gente/anselmo.png"
+  ],
+  "tamaño": [
+   1024,
+   1024
+  ],
+  "semilla": 1,
+  "pasos": 8,
+  "texto": "Show the same character from the reference image, now seen exactly from behind: the camera is directly behind the person, we see only the back of the head, the back of the neck, both shoulders and the upper back. The face is completely hidden, no face, no eyes, no nose visible. Head upright and centered, looking straight ahead away from the camera, both arms down, no hands visible. From behind he wears the same powdered white eighteenth-century wig with horizontal rolled curls at both sides and a long ponytail tied at the nape with a big black ribbon bow, and the back of the same royal blue captain coat with a high collar with golden embroidery. Same stylized 3D animated family movie look, same materials and colors as the reference. Soft warm late-afternoon daylight falling on the back, clearly lit, no dark shadows. The whole head with empty space above it, both shoulders entirely inside the frame with a small margin on each side, the back continues down to the bottom edge. Isolated on a completely plain flat medium grey background, everything in sharp focus, no text."
+ }
+}

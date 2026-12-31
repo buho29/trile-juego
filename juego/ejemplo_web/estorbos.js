@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { RUIDO, MIRA } from './glsl.js';
 import { dibujo, redondo } from './copas.js';
+import { arte } from './escena.js';
 
 const { sin, cos, abs, exp, floor, ceil, min, max, hypot, atan2, PI, random } = Math;
 const { smoothstep, smootherstep, lerp, clamp } = THREE.MathUtils;
@@ -17,6 +18,7 @@ const V2 = (...a) => new THREE.Vector2(...a), V3 = (...a) => new THREE.Vector3(.
 const lista = (n, hacer) => Array.from({ length: n }, (_, i) => hacer(i));
 const entre = (a, b) => a + (b - a) * random(), uno = de => de[floor(random() * de.length)];
 const MESA = -0.3413, SITIOS = ['A', 'B', 'C'], RAD = PI / 180;
+const SUELO = -1.005, TABLA = { x: 0.90, delante: -1.20 };      // hasta dónde llega el tablero, a los lados y hacia ti
 // Vasos que van por la mesa de un sitio a otro
 const enMarcha = ({ sitios, casa }) => SITIOS.filter(s => {
   const p = sitios[s].position, c = casa[s];
@@ -120,7 +122,7 @@ export const ESTORBOS = {
       return {
         u: { limpio: { value: limpio } },
         mueve(dt, f, nota, s) {
-          if (!ola) {                                          // sale de la boca de Remy y en un momento llega a toda la pantalla
+          if (!ola) {                                          // sale de la boca de Barbabola y en un momento llega a toda la pantalla
             const p = m.enPantalla(m.trile.enlaces.hueso.Head.getWorldPosition(V3()), 0.05);
             boca.set(clamp(p.x, -m.ancho / 2, m.ancho / 2), p.z > 0 ? clamp(p.y, -0.5, 0.5) : 0.3);
             antes.copy(m.raton);
@@ -257,37 +259,17 @@ vec3 chorro(vec2 d, float h, float edad) {
   mirones: { grupo: 'Por delante', nombre: 'Mirones', nota: 'La gente se te pone delante. Gira la cámara para ver por un lado.',
     glsl: `
 uniform vec4 gente[2];                                        // centro de la cabeza, su alto y quién es
-float elipse(vec2 p, vec2 c, vec2 r) { p = (p - c) / r; float l = length(p); return l * (l - 1.) / max(length(p / r), 1e-4); }
-float une(float a, float b, float k) { float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
-// Cabeza y hombros por detrás, en altos de cabeza. x: distancia al borde (dentro, negativa); y: 0 piel, 1 pelo o gorro, 2 ropa
-vec2 nuca(vec2 p, float quien) {
-  vec2 q = vec2(abs(p.x), p.y);
-  float craneo = une(elipse(p, vec2(0., .07), vec2(.365, .42)), elipse(p, vec2(0., -.17), vec2(.315, .33)), .06);
-  float piel = min(craneo, elipse(q, vec2(.372, -.07), vec2(.052, .108)));
-  piel = une(piel, max(q.x - .20 - .16 * smoothstep(-.44, -.84, p.y), abs(p.y + .60) - .34), .05);
-  float ropa = elipse(p, vec2(0., -1.45), vec2(1.16, .74)), pelo;
-  if (quien < .5) pelo = max(craneo - .010, p.y + .06 - .34 * q.x * q.x);                                                            // calvo por arriba
-  else if (quien < 1.5) pelo = min(min(max(craneo - .035, -.36 - p.y + .9 * q.x * q.x), elipse(p, vec2(.01, .56), vec2(.185, .155))), elipse(q, vec2(.33, -.02), vec2(.07, .20)));     // moño
-  else if (quien < 2.5) { vec2 g = p - vec2(.05, .35); g = vec2(g.x * .97 + g.y * .24, g.y * .97 - g.x * .24); pelo = min(min(une(elipse(g, vec2(.03, .0), vec2(.455, .185)), elipse(g, vec2(-.10, .05), vec2(.30, .17)), .06), max(abs(g.x + .06) - .015, abs(g.y - .235) - .035)), max(craneo - .018, abs(p.y - .02) - .25)); }      // boina
-  else pelo = elipse(p, vec2(0., .10), vec2(.56, .57)) - .055 * ruido(p * 13. + quien) - .02 * ruido(p * 31.);                                              // rizos
-  return pelo < min(piel, ropa) || pelo < 0. ? vec2(min(pelo, min(piel, ropa)), 1.) : ropa < piel ? vec2(ropa, 2.) : vec2(piel, 0.);
-}`,
+uniform sampler2D espaldas;`,
     pinta: `
   for (int i = 0; i < 2; i++) if (gente[i].z > 0.) {
     vec2 d = (p - gente[i].xy) / gente[i].z; float quien = gente[i].w;
-    if (d.y > .85 || abs(d.x) > 1.35) continue;
-    vec2 s = nuca(d, quien); float e = .012;
-    if (s.x > .05) continue;
-    vec2 n = vec2(nuca(d + vec2(e, 0.), quien).x, nuca(d + vec2(0., e), quien).x) - s.x; n /= max(length(n), 1e-4);
-    float hebras = quien < .5 || quien > 2.5 ? ruido(d * 34.) * .6 + ruido(d * vec2(80., 40.)) * .4 : ruido(vec2(atan(d.x, d.y + .6) * 46., length(d) * 5.) + quien * 7.);
-    vec3 tono = s.y < .5 ? vec3(.34, .17, .10) : s.y > 1.5 ? (quien < .5 ? vec3(.10, .13, .17) : quien < 1.5 ? vec3(.20, .05, .06) : quien < 2.5 ? vec3(.12, .13, .09) : vec3(.24, .15, .04))
-      : (quien < .5 ? vec3(.075, .060, .048) : quien < 1.5 ? vec3(.19, .075, .028) : quien < 2.5 ? vec3(.055, .065, .095) : vec3(.085, .048, .030)) * (s.y > .5 ? .45 + hebras : 1.);
-    float bulto = smoothstep(0., -.30, s.x), canto = smoothstep(-.085, -.004, s.x) * max(dot(n, normalize(vec2(.35, 1.))) * .75 + .25, 0.);
-    vec3 cabeza = tono * (.055 + .10 * bulto * (.6 + .4 * d.y)) + (tono * .8 + .05) * vec3(1., .74, .46) * canto * (.75 + .5 * hebras);
-    c = mix(c, cabeza, smoothstep(.030, -.022, s.x));
+    if (d.y > .60 || abs(d.x) > .82) continue;
+    vec2 a = clamp(vec2(d.x / 1.652 + .5, (d.y + 1.044) / 1.652), .003, .997);
+    vec4 b = textureLod(espaldas, (a + vec2(mod(quien, 2.), 1. - floor(quien * .5))) * .5, 0.);
+    c = mix(c, b.rgb * .82, b.a);
   }`,
     crea(m) {
-      const gente = [V4(), V4()], ALTO = 0.256, LEJOS = 0.625, CORONILLA = [0.49, 0.70, 0.56, 0.66];       // metros que mide una cabeza, a qué parte del camino entre el ojo y los vasos está, y hasta dónde llega el pelo de cada uno
+      const gente = [V4(), V4()], ALTO = 0.256, LEJOS = 0.625, CORONILLA = 0.55;       // metros que mide una cabeza, a qué parte del camino entre el ojo y los vasos está, y hasta dónde llega el pelo
       const mirones = gente.map(() => ({ quien: floor(random() * 4), sitio: V3(), paso: V3(), fuera: true, vino: false, lado: 0, lejos: 1, t: 0, fin: 0, entra: 1, sale: 1, queda: 1 })), v = V3();
       // Llega uno. Se te pone delante de donde mires, y ahí se queda aunque gires la cámara: así se puede ver por un lado.
       // Con poca fuerza solo asoma la coronilla, más hacia un lado, y tarda en volver; con toda, te tapa de lleno y casi no descansa
@@ -304,7 +286,7 @@ vec2 nuca(vec2 p, float quien) {
         Object.assign(q, { t: 0, entra, sale, queda, fin: entra + queda, libre: s ? entre(0.3, 0.8) + tarda : entre(0.5, 1.5) * (1.8 - 1.5 * f), pausa: q.vino ? tarda : 0, vino: true, lado: uno([-1, 1]) });
       };
       return {
-        u: { gente: { value: gente } },
+        u: { gente: { value: gente }, espaldas: { value: ESPALDAS } },
         mueve(dt, f, nota, s) {
           for (const [i, q] of mirones.entries()) {
             const viene = s ? s.abierta && i < s.cuantos : !i || f > 0.55;
@@ -323,7 +305,7 @@ vec2 nuca(vec2 p, float quien) {
             const deja = smoothstep(p.z / q.lejos, 0.35, 0.65);             // si te acercas mucho a él, se quita
             const sube = q.lado ? (1 - (1 - clamp(q.t / q.entra, 0, 1)) ** 3) * (1 - smootherstep(q.t, q.fin, q.fin + q.sale)) * nota * deja : 0;
             const alto = ALTO * m.lente / max(p.z, 0.1);
-            gente[i].set(p.x + 0.29 * alto * q.lado * (1 - sube), lerp(-0.5 - alto * 0.8, p.y - alto * CORONILLA[q.quien], sube), sube > 0.001 && p.z > 0.1 ? alto : 0, q.quien);
+            gente[i].set(p.x + 0.29 * alto * q.lado * (1 - sube), lerp(-0.5 - alto * 0.8, p.y - alto * CORONILLA, sube), sube > 0.001 && p.z > 0.1 ? alto : 0, q.quien);
           }
         },
         guarda() { for (const q of mirones) { q.fuera = true; q.vino = false; q.lado = 0; } },
@@ -366,30 +348,47 @@ vec4 tira(vec2 p, float n, float paso) {
       return { u: { abierta }, mueve(dt, f, nota) { echada = min(echada + dt / 0.6, 1); abierta.value = 1 - smootherstep(min(echada, nota), 0, 1); }, guarda() { echada = 0; } };
     } },
 
-  confeti: { grupo: 'Por delante', nombre: 'Confeti', nota: 'Cae sin parar y se queda un rato en la mesa, entre los vasos.',
+  confeti: { grupo: 'Por delante', nombre: 'Confeti', nota: 'Llueve sin parar y se queda un rato en la mesa, entre los vasos.',
+    // Lo mueve todo la tarjeta gráfica: cada papel sabe desde el principio dónde va a caer y cuándo, y aquí solo se le dice qué hora es
     crea(m) {
-      const { escena } = m, N = 2400, colores = ['#d3121c', '#d3121c', '#1f7a56', '#1f7a56', '#e8b23a', '#f3ead6', '#2f62c9', '#e4559a'].map(c => new THREE.Color(c));
-      const papeles = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.018, 0.027), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.5 }), N);
-      papeles.frustumCulled = false; papeles.castShadow = papeles.receiveShadow = true;
-      const suelta = (q, arriba) => Object.assign(q, { x: entre(0, 0.62) * entre(-1, 1), z: entre(-1.30, -0.16), y: arriba ? entre(0.30, 0.42) : entre(MESA, 0.42), v: entre(0.24, 0.42), g: entre(0, 6.3), w: uno([-1, 1]) * entre(3, 8), e: entre(0, 6.3), posado: 0, queda: entre(0.6, 3.5) });
-      const trozos = lista(N, i => { papeles.setColorAt(i, uno(colores)); return suelta({}, false); });
-      const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = V3(), S = V3();
+      const { escena } = m, N = 5200, ALTO = 1.5, colores = ['#d3121c', '#d3121c', '#1f7a56', '#1f7a56', '#e8b23a', '#f3ead6', '#2f62c9', '#e4559a'].map(c => new THREE.Color(c));
+      const g = new THREE.InstancedBufferGeometry(), plano = new THREE.PlaneGeometry(0.018, 0.027), sitio = [], aire = [], color = [];
+      g.index = plano.index; g.attributes = { ...plano.attributes }; g.instanceCount = 1;
+      for (let i = 0; i < N; i++) {
+        // sobre la mesa, o por delante de ella; esos siguen hasta el suelo. Al borde no cae ninguno, para que no asome
+        const fuera = random() < 0.28, x = entre(-1, 1) * min(TABLA.x - 0.04, 0.95), z = fuera ? TABLA.delante - entre(0.11, 0.60) : entre(TABLA.delante + 0.03, -0.22), cae = (fuera ? SUELO : MESA) + 0.0008 + 0.0022 * random(), baja = entre(0.38, 0.68), queda = entre(0.8, 4);
+        sitio.push(x, z, cae, random() * ((ALTO - cae) / baja + queda));
+        aire.push(baja, uno([-1, 1]) * entre(3, 8), entre(0, 6.3), queda);
+        color.push(...uno(colores).toArray());
+      }
+      for (const [k, l, n] of [['sitio', sitio, 4], ['aire', aire, 4], ['color', color, 3]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(l), n));
+      const u = { reloj: { value: 0 }, asoma: { value: 0 }, ojo: { value: V3() } };
+      const papel = material => Object.assign(material, { customProgramCacheKey: () => 'confeti', onBeforeCompile(p) {
+        Object.assign(p.uniforms, u);
+        p.vertexShader = `attribute vec4 sitio, aire;      // x, z, dónde cae y cuándo sale; lo que baja por segundo, lo que gira, hacia dónde mira y lo que se queda
+uniform float reloj, asoma; uniform vec3 ojo;
+mat3 gira; vec3 va;
+void papel() {
+  float baja = (${ALTO.toFixed(2)} - sitio.z) / aire.x, pasa = reloj - sitio.w, c = mod(max(pasa, 0.), baja + aire.w + .3), falta = max(baja - c, 0.);
+  float a = aire.y * falta, b = .6 * a, e = aire.z;      // al llegar, todo a cero: tumbado y en su sitio
+  va = vec3(sitio.x + .12 * (sin(.8 * a + e) - sin(e)), sitio.z + aire.x * falta + .015 * sin(1.3 * a) * min(falta * 3., 1.), sitio.y + .045 * (sin(.7 * a + e) - sin(e)));
+  float mide = asoma * step(0., pasa) * smoothstep(0., .1, c) * (1. - smoothstep(baja + aire.w, baja + aire.w + .3, c)) * smoothstep(.12, .25, distance(va, ojo));
+  a -= 1.5707963;
+  gira = mat3(cos(e), 0., -sin(e), 0., 1., 0., sin(e), 0., cos(e)) * mat3(1., 0., 0., 0., cos(a), sin(a), 0., -sin(a), cos(a)) * mat3(cos(b), sin(b), 0., -sin(b), cos(b), 0., 0., 0., 1.) * mide;
+}
+` + p.vertexShader.replace('#include <beginnormal_vertex>', 'papel(); vec3 objectNormal = gira * normal;').replace('#include <begin_vertex>', 'papel(); vec3 transformed = gira * position + va;');
+      } });
+      const papeles = new THREE.Mesh(g, papel(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.5, vertexColors: true })));
+      papeles.customDepthMaterial = papel(new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }));
+      papeles.frustumCulled = papeles.visible = false; papeles.castShadow = papeles.receiveShadow = true;
       escena.add(papeles);
       return {
+        malla: papeles,
         mueve(dt, f, nota) {
-          papeles.visible = nota > 0.01;
-          papeles.count = ceil(N * f);
-          for (let i = 0; i < papeles.count; i++) {
-            const q = trozos[i];
-            if (q.y > MESA + 0.001) {                            // baja dando vueltas y se balancea como un papel
-              q.g += q.w * dt; q.y = max(q.y - q.v * dt * (1 + 0.45 * sin(q.g * 1.3)), MESA + 0.0006 + i * 1e-6);
-              q.x += 0.10 * cos(q.g * 0.8 + q.e) * dt; q.z += 0.08 * sin(q.g * 0.7 + q.e) * dt;
-              E.set(q.g, q.e, q.g * 0.6);
-            } else { q.posado += dt; E.set(-PI / 2, 0, q.e); if (q.posado > q.queda + 0.3) suelta(q, true); }
-            const s = nota * (1 - smoothstep(q.posado, q.queda, q.queda + 0.3)) * smoothstep(P.set(q.x, q.y, q.z).distanceTo(m.camara.position), 0.12, 0.25);
-            papeles.setMatrixAt(i, M.compose(P, Q.setFromEuler(E), S.setScalar(s)));
-          }
-          papeles.instanceMatrix.needsUpdate = true;
+          if (!papeles.visible) u.reloj.value = 0;           // cada vez empieza a llover desde arriba
+          papeles.visible = nota > 0;
+          g.instanceCount = ceil(N * f);
+          u.reloj.value += dt; u.asoma.value = nota; u.ojo.value.copy(m.camara.position);
         },
         guarda() { papeles.visible = false; },
       };
@@ -522,6 +521,10 @@ const mosca = () => dibujo(1024, 256, g => {
     g.restore();
   }
 });
+
+// Los mirones son los cuatro que se acercan a hablarte, vistos por detrás: una imagen con las cuatro espaldas, ya desenfocadas (pirata/puerto/gente.py).
+// Cada una mide 1,65 altos de cabeza
+const ESPALDAS = Object.assign(new THREE.TextureLoader().load(arte('pirata/espaldas.webp')), { colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, minFilter: THREE.LinearFilter });
 
 // De lo que está más lejos a lo que está más cerca del ojo
 const ORDEN = ['reflejo', 'mirones', 'cuentas', 'tinta', 'moscas', 'vaho', 'ciego', 'daltonico', 'vigilancia'];

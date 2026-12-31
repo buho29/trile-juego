@@ -1,4 +1,4 @@
-// Lo que te ofrece Remy: cómo es cada cosa, cómo te la sirve y cómo te la tomas. Las reglas están en main.js y lo que le hacen a la vista, en efectos.js.
+// Lo que te ofrece Barbabola: cómo es cada cosa, cómo te la sirve y cómo te la tomas. Las reglas están en main.js y lo que le hacen a la vista, en efectos.js.
 import * as THREE from 'three';
 import { FPS } from './enlaces.js';
 
@@ -8,7 +8,7 @@ const { lerp } = THREE.MathUtils;
 const suave = x => { x = Math.min(Math.max(x, 0), 1); return x * x * x * (10 - 15 * x + 6 * x * x); };
 
 // Cada una se llama como su efecto. fuera y dentro: perfil del recipiente, [radio, altura] en metros de abajo arriba. Entre 2 y 6 cm de
-// altura mide de radio unos 3,4 cm, como los vasos: así Remy la coge con la misma postura de la mano.
+// altura mide de radio unos 3,4 cm, como los vasos: así Barbabola la coge con la misma postura de la mano.
 // boton y brindis: lo que pone en el botón y lo que se lee al aceptar. volcado: grados que se inclina en la boca. lejos: lo que se queda antes de la boca. sorbo y coge: cómo suena, en sonido.js
 const CORTO = { fuera: [[0, 0], [0.0300, 0], [0.0315, 0.002], [0.0325, 0.022], [0.0328, 0.050]], dentro: [[0.0275, 0.007], [0.0295, 0.010], [0.0307, 0.024], [0.0310, 0.050]] };
 export const COPAS = {
@@ -31,7 +31,7 @@ export const COPAS = {
   pastilla: { nombre: 'una pastilla', boton: 'Tomar', brindis: '¡Buen viaje!', trae: 'pastillas', volcado: 48, sorbos: 1, sorbo: 'pildora', coge: 'sonajero', ...CORTO },
 };
 
-// El recorrido por la mesa: entra desde el fondo, llega a la mano derecha de Remy, él la empuja (hasta SUELTA) y se para delante del jugador
+// El recorrido por la mesa: entra desde el fondo, llega a la mano derecha de Barbabola, él la empuja (hasta SUELTA) y se para delante del jugador
 const ENTRA = V(-1.25, MESA, -0.60), MANO = V(0.27, MESA, -0.515), EMPUJA = V(0.20, MESA, -0.54), DELANTE = V(0, MESA, -0.60), SALE = V(-1.25, MESA, -0.68);
 const LLEGA = 26, PARA = 36, SUELTA = 42, FIN = 68;        // fotogramas del gesto
 const RITMO = 1.15;                                        // velocidad del gesto
@@ -179,7 +179,7 @@ const etiqueta = una(() => dibujo(640, 160, (g, w, h) => {
 // Cada uno mete sus cosas en el recipiente y devuelve las que se come el jugador, en orden
 const MONTON = {
   setas(copa) {
-    // Hacia 0 a 90 grados van los dedos de Remy: ahí, casi rectas. [radio del sombrero, alto, cuánto se dobla, hacia dónde y grados que se tumba]
+    // Hacia 0 a 90 grados van los dedos de Barbabola: ahí, casi rectas. [radio del sombrero, alto, cuánto se dobla, hacia dónde y grados que se tumba]
     return [[0.0170, 0.085, 0.004, 200, 3], [0.0125, 0.055, 0.003, 20, 8], [0.0120, 0.072, -0.003, 75, 8], [0.0135, 0.068, 0.003, 160, 14], [0.0145, 0.058, 0.004, 255, 25], [0.0150, 0.050, -0.003, 310, 27]].map(([R, alto, dobla, hacia, tumba]) => {
       const s = seta(R, alto, dobla), a = hacia * RAD;
       s.position.set(0.008 * Math.cos(a), 0.010, 0.008 * Math.sin(a));
@@ -315,7 +315,7 @@ export class Copas {
 
   viajar(segundos, hacer) { return new Promise(ok => this.viajes.add({ t: 0, segundos, hacer, ok })); }
 
-  // El gesto de Remy y el camino de la copa, un punto por fotograma. Es el mismo para todas
+  // El gesto de Barbabola y el camino de la copa, un punto por fotograma. Es el mismo para todas
   gesto() {
     if (this.hecho) return this.hecho;
     const e = this.trile.enlaces, quieta = e.postura('reposo', 0), coge = e.postura('cruce_CB', e.tramo.cruce_CB.ini), abierta = e.abierta.Right;
@@ -372,7 +372,7 @@ export class Copas {
     });
   }
 
-  // Remy te la sirve (hay que estar en reposo)
+  // Barbabola te la sirve (hay que estar en reposo)
   async servir() {
     const { clip, puntos } = this.gesto(), copa = this.copa = this.lista;
     this.lista = null;

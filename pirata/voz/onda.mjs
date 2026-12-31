@@ -1,0 +1,5 @@
+// Lee un WAV y dice en qué tramos se habla
+import fs from 'node:fs';
+export function wav(f){const b=fs.readFileSync(f);let p=12,hz,ch,bits,d;while(p<b.length-8){const id=b.toString('latin1',p,p+4),n=b.readUInt32LE(p+4);if(id==='fmt '){ch=b.readUInt16LE(p+10);hz=b.readUInt32LE(p+12);bits=b.readUInt16LE(p+22)}if(id==='data'){d=b.subarray(p+8,Math.min(p+8+n,b.length));break}p+=8+n+(n&1)}if(bits!==16)throw Error('bits '+bits);const N=d.length/2/ch|0,x=new Float32Array(N);for(let i=0;i<N;i++){let s=0;for(let c=0;c<ch;c++)s+=d.readInt16LE((i*ch+c)*2);x[i]=s/ch/32768}return {x,hz,ch}}
+// tramos con voz: ventanas de 10 ms por encima del umbral, juntando huecos de menos de `une` s
+export function tramos({x,hz},une=.12,umbral=.012){const w=hz/100|0,on=[];for(let i=0;i+w<=x.length;i+=w){let s=0;for(let k=0;k<w;k++)s+=x[i+k]**2;on.push(Math.sqrt(s/w)>umbral)}const r=[];on.forEach((o,i)=>{if(!o)return;const u=r.at(-1);if(u&&i-u[1]<=une*100)u[1]=i+1;else r.push([i,i+1])});return r.filter(t=>t[1]-t[0]>4).map(t=>t.map(v=>v/100))}

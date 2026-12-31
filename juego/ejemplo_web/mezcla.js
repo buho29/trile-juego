@@ -1,4 +1,4 @@
-// Decide cada mezcla antes de empezarla: qué vasos cambian, cuándo roba Remy o finge y cuándo se nota la sorpresa. Solo números; de moverlo se encarga main.js.
+// Decide cada mezcla antes de empezarla: qué vasos cambian, cuándo roba Barbabola o finge y cuándo se nota la sorpresa. Solo números; de moverlo se encarga main.js.
 import { AJUSTES, SORPRESAS } from './dificultad.js';
 import { LADOS } from './trampa.js';
 
@@ -29,7 +29,7 @@ function inventar(cambios, sitio, roba, puede, primero) {
 }
 
 // Devuelve un cambio de vasos detrás de otro: { de, a, trucos, tapa }. tapa: si la sorpresa se puede notar en ese cambio.
-// La sorpresa nunca tapa el cambio en el que Remy roba. Y no lo delata: cuando no roba, hay otro en el que pasa lo mismo
+// La sorpresa nunca tapa el cambio en el que Barbabola roba. Y no lo delata: cuando no roba, hay otro en el que pasa lo mismo
 export function planear({ cambios, sitio, roba, puede, sorpresa }) {
   const vaho = sorpresa === 'vaho', primero = vaho ? Math.min(1, cambios - 2) : 0;      // las gafas siguen empañadas por lo menos en el primero
   const inventa = si => inventar(cambios, sitio, si, puede, primero), conRobo = () => { let p; do p = inventa(true); while (p.robo < 0); return p; };

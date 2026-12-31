@@ -1,0 +1,5 @@
+// Junta las partes de mide.mjs: node junta.mjs carpeta modelo...
+import fs from 'fs';const [D,...M]=process.argv.slice(2);
+for(const m of M){const R={},peor={},mal={},POR={};let n=0,p=0;for(let i=0;i<5;i++){const x=JSON.parse(fs.readFileSync(`${D}/r/mide_${m}_${i}.json`));n+=x.muestras;p=x.puntos;for(const k in x.R)if(!(R[k]>=x.R[k])){R[k]=x.R[k];peor[k]=x.peor[k]}for(const k in x.mal)mal[k]=(mal[k]??0)+x.mal[k];for(const k in x.POR){const c=POR[k]??={max:0,n:0,en:{}};c.max=Math.max(c.max,x.POR[k].max);c.n+=x.POR[k].n;for(const z in x.POR[k].en)c.en[z]=(c.en[z]??0)+x.POR[k].en[z]}}
+console.log(`== ${m}: ${n} posturas, ${p} puntos de piel`);for(const k of Object.keys(R).sort())console.log('  ',k.padEnd(8),(R[k]*1000).toFixed(1).padStart(5),'mm ',peor[k],'| posturas >4 mm:',mal[k]??0);
+for(const [k,c] of Object.entries(POR).sort((a,b)=>b[1].n-a[1].n).slice(0,9))console.log('      >3 mm',k.padEnd(18),String(c.n).padStart(4),'posturas, hasta',(c.max*1000).toFixed(1),'|',Object.entries(c.en).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x.join(' ×')).join(', '))}

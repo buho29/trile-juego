@@ -1,0 +1,55 @@
+ESTOS SONIDOS NO VAN CON LA LICENCIA DE ESTE REPOSITORIO / THESE SOUNDS ARE NOT UNDER THIS REPOSITORY'S LICENSE
+
+Los sonidos de esta carpeta (y pirata/voz/toma1.wav) son de Soundza y conservan su propia licencia: https://soundza.com/license
+Quien los reciba con este repositorio solo puede usarlos como parte de este juego, incluidas sus copias, forks y versiones modificadas. No se pueden usar por su cuenta ni en otros proyectos, ni repartir sueltos, ni usar para entrenar modelos de IA.
+Los marcados [AI-generated] están hechos con la IA de Soundza y siguen el apartado 3.1 de sus condiciones: https://soundza.com/terms
+
+The sounds in this folder (and pirata/voz/toma1.wav) come from Soundza and keep their own license: https://soundza.com/license
+Anyone who gets them from this repository may use them only as part of this game, including builds, forks and mods of it. They may not be used on their own or in other projects, redistributed as standalone files, or used to train AI models.
+Those marked [AI-generated] were made with Soundza's AI tools and follow Section 3.1 of its terms: https://soundza.com/terms
+
+Free for commercial use, no attribution needed: https://soundza.com/license
+If this project is shared publicly, a link to soundza.com is appreciated, e.g. 'Sound effects: soundza.com'.
+
+Cada archivo es el sonido de Soundza que se indica, recortado, con el volumen igualado y pasado a MP3. Los continuos (roce, bola, gafas, terraza y musica) están preparados para repetirse sin corte.
+
+- pirata.mp3 — voz de Barbabola, hecha con el generador de voz de Soundza (voz «Battle Commander») [AI-generated]
+- acierto.mp3 — "Win Sting (Nylon)" — https://soundza.com/sound/win-sting-nylon
+- aliento.mp3 — "Breath Blow Whoosh" — https://soundza.com/sound/breath-blow-whoosh
+- bocado1.mp3 — "comedy bite chew 01" — https://soundza.com/sound/comedy-bite-chew-01
+- bocado2.mp3 — "comedy bite chew 02" — https://soundza.com/sound/comedy-bite-chew-02
+- bocado3.mp3 — "comedy bite chew 03" — https://soundza.com/sound/comedy-bite-chew-03
+- bostezo.mp3 — "Male Yawn Open Mouth" — https://soundza.com/sound/male-yawn-open-mouth
+- boton.mp3 — "Soft Small Wooden Button Click" — https://soundza.com/sound/soft-small-wooden-button-click [AI-generated]
+- cambio.mp3 — "Short Punch Swish" — https://soundza.com/sound/short-punch-swish
+- calderilla.mp3 — "Coins Shake 4" — https://soundza.com/sound/coins-shake-4
+- comodin.mp3 — "Sparkle Magic Spell" — https://soundza.com/sound/sparkle-magic-spell
+- copa.mp3 — "Glass Jar Set on Wood Table" — https://soundza.com/sound/glass-jar-set-on-wood-table
+- fallo.mp3 — "Horn Fail Wah-Wah Low" — https://soundza.com/sound/horn-fail-wah-wah-low
+- fantasma.mp3 — "Big Sparkle 16" — https://soundza.com/sound/big-sparkle-16
+- frasco1.mp3 — "Pill Bottle Shake 9" — https://soundza.com/sound/pill-bottle-shake-9
+- frasco2.mp3 — "Pill Bottle Shake 7" — https://soundza.com/sound/pill-bottle-shake-7
+- hipo.mp3 — "Adult Male Hiccup" — https://soundza.com/sound/voice-saying-2
+- latido.mp3 — "Deep Heartbeat Hit" — https://soundza.com/sound/deep-heartbeat-hit
+- moneda1.mp3 — "Money 9" — https://soundza.com/sound/money-9
+- moneda2.mp3 — "Money 22" — https://soundza.com/sound/money-22
+- moneda3.mp3 — "Money 23" — https://soundza.com/sound/money-23
+- moneda4.mp3 — "Money 29" — https://soundza.com/sound/money-29
+- monton.mp3 — "Coins 4" — https://soundza.com/sound/coins-4-1
+- palmada.mp3 — "Hand Slap Wood Table" — https://soundza.com/sound/hand-slap-wood-table
+- publico.mp3 — "Small Crowd Cheering with Whistles" — https://soundza.com/sound/small-crowd-cheering-with-whistles
+- rasgar.mp3 — "Paper Tear 2" — https://soundza.com/sound/paper-tear-2
+- ropa.mp3 — "Clothes Rustling Swish" — https://soundza.com/sound/clothes-rustling-swish
+- susto.mp3 — "Crowd Gasp" — https://soundza.com/sound/crowd-gasp
+- terraza.mp3 — mezcla de tres: "Seagulls Harbour Pier Ambience" — https://soundza.com/sound/seagulls-harbour-pier-ambience ; "Waves Hitting Harbour Wall Perast Montenegro" — https://soundza.com/sound/waves-hitting-harbour-wall-perast-montenegro ; "Cartoon Chatter Ambience" — https://soundza.com/sound/cartoon-chatter-ambience
+- tragar.mp3 — "Gulp 1" — https://soundza.com/sound/gulp-1
+- trago.mp3 — "Drinking Liquid" — https://soundza.com/sound/drinking-liquid
+
+Generados para este juego con la IA de Soundza (los enlaces caducan el 26-04-2027):
+- bola.mp3 — https://soundza.com/g/cmy6a1vlc002j08jszhrq63ln [AI-generated]
+- gafas.mp3 — https://soundza.com/g/cmy699mie00ay08ifc3w1i9ik [AI-generated]
+- musica.mp3 — https://soundza.com/g/cmy65o49w000w02mx53ujqor1 [AI-generated]
+- roce.mp3 — https://soundza.com/g/cmy65nbmp000t07l7a8zxqw42 [AI-generated]
+- vaso1.mp3 — https://soundza.com/g/cmy65n2rr003908l6fguh5hlk [AI-generated]
+- vaso2.mp3 — https://soundza.com/g/cmy65n2rr003808l6paeuxxop [AI-generated]
+- vaso3.mp3 — https://soundza.com/g/cmy65n2rr003708l63sdaj5vf [AI-generated]

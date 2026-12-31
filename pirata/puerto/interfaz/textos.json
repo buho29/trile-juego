@@ -1,0 +1,136 @@
+{
+ "letrero_perlas": {
+  "parte de": [
+   "guia/referencia_interfaz.jpeg, recorte de «Play» (492, 664, 872, 832) a 2,6 veces"
+  ],
+  "tamaño": [
+   1216,
+   576
+  ],
+  "semilla": 11,
+  "pasos": 8,
+  "texto": "Remove the word from this wooden game sign. The same blank sign, empty wood planks in the middle, with the same thick golden twisted rope frame, the same round wooden sticks along the top and the bottom, the same knots in the four corners, the same glossy pearls and small green leaves on both sides. Isolated on a plain flat light gray background, whole sign visible with an even margin around it, front view, sharp clean high detail stylized 3D cartoon game asset, soft warm light."
+ },
+ "letrero": {
+  "parte de": [
+   "interfaz/letrero_perlas.png"
+  ],
+  "tamaño": [
+   1216,
+   512
+  ],
+  "semilla": 31,
+  "pasos": 8,
+  "texto": "The same wooden sign, without the pearls and without the green leaves: only the clean chocolate brown planks, the round wooden sticks along the top and the bottom, and the same thick golden twisted rope on the left and right sides with the same chunky knots in the four corners. Symmetrical, straight, front view. Isolated on a plain flat light gray background, whole sign visible with an even margin around it, sharp clean high detail stylized 3D cartoon game asset, soft warm light."
+ },
+ "letrero_rojo": {
+  "parte de": [
+   "interfaz/letrero.png"
+  ],
+  "tamaño": [
+   1216,
+   512
+  ],
+  "semilla": 42,
+  "pasos": 8,
+  "texto": "Exactly the same wooden sign with exactly the same rope and knots and the same shape, but all the wooden planks and the two sticks are painted bright glossy red, with the wood grain still visible under the red paint. The rope stays golden. Isolated on the same plain flat light gray background, sharp clean high detail stylized 3D cartoon game asset, soft warm light."
+ },
+ "tablero": {
+  "parte de": [
+   "interfaz/letrero_perlas.png"
+  ],
+  "tamaño": [
+   832,
+   1088
+  ],
+  "semilla": 32,
+  "pasos": 8,
+  "texto": "A tall vertical blank wooden panel in exactly the same style as this sign, without pearls and without leaves: many horizontal chocolate brown planks one above another, a thick round wooden stick along the top edge and another along the bottom edge, the same thick golden twisted rope running straight down the whole left side and the whole right side, the same chunky rope knots in the four corners. Symmetrical, straight, front view. Isolated on a plain flat light gray background, whole panel visible with an even margin around it, sharp clean high detail stylized 3D cartoon game asset, soft warm light."
+ },
+ "tablero_liso": {
+  "parte de": [
+   "interfaz/tablero.png"
+  ],
+  "tamaño": [
+   832,
+   1088
+  ],
+  "semilla": 61,
+  "pasos": 8,
+  "texto": "Exactly the same wooden game panel, with exactly the same golden twisted rope on both sides, the same chunky rope knots in the four corners and the same round wooden sticks along the top and the bottom, in the same place and the same size. Only the middle changes: instead of many planks it is one single big smooth wooden board in one piece, the same warm chocolate brown color, with no plank joints, no gaps, no dark horizontal lines and no edges. On the board there is only a soft, fine, low contrast natural wood grain with gentle wavy flowing lines. Clean and calm surface, evenly lit. Isolated on the same plain flat light gray background, sharp clean high detail stylized 3D cartoon game asset, soft warm light."
+ },
+ "contador": {
+  "parte de": [
+   "guia/referencia_interfaz.jpeg, recorte del contador (8, 4, 372, 152) a 2,8 veces",
+   "interfaz/letrero_perlas.png"
+  ],
+  "tamaño": [
+   1152,
+   512
+  ],
+  "semilla": 33,
+  "pasos": 8,
+  "texto": "The game score panel of the first image, but blank and empty, painted in the clean 3D style of the second image. On top, a long pointed hexagonal carved wooden frame with an empty dark black slot inside, no colors in the slot. Below it, attached to it, a wide panel of dark brown wood planks with no numbers and no coins, with thick golden twisted rope on its left side and its right side, chunky rope knots in the lower corners, and a round wooden stick along the bottom. Symmetrical, straight, front view. Isolated on a plain flat light gray background, whole panel visible with an even margin around it, sharp clean high detail stylized 3D cartoon game asset, soft warm light."
+ },
+ "icono": {
+  "parte de": [
+   "interfaz/letrero_perlas.png"
+  ],
+  "tamaño": [
+   640,
+   640
+  ],
+  "semilla": 34,
+  "pasos": 8,
+  "texto": "One small blank square wooden button with very rounded corners in exactly the same style as this sign, without pearls and without leaves: two chocolate brown planks in the middle and the same thick golden twisted rope all the way around the border. Symmetrical, straight, front view. Isolated on a plain flat light gray background, whole button visible with an even margin around it, sharp clean high detail stylized 3D cartoon game asset, soft warm light."
+ },
+ "pergamino": {
+  "parte de": [
+   "interfaz/letrero_perlas.png"
+  ],
+  "tamaño": [
+   1088,
+   1024
+  ],
+  "semilla": 35,
+  "pasos": 8,
+  "texto": "A big unrolled blank old treasure map parchment hanging between two thick round wooden sticks, one along the top and one along the bottom, in exactly the same style as this sign, without pearls and without leaves: golden twisted rope with chunky knots tied around both ends of each stick. The parchment is clean and empty, warm cream color, slightly torn wavy edges, no drawings and no letters. Symmetrical, straight, front view. Isolated on a plain flat light gray background, whole object visible with an even margin around it, sharp clean high detail stylized 3D cartoon game asset, soft warm light."
+ },
+ "monedas": {
+  "parte de": [
+   "guia/referencia_interfaz.jpeg, recorte de unas monedas (0, 300, 240, 420) a 4 veces"
+  ],
+  "tamaño": [
+   1216,
+   416
+  ],
+  "semilla": 36,
+  "pasos": 8,
+  "texto": "Four round game coins side by side in a row, separated, seen exactly from the front as perfect circles, same chunky glossy cartoon style as these coins: the first one is copper, the second one is silver, the third one is gold, the fourth one is black enamel with a thick gold rim. Each coin has a thick raised shiny rim and a smooth empty blank center with no symbol, no letters and no numbers. Isolated on a plain flat light gray background, sharp clean high detail stylized 3D cartoon game asset, soft warm light."
+ },
+ "rotulo": {
+  "parte de": [
+   "guia/referencia_interfaz.jpeg, recorte de «Play» (492, 664, 872, 832) a 2,6 veces",
+   "interfaz/letrero_perlas.png"
+  ],
+  "tamaño": [
+   1216,
+   768
+  ],
+  "semilla": 41,
+  "pasos": 8,
+  "texto": "A pirate game logo. The wooden sign of the second image, taller, with the single word TRILE written on it in very big capital letters, in the same chunky cream 3D letter style with thick brown sides as the word Play of the first image. On the top center of the sign, a golden pirate skull with two crossed bones, glossy cartoon style. A few shiny gold coins at the two lower corners. The same golden twisted rope, pearls and green leaves. Symmetrical, straight, front view. Isolated on a plain flat light gray background, whole logo visible with an even margin around it, sharp clean high detail stylized 3D cartoon game asset, soft warm light."
+ },
+ "calavera": {
+  "parte de": [
+   "interfaz/rotulo.png"
+  ],
+  "tamaño": [
+   768,
+   640
+  ],
+  "semilla": 51,
+  "pasos": 8,
+  "texto": "Only the golden pirate skull with the two crossed bones from this logo, big, alone, with nothing else: no sign, no wood, no letters, no rope, no coins. Exactly the same glossy golden cartoon style with a dark brown outline. Symmetrical, front view. Isolated on a plain flat light gray background, whole object visible with an even margin around it, sharp clean high detail stylized 3D cartoon game asset, soft warm light."
+ }
+}

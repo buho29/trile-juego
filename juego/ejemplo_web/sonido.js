@@ -1,4 +1,4 @@
-// Todo lo que se oye: efectos, voces, ambiente (el bar) y música, cada uno con su volumen. Las grabaciones están en sonidos/, y de dónde sale cada una, en
+// Todo lo que se oye: efectos, voces, ambiente (la terraza del puerto) y música, cada uno con su volumen. Las grabaciones están en sonidos/, y de dónde sale cada una, en
 // SOUNDZA-LICENSE.txt. Unos pocos ruidos (ruidos.js) no son grabaciones: se calculan al cargar.
 // Están guardadas todas igual de fuertes: lo que se oye cada una se decide aquí, en decibelios (3 más se nota; 10 más suena el doble).
 import { RUIDOS, grabar } from './ruidos.js';
@@ -8,23 +8,25 @@ const GOLPES = {
   acierto: 3.2, fallo: 1.1, palmada: 10.4, susto: 0.4, comodin: 3, rasgar: -0.9, publico: 3.3,
   copa: -0.7, trago: -2.8, bocado1: -1.8, bocado2: -1.8, bocado3: -1.8, frasco1: -7.2, frasco2: -7.2, tragar: -7.2,
   aliento: -4.1, ropa: -12.1, latido: -6, hipo: 4.2, fantasma: -5.3, bostezo: -4.3,
-  ficha1: -13, ficha2: -13, ficha3: -13, ficha4: -13, chapa: -12, arrastra: -22, zoom: -20, corte: -20, rotulador: -29, imprime: -30, sello: -15,
+  chapa: -12, arrastra: -22, zoom: -20, corte: -20, rotulador: -29, sello: -15,
+  moneda1: -13.5, moneda2: -13.5, moneda3: -13.5, moneda4: -13.5, calderilla: -17, monton: -11,      // los doblones
 };
-const VOZ = -9;                            // decibelios de la voz de Remy
+const CAE = ['moneda1', 'moneda2', 'moneda3', 'moneda4'];      // una moneda que cae
+const VOZ = -9, HABLA = 'pirata';      // la voz: sus decibelios y su grabación
 // Lo que suena sin parar mientras algo se mueve. claro: lo agudo que suena despacio, en hercios (más deprisa, más agudo)
 const ROCES = {
   A: { de: 'roce', db: -10.6 }, B: { de: 'roce', db: -10.6 }, C: { de: 'roce', db: -10.6 },
   bola: { de: 'bola', db: -10.4 }, copa: { de: 'roce', db: -10.2 }, gafas: { de: 'gafas', db: -9.7, claro: 6000 },
 };
 // Lo que suena siempre de fondo, cada cosa en su canal
-const FONDOS = { musica: { canal: 'musica', db: -1.3 }, murmullo: { canal: 'ambiente', db: -11.2 } };
+const FONDOS = { musica: { canal: 'musica', db: -1.3 }, terraza: { canal: 'ambiente', db: -15.7 } };
 // Lo que dura cada vuelta de lo que se repite, en segundos. En el archivo hay MARGEN de más por delante y por detrás
-const VUELTAS = { roce: 3.842154195, bola: 1.356530612, gafas: 2.257006803, murmullo: 60, musica: 26.180952381 };
+const VUELTAS = { roce: 3.842154195, bola: 1.356530612, gafas: 2.257006803, terraza: 60, musica: 26.180952381 };
 const MARGEN = 0.1;
-// Volumen de fábrica de cada canal: la música y el bar empiezan a 0,7 para poder subirlos también
+// Volumen de fábrica de cada canal: la música y el ambiente empiezan a 0,7 para poder subirlos también
 const DE_FABRICA = { general: 1, musica: 0.7, efectos: 1, voces: 0.8, ambiente: 0.7 };
 
-const archivo = n => window.TRILE_SONIDOS?.[n + '.mp3'] ?? new URL(`./sonidos/${n}.mp3`, document.baseURI).href;      // dentro de trile.html van incrustados
+const archivo = n => window.TRILE_SONIDOS?.[n + '.mp3'] ?? new URL(`./sonidos/${n}.mp3`, document.baseURI).href;      // dentro de pirata.html van incrustados
 const clave = canal => canal === 'general' ? 'trile.volumen' : 'trile.volumen.' + canal;
 const fuerza = db => 10 ** (db / 20);
 const uno = (...lista) => lista[Math.floor(Math.random() * lista.length)];
@@ -61,10 +63,10 @@ export class Sonido {
     this.rodar();
   }
 
-  // Todo lo que dice Remy, en una sola grabación. Va aparte: es la más larga y no tiene que retrasar a las demás
+  // Todo lo que dice quien reparte, en una sola grabación. Va aparte: es la más larga y no tiene que retrasar a las demás
   async cargarVoz() {
-    try { this.grabado.remy = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(await (await fetch(archivo('remy'))).arrayBuffer()); }
-    catch (e) { console.warn('Sin la voz de Remy', e); }
+    try { this.grabado[HABLA] = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(await (await fetch(archivo(HABLA))).arrayBuffer()); }
+    catch (e) { console.warn('Sin la voz de ' + HABLA, e); }
   }
 
   // Los navegadores solo dejan sonar después de un clic
@@ -167,12 +169,12 @@ export class Sonido {
     s.start(this.ctx.currentTime + cuando, this.entra[n]);
   }
 
-  // Una frase de Remy: de qué segundo de su grabación, y cuánto dura (voz.js). lado, de -1 a 1. Si estaba diciendo otra, la deja
+  // Una frase de Barbabola: de qué segundo de su grabación, y cuánto dura (voz.js). lado, de -1 a 1. Si estaba diciendo otra, la deja
   decir({ de, dura }, lado = 0) {
     this.callarVoz();
-    if (!this.ctx || de === null || !this.grabado.remy) return;
+    if (!this.ctx || de === null || !this.grabado[HABLA]) return;
     const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), pan = c.createStereoPanner();
-    s.buffer = this.grabado.remy; g.gain.value = fuerza(VOZ); pan.pan.value = Math.max(-0.7, Math.min(0.7, lado));
+    s.buffer = this.grabado[HABLA]; g.gain.value = fuerza(VOZ); pan.pan.value = Math.max(-0.7, Math.min(0.7, lado));
     s.connect(g).connect(pan).connect(this.boca);
     s.start(0, de, dura);
     this.hablando = { s, g };
@@ -196,7 +198,7 @@ export class Sonido {
   comodin() { this.toca('comodin'); }
   gastar() { this.toca('rasgar'); }
 
-  // Lo que ofrece Remy
+  // Lo que ofrece Barbabola
   cristal() { this.toca('copa'); }
   trago() { this.toca('trago'); }
   mordisco() { this.bocados = (this.bocados ?? 0) % 3 + 1; this.toca('bocado' + this.bocados); }
@@ -209,18 +211,25 @@ export class Sonido {
   fantasma(f) { this.toca('fantasma', { f }); }
   bostezo(f) { this.toca('bostezo', { f }); }
 
-  // El dinero: una ficha que cae, un montón que se posa o que se arrastra
-  ficha() { this.toca(uno('ficha1', 'ficha2', 'ficha3', 'ficha4'), { f: 0.7 + 0.5 * Math.random(), tono: 0.94 + 0.12 * Math.random() }); }
-  fichas(n = 3) { for (let i = 0; i < n; i++) this.toca(uno('ficha1', 'ficha2', 'ficha3', 'ficha4'), { cuando: 0.09 * (1 - 0.62 ** i) / 0.38, f: 0.85 ** i, tono: 0.94 + 0.12 * Math.random() }); }
+  // El dinero: una moneda que cae, un montón que se posa o que se arrastra
+  ficha() { this.toca(uno(...CAE), { f: 0.7 + 0.5 * Math.random(), tono: 0.94 + 0.12 * Math.random() }); }
+  fichas(n = 3) { for (let i = 0; i < n; i++) this.toca(uno(...CAE), { cuando: 0.09 * (1 - 0.62 ** i) / 0.38, f: 0.85 ** i, tono: 0.94 + 0.12 * Math.random() }); }
   // Las chapas de los logros, una detrás de otra
   chapa(n = 1) { for (let i = 0; i < Math.min(n, 4); i++) this.toca('chapa', { cuando: 0.13 * i, f: 0.9 ** i, tono: 0.95 + 0.05 * i + 0.04 * Math.random() }); }
-  arrastra(dura) { this.toca('arrastra', { tono: 0.9 / Math.max(dura, 0.3) * 0.98 }); }
+  // Los cofres: monedas que se mueven dentro (n: cuánto baja o sube el montón, de 0 a 1) y una tapa que se cierra
+  monedas(n) { this.toca(n < 0.12 ? 'calderilla' : 'monton', { f: 0.6 + 0.6 * Math.min(n, 1), tono: 0.92 + 0.12 * Math.random() }); }
+  tapa() { this.toca('palmada', { f: 0.55, tono: 0.70 }); this.toca('vaso2', { cuando: 0.015, f: 1.3, tono: 0.62 }); }
+  arrastra(dura) {
+    const tono = 0.9 / Math.max(dura, 0.3) * 0.98;
+    this.toca('arrastra', { tono });
+    this.toca('calderilla', { tono: Math.min(tono, 1.25), cuando: 0.03 });      // las monedas, que tintinean
+  }
 
   // La repetición y la cuenta
   zoom() { this.toca('zoom'); }
   corte() { this.toca('corte'); }
   rotulador() { this.toca('rotulador', { tono: 0.92 + 0.16 * Math.random() }); }
-  imprime() { this.toca('imprime'); }
+  imprime() { this.toca('ropa', { f: 1.5, tono: 0.72 }); }      // el pergamino de la cuenta, que se desenrolla
   sello() { this.toca('sello'); }
 
   aliento() { this.toca('aliento'); }

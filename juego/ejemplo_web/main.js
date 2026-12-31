@@ -1,14 +1,15 @@
 // Las reglas del juego: apuestas, enseña la bola, mezcla y eliges vaso, o le pillas haciendo trampas. Cada acierto sube la velocidad.
-// La partida acaba cuando te plantas, cuando te quedas sin dinero o cuando se queda sin nada Remy.
+// La partida acaba cuando te plantas, cuando te quedas sin dinero o cuando se queda sin nada Barbabola.
 import * as THREE from 'three';
 import { Trile, SITIOS } from './trile.js';
 import { FPS } from './enlaces.js';
 import { ROBO, PESCA, LADOS } from './trampa.js';
 import { Camara } from './camara.js';
-import { montarEscena, vestirMesa, arte } from './escena.js';
-import { ponerGorro } from './gorro.js';
+import { arte } from './escena.js';
+import { montarPuerto } from './puerto.js';
 import { Sonido } from './sonido.js';
-import { ui, euros } from './interfaz.js';
+import { ui } from './interfaz.js';
+import { NOMBRE, enDinero, enCorto } from './tema.js';
 import { INVITACIONES, DEV } from './ajustes.js';
 import { AJUSTES, SORPRESAS, GANCHO, MODOS, CLAVES, modo, ponerModo } from './dificultad.js';
 import { CHAPAS, comoSeGana, esNuevo, ganados } from './logros.js';
@@ -20,20 +21,14 @@ import { Efectos } from './efectos.js';
 import { Copas, COPAS } from './copas.js';
 import { Fichas, SITIO } from './fichas.js';
 import { Vida, CARAS } from './vida.js';
-import { REMY, GENTE } from './frases.js';
+import { DICHOS, GENTE } from './frases.js';
 import { Corrillo } from './gancho.js';
 import { Repeticion } from './repeticion.js';
 
-const NAVIDAD = { desde: [20, 12], hasta: [8, 1] };          // día y mes en que Remy lleva el gorro, los dos incluidos
 // Lo difícil que es cada nivel: los números están en ajustes.js
 const velocidad = n => Math.min(AJUSTES.velocidad + (n - 1) * AJUSTES.porNivel, AJUSTES.maxima);
 const cambiosDe = n => Math.round(AJUSTES.cambios + (n - 1) * AJUSTES.cambiosPorNivel);
 const azar = lista => lista[Math.floor(Math.random() * lista.length)];
-
-const esNavidad = () => {
-  const hoy = new Date(), n = ([dia, mes]) => mes * 100 + dia, d = n([hoy.getDate(), hoy.getMonth() + 1]);
-  return d >= n(NAVIDAD.desde) || d <= n(NAVIDAD.hasta);     // pasa por fin de año
-};
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -45,26 +40,32 @@ const ajustar = () => { renderer.setSize(innerWidth, innerHeight); control.encaj
 addEventListener('resize', ajustar);
 ajustar();
 
+// La terraza y Barbabola. TRILE_GLB: el modelo que ha incrustado empaquetar.js
 const [bar, trile] = await Promise.all([
-  montarEscena(renderer),
-  Trile.cargar(window.TRILE_GLB ?? '../assets/trile.glb'),   // TRILE_GLB: modelo incrustado por empaquetar.js
+  montarPuerto(renderer),
+  Trile.cargar(window.TRILE_GLB ?? '../assets/pirata.glb'),
 ]);
 const { escena, tono } = bar;
 trile.escena.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
 escena.add(trile.escena);
 trile.escena.updateMatrixWorld(true);
-if (esNavidad()) await ponerGorro(trile.escena, arte('gorro.glb'));
-vestirMesa(trile.escena, bar, renderer.capabilities.getMaxAnisotropy());
+control.baja = trile.enlaces.suyo.baja ?? control.baja;
+bar.vestir(trile.escena, bar, renderer.capabilities.getMaxAnisotropy());
+control.planoMenu = bar.menu; Object.assign(control.meta, bar.menu); Object.assign(control.ahora, bar.menu);
 // Cada vaso con su material, para iluminar solo el que se va a elegir
-for (const v of trile.vasos) v.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive.set('#ff3a30'); o.material.emissiveIntensity = 0; } });
+for (const v of trile.vasos) v.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive.set(bar.brillo); o.material.emissiveIntensity = 0; } });
 
-// Efectos que estorban la vista: los ponen las invitaciones de Remy y el panel de pruebas. Se quitan mientras el jugador elige: lo que se ve tiene que ser lo que se pulsa
+// Efectos que estorban la vista: los ponen las invitaciones de Barbabola y el panel de pruebas. Se quitan mientras el jugador elige: lo que se ve tiene que ser lo que se pulsa
 const efectos = new Efectos(renderer, { escena, bar, trile }), copas = new Copas(escena, trile);
 const aturdir = si => { efectos.meta = si ? 1 : 0; };
 efectos.alOir = (que, cuanto) => sonido[que](cuanto);
 
-// Remy: adónde mira, qué cara pone y cómo habla. Y el dinero de la mesa
+// Barbabola: adónde mira, qué cara pone y cómo habla. Y el dinero de la mesa
 const fichas = new Fichas(escena, trile, sonido), corrillo = new Corrillo();
+// El aro de la apuesta, de latón como los demás, y lo que suena en los cofres
+bar.puerto.alCaer = n => sonido.monedas(n);
+bar.puerto.alCerrar = () => sonido.tapa();
+Object.assign(fichas.dibujo.material, { color: bar.puerto.laton.color, metalness: bar.puerto.laton.metalness, roughness: bar.puerto.laton.roughness, opacity: 1 });
 const vida = new Vida({ trile, camara,
   donde: { copa: () => copas.copa?.position, apuesta: () => SITIO.apuesta, gancho: () => new THREE.Vector3(0.55, -0.12, -0.35).applyMatrix4(camara.matrixWorld) },
   alHablar(texto, hecho) {
@@ -86,7 +87,15 @@ async function listo(promesa) {
 }
 
 // ---------- Lo que se recuerda: el récord de cada modo (lo más que te has llevado a casa), los logros, la dificultad y lo que ya sabes ----------
-const delModo = clave => clave === 'facil' ? 'trile.dinero' : `trile.dinero.${clave}`;       // el de antes de haber modos era del que ahora es fácil
+const SUYO = 'barbabola.';
+// Hubo una versión con otro personaje, y las claves eran trile.*: en el archivo suelto (file:), lo que haya se pasa una vez
+if (location.protocol === 'file:') try {
+  if (!localStorage.getItem('barbabola.pasado')) {
+    for (const k of Object.keys(localStorage)) if (/^trile\.(dinero|dificultad|partida|logros)/.test(k)) localStorage.setItem(k.replace('trile.', SUYO), localStorage.getItem(k));
+    localStorage.setItem('barbabola.pasado', '1');
+  }
+} catch { /* sin almacenamiento */ }
+const delModo = clave => clave === 'facil' ? SUYO + 'dinero' : `${SUYO}dinero.${clave}`;       // el de antes de haber modos era del que ahora es fácil
 const VERSION = 1;                             // de la partida guardada: si cambia lo que lleva dentro, súbela y las viejas no se usan
 const sirve = p => p?.v === VERSION && [p.nivel, p.rondas, p.comodines, p.racha, p.dinero, p.banca, p.apuesta, p.cuentas?.empezo].every(n => Number.isFinite(n) && n >= 0)
   && p.copas.every(k => k in COPAS) && (!p.trago || p.trago.clave in COPAS) && p.corro.gente.every(g => g.clave in GENTE);
@@ -103,30 +112,30 @@ const guarda = {
   lee(clave) { try { return Number(localStorage.getItem(delModo(clave))) || 0; } catch { return 0; } },
   pon(clave, n) { try { localStorage.setItem(delModo(clave), n); } catch { /* sin almacenamiento */ } },
   borra(clave) { try { localStorage.removeItem(delModo(clave)); } catch { /* sin almacenamiento */ } },
-  get modo() { try { const m = localStorage.getItem('trile.dificultad'); return CLAVES.includes(m) ? m : null; } catch { return null; } },      // null: aún no la ha elegido
-  set modo(clave) { try { localStorage.setItem('trile.dificultad', clave); } catch { /* sin almacenamiento */ } },
+  get modo() { try { const m = localStorage.getItem(SUYO + 'dificultad'); return CLAVES.includes(m) ? m : null; } catch { return null; } },      // null: aún no la ha elegido
+  set modo(clave) { try { localStorage.setItem(SUYO + 'dificultad', clave); } catch { /* sin almacenamiento */ } },
   get visto() { try { return localStorage.getItem('trile.tutorial') === '1'; } catch { return false; } },
   ver() { try { localStorage.setItem('trile.tutorial', '1'); } catch { /* sin almacenamiento */ } },
   get explicadas() { try { return (localStorage.getItem('trile.explicadas') ?? '').split(','); } catch { return []; } },
   explicar(claves) { try { localStorage.setItem('trile.explicadas', [...claves].join()); } catch { /* sin almacenamiento */ } },
-  get partida() { try { const p = JSON.parse(localStorage.getItem('trile.partida')); return sirve(p) ? alDia(p) : null; } catch { return null; } },      // la que dejaste a medias
-  set partida(p) { try { if (p) localStorage.setItem('trile.partida', JSON.stringify(p)); else localStorage.removeItem('trile.partida'); } catch { /* sin almacenamiento */ } },
-  get logros() { try { return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem('trile.logros')) ?? {}).filter(([k, m]) => k in CHAPAS && CLAVES.includes(m))); } catch { return {}; } },      // { clave: el modo más difícil en el que lo tienes }
-  set logros(l) { try { if (l) localStorage.setItem('trile.logros', JSON.stringify(l)); else localStorage.removeItem('trile.logros'); } catch { /* sin almacenamiento */ } },
+  get partida() { try { const p = JSON.parse(localStorage.getItem(SUYO + 'partida')); return sirve(p) ? alDia(p) : null; } catch { return null; } },      // la que dejaste a medias
+  set partida(p) { try { if (p) localStorage.setItem(SUYO + 'partida', JSON.stringify(p)); else localStorage.removeItem(SUYO + 'partida'); } catch { /* sin almacenamiento */ } },
+  get logros() { try { return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(SUYO + 'logros')) ?? {}).filter(([k, m]) => k in CHAPAS && CLAVES.includes(m))); } catch { return {}; } },      // { clave: el modo más difícil en el que lo tienes }
+  set logros(l) { try { if (l) localStorage.setItem(SUYO + 'logros', JSON.stringify(l)); else localStorage.removeItem(SUYO + 'logros'); } catch { /* sin almacenamiento */ } },
 };
 ponerModo(guarda.modo ?? 'medio');
 let nivel = 1, rondas = 0, comodines = 0, probando = false;
 let racha = 0, trago = null;                   // rondas ganadas seguidas, y lo que llevas encima: { clave, fuerza, quedan (rondas), comodines, paga }
-let dinero = AJUSTES.dinero, banca = AJUSTES.banca, apuesta = 0;      // lo que tienes tú, lo que tiene Remy y lo que hay en juego
+let dinero = AJUSTES.dinero, banca = AJUSTES.banca, apuesta = 0;      // lo que tienes tú, lo que tiene Barbabola y lo que hay en juego
 let elegida = 'un cuarto';                     // la última ficha que elegiste, para ofrecértela otra vez
-let caja = Promise.resolve();                  // Remy, cobrando o pagando la ronda anterior
+let caja = Promise.resolve();                  // Barbabola, cobrando o pagando la ronda anterior
 let cuentas = null;                            // lo que va a salir en la cuenta, los logros sin guardar y lo menos que has tenido (hondo)
 let decidida = null;                           // la ronda ya tiene resultado, pero aún no se ha cobrado: { bien, por, comodin (si te has ganado uno al pillarle), logros }
 let suelta = false;                            // la ha empezado el panel de pruebas: ni se guarda ni toca la que tuvieras guardada
 let ultima = null;                             // lo último que se apuntó de esta partida, también si es suelta
 let porSeguir = null;                          // la guardada, hasta que se vuelve a sentar a la mesa
 const explicadas = new Set(guarda.explicadas); // sorpresas que ya sabe cómo quitarse de encima
-const pintar = () => ui.marcador({ nivel, record: guarda.lee(modo), modo: MODOS[modo].nombre.toLowerCase(), comodines, dinero, apuesta, logros: cuentas?.logros ?? [], dificultad: modo });
+const pintar = () => ui.marcador({ nivel, record: guarda.lee(modo), modo: MODOS[modo].nombre.toLowerCase(), comodines, dinero, apuesta, logros: cuentas?.logros ?? [], dificultad: modo, queda: bar.puerto?.enCofres(banca / AJUSTES.banca), banca });
 
 // ---------- Dificultad ----------
 // Cada partida es de un solo modo: al cambiarlo se empieza de cero
@@ -161,8 +170,8 @@ function guardarPremios() {
 // Eso mismo, en palabras; si no se guarda nada, lo que pierdes. de: de qué modo es el récord, si hay que decirlo
 function siLaDejas(p, de = '') {
   const record = recordDe(p), logros = logrosDe(p).length, pierde = sinGuardar(p).length - logros;
-  const si = [record && `tu récord${de} será *${euros(record)}*`, logros && `guardas *${cuantos(logros)}*`].filter(Boolean);
-  return si.length ? si.join(' y ') : `pierdes tus *${euros(tuyo(p))}*${pierde ? ` y *${cuantos(pierde)}*` : ''}`;
+  const si = [record && `tu récord${de} será *${enDinero(record)}*`, logros && `guardas *${cuantos(logros)}*`].filter(Boolean);
+  return si.length ? si.join(' y ') : `pierdes tus *${enDinero(tuyo(p))}*${pierde ? ` y *${cuantos(pierde)}*` : ''}`;
 }
 // En el desplegable o en la pausa. Si hay una partida a medias, pregunta antes
 function elegirModo(clave) {
@@ -186,7 +195,7 @@ function cambiarModo(clave) {
     espera(700).then(() => partida());
   } else pintar();
 }
-// La primera vez que juegas. Mientras señalas las cartas, Remy pone la cara que le toca a cada una
+// La primera vez que juegas. Mientras señalas las cartas, Barbabola pone la cara que le toca a cada una
 async function preguntarModo() {
   ui.modo(modo);
   vida.poner(MODOS[modo].cara, 6);
@@ -225,13 +234,13 @@ function elegir() {
   });
 }
 
-// ---------- Lo que dice Remy ----------
+// ---------- Lo que dice Barbabola ----------
 const dichas = {};
 // Una frase de ese tema (mira frases.js), con su cara o su gesto. Unas veces habla y otras no: a es cuánto apetece, comparado con lo normal.
 // Con siempre habla seguro, si no le han quitado la voz en ajustes.js
 function comentar(tema, { a = 1, siempre = false } = {}) {
   if (!AJUSTES.habla || !siempre && Math.random() >= AJUSTES.habla * a) return Promise.resolve();
-  const [texto, hace] = (dichas[tema] = azar(REMY[tema].filter(f => f !== dichas[tema]))).split('@');
+  const [texto, hace] = (dichas[tema] = azar(DICHOS[tema].filter(f => f !== dichas[tema]))).split('@');
   if (hace in CARAS) vida.poner(hace, 2.4);
   else if (hace) vida.hacer(hace);
   return vida.hablar(texto);
@@ -259,7 +268,7 @@ function retomar(p) {
     efectos.calentar(escena, camara, INVITACIONES[trago.clave].fantasmas ? ['fantasmas'] : []);
     aturdir(false);                              // hasta que enseñe la bola
   }
-  fichas.asentar({ mio: dinero, remy: banca });
+  fichas.asentar({ mio: dinero, suyo: banca });
   if (apuesta) fichas.poner('apuesta', apuesta);
   vida.animo = animoDe();
   pintar();
@@ -268,10 +277,10 @@ function retomar(p) {
 // ---------- Apostar ----------
 const minima = n => Math.max(Math.round((AJUSTES.minima + (n - 1) * AJUSTES.minimaSube) / 5) * 5, 5);
 const redonda = n => { const p = n < 200 ? 5 : n < 2000 ? 10 : n < 10000 ? 50 : 100; return Math.floor(n / p) * p; };
-// El tope de la mesa sube con la mínima: sin él, jugándotelo todo, Remy se quedaba sin nada en ocho o nueve rondas
+// El tope de la mesa sube con la mínima: sin él, jugándotelo todo, Barbabola se quedaba sin nada en ocho o nueve rondas
 const tope = n => AJUSTES.tope > 0 ? minima(n) * AJUSTES.tope : Infinity;
 const topado = () => tope(nivel) < Math.min(dinero, banca);
-// Lo que puedes jugarte: la mínima, un cuarto, la mitad o todo. Si tienes más que el tope, las partes son del tope. Nunca más de lo que Remy puede pagar
+// Lo que puedes jugarte: la mínima, un cuarto, la mitad o todo. Si tienes más que el tope, las partes son del tope. Nunca más de lo que Barbabola puede pagar
 function opciones() {
   const mio = Math.min(dinero, tope(nivel)), max = Math.min(mio, banca), menos = Math.min(minima(nivel), max), lista = [{ n: menos, nombre: 'mínimo' }];
   for (const [n, nombre] of [[redonda(mio / 4), 'un cuarto'], [redonda(mio / 2), 'la mitad'], [max, 'todo']]) if (n > lista.at(-1).n && n <= max) lista.push({ n, nombre });
@@ -309,14 +318,14 @@ async function jugarse({ n, nombre }) {
   await fichas.pasar('mio', 'apuesta', n);
 }
 
-// Eliges cuánto te juegas, o te plantas. Mientras, Remy acaba de cobrar o de pagar. Devuelve false si te plantas
+// Eliges cuánto te juegas, o te plantas. Mientras, Barbabola acaba de cobrar o de pagar. Devuelve false si te plantas
 async function apostar() {
   apuntar();
   const lista = opciones(), cual = lista.findIndex(o => o.nombre === elegida || MAXIMO.includes(o.nombre) && MAXIMO.includes(elegida)), primera = !cuentas.rondas;
   vida.estado = 'espera';
   await Promise.race([caja, espera(600)]);
   ui.fueraGancho();                             // las fichas de apostar salen por ese lado
-  ui.apostar(lista, { marcada: cual < 0 ? 0 : cual, banca: `A Remy le quedan *${euros(banca)}*`, plante: plante(), primera });
+  ui.apostar(lista, { marcada: cual < 0 ? 0 : cual, plante: plante(), primera });
   const elige = await new Promise(ok => {
     for (const [i, b] of ui.monedas.entries()) b.onclick = () => { sonido.empezar(); espera(0).then(() => ok(lista[i])); };      // con espera, para que cortar() también lo pare
     ui.alPlantarse = () => { sonido.boton(); espera(0).then(() => ok(null)); };
@@ -343,7 +352,7 @@ function estrenar(n = 1) {
   cuentas = { rondas: 0, ganadas: 0, pilladas: 0, tomadas: 0, nivel: n, golpe: 0, empezo: dinero, pico: dinero, hondo: dinero, logros: [] };
   copas.recoger();
   fichas.quitar();
-  fichas.poner('mio', dinero); fichas.poner('remy', banca);
+  fichas.poner('mio', dinero); fichas.poner('suyo', banca);
   pintar();
 }
 
@@ -355,11 +364,11 @@ async function partida(directa = null) {
   const acaba = () => terminar(dinero ? 'arruinado' : 'pelado');
   if (porSeguir) {
     porSeguir = null;
-    ui.anunciar('Seguimos', decidida ? decidida.bien ? 'Habías *acertado*' : 'Habías *fallado*' : apuesta ? `Tu apuesta sigue en la mesa: *${euros(apuesta)}*` : `Vas por el *nivel ${nivel}*, con *${euros(dinero)}*`);
+    ui.anunciar('Seguimos', decidida ? decidida.bien ? 'Habías *acertado*' : 'Habías *fallado*' : apuesta ? `Tu apuesta sigue en la mesa: *${enDinero(apuesta)}*` : `Vas por el *nivel ${nivel}*, con *${enDinero(dinero)}*`);
     if (decidida || apuesta) await espera(2000); else espera(500).then(() => comentar('saluda', { siempre: true }));
     if (decidida) { if (!await juega(() => resolver(decidida))) return acaba(); } else ya = !!apuesta;
   } else if (directa) await jugarse(opciones().find(o => o.nombre === 'un cuarto') ?? opciones()[0]);
-  else { ui.anunciar(`Tienes ${euros(dinero)}`, explicarTope() ?? 'Si *aciertas* dónde está la bola, ganas lo que te juegas'); espera(500).then(() => comentar('saluda', { siempre: true })); }
+  else { ui.anunciar(`Tienes ${enDinero(dinero)}`, explicarTope() ?? 'Si *aciertas* dónde está la bola, ganas lo que te juegas'); espera(500).then(() => comentar('saluda', { siempre: true })); }
   for (; ya || await apostar(); ya = false) if (!await juega(() => ya && directa?.length ? ronda(...directa) : ronda())) return acaba();
   terminar('planta');
 }
@@ -452,7 +461,7 @@ function notar(si) {
 // La primera vez que sale cada una se explica, y no se sigue hasta que te la quitas de encima (o pasan unos segundos)
 const EXPLICA = {
   mirones: ['No te dejan ver', 'Arrastra para *mirar por un lado*'],
-  vaho: ['Remy te echa el aliento', `Pasa *el ${matchMedia('(pointer:coarse)').matches ? 'dedo' : 'ratón'}* para *limpiarte las gafas*`],
+  vaho: [`${NOMBRE} te echa el aliento`, `Pasa *el ${matchMedia('(pointer:coarse)').matches ? 'dedo' : 'ratón'}* para *limpiarte las gafas*`],
 };
 async function explicar(clave, hecho) {
   await espera(450);
@@ -472,7 +481,7 @@ async function explicarMirones() {
   notar(false);
   await espera(350);
 }
-// Remy te echa el aliento: hay que limpiarse las gafas para ver dónde empieza la bola
+// Barbabola te echa el aliento: hay que limpiarse las gafas para ver dónde empieza la bola
 async function empanar(explica = !explicadas.has('vaho')) {
   aturdir(true);
   await listo(efectos.calentar(escena, camara, ['vaho']));
@@ -494,11 +503,11 @@ function queCopa() {
 }
 
 const VECES = { 2: 'el doble', 3: 'el triple', 4: 'cuatro veces más', 5: 'cinco veces más' };
-// Remy te invita a algo antes de enseñarte la bola: si lo tomas, ya ves peor cuando la enseña
+// Barbabola te invita a algo antes de enseñarte la bola: si lo tomas, ya ves peor cuando la enseña
 const PLANO_COPA = { giro: 0, alto: 0.27, mira: new THREE.Vector3(0, -0.185, -0.40) };
 async function invitar(clave) {
   const { rondas: duran, comodines: premio, paga, ...b } = INVITACIONES[clave], fuerza = Math.min(b.fuerza + copas.vacias.length * b.sube, 1);
-  const { nombre, boton = 'Beber', brindis = '¡Salud!', coge = 'cristal' } = COPAS[clave], titulo = `{Remy te invita a} *${nombre}*`;
+  const { nombre, boton = 'Beber', brindis = '¡Salud!', coge = 'cristal' } = COPAS[clave], titulo = `{${NOMBRE} te invita a} *${nombre}*`;
   const trato = `Verás ${b.fantasmas ? 'vasos de más' : 'peor'} *${duran > 1 ? `${duran} rondas` : 'una ronda'}*`, naipes = `*${premio > 1 ? `${premio} comodines` : 'un comodín'}*`, veces = VECES[paga];
   const gana = `${premio ? '# ' : ''}Gana ${duran > 1 ? 'las ' + duran : 'así'}`, pago = paga > 1 ? `${gana}: cobras *${veces}*${premio ? ` y te llevas ${naipes}` : ''}` : `${gana} y te llevas ${naipes}`;
   vida.estado = 'copa';
@@ -558,7 +567,7 @@ async function premiar(detalle, cuantos = 1) {
 }
 
 // ---------- Quien se acerca a chivarte dónde está ----------
-const retratos = Object.fromEntries(Object.keys(GENTE).map(g => [g, arte(g + '.webp')]));
+const retratos = Object.fromEntries(Object.keys(GENTE).map(g => [g, arte(`pirata/${g}.webp`)]));
 let quevenga = false;                          // el panel de pruebas quiere que venga alguien
 let chivatazo = null;                          // lo que te han dicho en esta ronda: { quien, dice, verdad, miente, cual, lado }
 // En qué lado se ve un vaso desde donde estás: 0, izquierda; 1, centro; 2, derecha
@@ -575,13 +584,13 @@ async function acercarse(vaso, robada, yaEsta) {
   if (!explicadas.has('gancho')) {             // la primera vez se avisa
     explicadas.add('gancho');
     guarda.explicar(explicadas);
-    ui.detallar('Unos te ayudan y otros *van con Remy*. Tú decides');
+    ui.detallar(`Unos te ayudan y otros *van con ${NOMBRE}*. Tú decides`);
   }
   vida.callar();
   ui.gancho({ foto: retratos[c.quien.clave], nombre, texto, historia: c.quien.dichos });
   sonido.gente();
   await espera(330);
-  // a Remy a veces se le nota si es de los suyos
+  // a Barbabola a veces se le nota si es de los suyos
   if (Math.random() < GANCHO.delata) {
     await espera(350);
     if (yaEsta()) return;
@@ -655,7 +664,7 @@ function queLogros({ bien, por, pillado, pronto }) {
     tragos: trago ? copas.vacias.length : 0, mentira: !!chivatazo && !chivatazo.verdad, salvado: !bien && !dinero && comodines > 0, hondo: cuentas.hondo,
   }, { llevas: cuentas.logros, tengo: guarda.logros, modo });
 }
-// Los enseña en grande, mientras Remy paga, y se quedan con lo demás que tienes
+// Los enseña en grande, mientras Barbabola paga, y se quedan con lo demás que tienes
 async function lucir(claves) {
   const varios = claves.length > 1;
   vida.callar();
@@ -783,13 +792,13 @@ async function resolver({ bien, por, logros }) {
     const pierde = apuesta;
     if (comodines && await salvarse(pierde)) {
       dinero += pierde;
-      ui.anunciar('Te salva un comodín', `Recuperas *${euros(pierde)}*`);
+      ui.anunciar('Te salva un comodín', `Recuperas *${enDinero(pierde)}*`);
       comentar('salvado', { siempre: true });
       liquidar(0);
     } else {
       banca += pierde;
       ui.cambia(-pierde);
-      ui.anunciar(dinero ? `Pierdes ${euros(pierde)}` : 'Te ha desplumado', dinero ? `Sigues en el nivel ${nivel}` : '', 'mal');
+      ui.anunciar(dinero ? `Pierdes ${enDinero(pierde)}` : 'Te ha desplumado', dinero ? `Sigues en el nivel ${nivel}` : '', 'mal');
       liquidar(-pierde);
     }
   }
@@ -804,7 +813,7 @@ async function resolver({ bien, por, logros }) {
 // Has perdido y te queda algún comodín: puedes gastarlo y recuperar la apuesta, o guardarlo para cuando haya más en juego
 async function salvarse(pierde) {
   if (dinero) {
-    ui.anunciar(`Pierdes ${euros(pierde)}`, `# Con un comodín los *recuperas*`, 'mal');
+    ui.anunciar(`Pierdes ${enDinero(pierde)}`, `# Con un comodín los *recuperas*`, 'mal');
     ui.gastar.hidden = ui.guardar.hidden = false;
     const si = await new Promise(ok => {
       ui.gastar.onclick = () => espera(0).then(() => ok(true));
@@ -819,8 +828,8 @@ async function salvarse(pierde) {
 }
 
 // ---------- Final de la partida ----------
-// como: 'planta', 'pelado' (te quedas sin nada) o 'arruinado' (se queda sin nada Remy)
-const FINALES = { planta: 'Te plantas', pelado: 'Te ha desplumado', arruinado: '¡Has desplumado a Remy!' };
+// como: 'planta', 'pelado' (te quedas sin nada) o 'arruinado' (se queda sin nada Barbabola)
+const FINALES = { planta: 'Te plantas', pelado: 'Te ha desplumado', arruinado: `¡Has desplumado a ${NOMBRE}!` };
 async function terminar(como) {
   const record = guarda.lee(modo), gana = dinero - cuentas.empezo, sello = dinero > record && gana > 0 && !probando;
   const { logros } = cuentas, perdidos = como === 'pelado';
@@ -841,10 +850,10 @@ async function terminar(como) {
   const son = corrillo.compinches, tasa = cuentas.rondas ? `${cuentas.ganadas} de ${cuentas.rondas}` : '0';
   ui.cuenta({
     titulo: como !== 'planta' || gana > 0 ? FINALES[como] : gana ? 'Te vas con menos' : 'Te vas como viniste',
-    lista: [['Rondas ganadas', tasa], ['Nivel', `${cuentas.nivel} (${MODOS[modo].nombre.toLowerCase()})`], ['Trampas pilladas', String(cuentas.pilladas)], ['Mejor golpe', cuentas.golpe ? '+' + euros(cuentas.golpe) : '—'], ...(cuentas.tomadas ? [['Invitaciones de Remy', String(cuentas.tomadas)]] : [])],
+    lista: [['Rondas ganadas', tasa], ['Nivel', `${cuentas.nivel} (${MODOS[modo].nombre.toLowerCase()})`], ['Trampas pilladas', String(cuentas.pilladas)], ['Mejor golpe', cuentas.golpe ? '+' + enDinero(cuentas.golpe) : '—'], ...(cuentas.tomadas ? [[`Invitaciones de ${NOMBRE}`, String(cuentas.tomadas)]] : [])],
     logros: logros.length ? { claves: logros, modo, perdidos, titulo: perdidos ? 'Logros perdidos' : probando ? 'Logros de prueba' : 'Logros' } : null,
-    que: 'Te llevas', total: euros(dinero), sello: como === 'arruinado' ? 'Banca rota' : sello ? 'Récord' : '',
-    nota: (perdidos ? loQuePerdiste(record) : logros.length && !probando ? `Guardas ${enFila(logros)}. ` : '') + (corrillo.gente.some(g => g.dichos.length) ? `Con Remy ${son.length > 1 ? 'iban' : 'iba'} *${son.join('* y *')}*.` : ''),
+    que: 'Te llevas', total: enCorto(dinero), sello: como === 'arruinado' ? 'Banca rota' : sello ? 'Récord' : '',
+    nota: (perdidos ? loQuePerdiste(record) : logros.length && !probando ? `Guardas ${enFila(logros)}. ` : '') + (corrillo.gente.some(g => g.dichos.length) ? `Con ${NOMBRE} ${son.length > 1 ? 'iban' : 'iba'} *${son.join('* y *')}*.` : ''),
   });
   if (logros.length && !perdidos) { await espera(1150); sonido.chapa(logros.length); }
   if (sello || como === 'arruinado') { await espera(logros.length ? 750 : 1150); sonido.sello(); }
@@ -852,14 +861,15 @@ async function terminar(como) {
 // Lo que te habrías llevado si te hubieras plantado a tiempo
 function loQuePerdiste(record) {
   const { pico, empezo, logros } = cuentas, subio = pico > empezo, mejor = subio && pico > record && !probando;
-  const tuvo = subio ? `Llegaste a tener *${euros(pico)}*. ` : '';
+  const tuvo = subio ? `Llegaste a tener *${enDinero(pico)}*. ` : '';
   if (logros.length) return `${tuvo}Pierdes ${enFila(logros)}. Si te hubieras plantado, ${logros.length > 1 || mejor ? 'serían tuyos' : 'sería tuyo'}. `;
-  return subio ? `${tuvo}${mejor ? 'Si te hubieras plantado, sería tu récord' : `Tu récord sigue en *${euros(record)}*`}. ` : '';
+  return subio ? `${tuvo}${mejor ? 'Si te hubieras plantado, sería tu récord' : `Tu récord sigue en *${enDinero(record)}*`}. ` : '';
 }
-// Has dejado sin nada a Remy: confeti y aplausos
+// Has dejado sin nada a Barbabola: confeti y aplausos
 async function festejar() {
   sonido.gana();
-  await listo(efectos.calentar(escena, camara, ['confeti']));
+  efectos.despejar();                          // si llevabas algo bebido, se te pasa
+  await listo(efectos.calentarEscena(escena, camara, ['confeti']));
   efectos.sorprender('confeti', { fuerza: 0.35, abierta: true });
   aturdir(true);
 }
@@ -910,7 +920,7 @@ function cortar() {
   trago = chivatazo = decidida = null;
   caja = Promise.resolve();
   dinero += apuesta; apuesta = 0;               // lo que estuviera en juego vuelve a ser tuyo
-  fichas.asentar({ mio: cuentas ? dinero : 0, remy: cuentas ? banca : 0 });
+  fichas.asentar({ mio: cuentas ? dinero : 0, suyo: cuentas ? banca : 0 });
   pintar();
   copas.quitar();
   efectos.despejar();
@@ -973,8 +983,19 @@ const dev = DEV && new Dev({
   compinches: () => corrillo.compinches,
   // Como si lo acabaras de ganar; después sigue la partida, para ver cómo queda al plantarte
   logro(n, clave) { entrar(n); dev.mirando(false); espera(700).then(() => lucir([clave])).then(() => { pintar(); return partida(); }); },
+  // Como si acabaras de quitarle lo último que le quedaba
+  ganar(n) {
+    entrar(n); dev.mirando(false);
+    const gana = banca;
+    dinero += gana; banca = 0;
+    Object.assign(cuentas, { rondas: n, ganadas: n, nivel: n, golpe: gana, pico: dinero });
+    ui.cambia(gana);
+    liquidar(gana);
+    pintar();
+    terminar('arruinado');
+  },
   coleccion: () => vitrina(true),
-  remy: { hacer: m => vida.hacer(m), poner: c => vida.poner(c, 3), hablar: t => comentar(t, { siempre: true }) },
+  quien: { hacer: m => vida.hacer(m), poner: c => vida.poner(c, 3), hablar: t => comentar(t, { siempre: true }) },
   estorba: (clave, n) => cuantoEstorba(SORPRESAS[clave], n),
   // Los números de una sorpresa han cambiado: si se está viendo, que se note ya
   retocar() { const s = efectos.sorpresa; if (s && s.clave in SORPRESAS) Object.assign(s, comoEs(s.clave)); },
@@ -1035,7 +1056,7 @@ async function reglas() {
   for (const o of document.querySelectorAll('.con-copa')) o.hidden = !invita();       // solo se explica lo que puede pasar
   for (const o of document.querySelectorAll('.con-sorpresas')) o.hidden = !Object.values(SORPRESAS).some(s => s.sale > 0);
   for (const o of document.querySelectorAll('.con-gancho')) o.hidden = !(GANCHO.sale > 0);
-  document.querySelector('.con-que').textContent = euros(AJUSTES.dinero);
+  document.querySelector('.con-que').textContent = enDinero(AJUSTES.dinero);
   ui.borrarRecord(guarda.lee(modo), MODOS[modo].nombre.toLowerCase(), () => {
     guarda.borra(modo);
     pintar();
@@ -1171,7 +1192,7 @@ addEventListener('keydown', e => {
   e.preventDefault();
 });
 control.limpia = e => efectos.sorpresa?.abierta !== false && efectos.limpias(e) < 0.5;
-const aviso = new Aviso(renderer), apostando = document.getElementById('apostar');
+const aviso = new Aviso(renderer, [arte('pirata/tablero.webp'), arte('pirata/tabla.webp')]), apostando = document.getElementById('apostar');
 const dibujar = (dt = 0) => { efectos.dibujar(escena, camara, dt); aviso.dibujar(ahora, ui, apostando); };
 addEventListener('resize', () => { if (parado) dibujar(); });
 document.addEventListener('visibilitychange', () => {
@@ -1201,18 +1222,19 @@ function oir(dt) {
   sonido.roce('copa', copas.roza, copas.lado);
   sonido.roce('gafas', efectos.frota * 0.5, efectos.raton.x * 2 / camara.aspect);
 }
-// Lo que va pegado a algo de la sala: el bocadillo de Remy, los círculos de la repetición y el lado que dice quien te chiva
+// Lo que va pegado a algo de la sala: el bocadillo de Barbabola, los círculos de la repetición y el lado que dice quien te chiva
 function proyectar(punto) {
   const hondo = -q.copy(punto).applyMatrix4(camara.matrixWorldInverse).z;
   q.applyMatrix4(camara.projectionMatrix);
   return { x: (q.x + 1) / 2 * innerWidth, y: (1 - q.y) / 2 * innerHeight, metro: camara.projectionMatrix.elements[5] / 2 * innerHeight / Math.max(hondo, 0.05) };
 }
-const boca = new THREE.Vector3();
+// Desde el hueso de la cabeza: dónde tiene la boca, y cuánto hay de ahí al bocadillo
+const boca = new THREE.Vector3(), BOCA = trile.enlaces.suyo?.boca ?? { sitio: [0, 0.03, 0.04], lado: 0.10 };
 let espiando = 0;                              // segundos que llevas asomándote por un lado o por detrás; al decírtelo, descansa un rato
 function acompanar(dt) {
   if (vida.voz) {
-    const { x, y, metro } = proyectar(boca.set(0, 0.03, 0.04).applyQuaternion(trile.enlaces.hueso.Head.getWorldQuaternion(new THREE.Quaternion())).add(trile.enlaces.hueso.Head.getWorldPosition(q)));
-    ui.situarBocadillo(x, y, metro * 0.10);
+    const { x, y, metro } = proyectar(boca.set(...BOCA.sitio).applyQuaternion(trile.enlaces.hueso.Head.getWorldQuaternion(new THREE.Quaternion())).add(trile.enlaces.hueso.Head.getWorldPosition(q)));
+    ui.situarBocadillo(x, y, metro * BOCA.lado);
   }
   if (ui.marcadas.length) ui.situarMarcas(proyectar);
   const c = chivatazo;
@@ -1243,6 +1265,7 @@ function fotograma(t) {
   fichas.update(dt);
   acompanar(dt);
   tono.update(dt);
+  bar.update?.(dt, { parte: document.body.dataset.pantalla === 'menu' ? 1 : banca / AJUSTES.banca, camara, mira: control.mira });
   oir(dt);
   for (const v of trile.vasos) v.traverse(o => {
     if (o.isMesh) o.material.emissiveIntensity += ((v.name.endsWith(resaltado) ? 0.42 : 0) - o.material.emissiveIntensity) * Math.min(dt * 14, 1);
@@ -1262,4 +1285,4 @@ if (!efectos.enParalelo) {
 }
 renderer.setAnimationLoop(fotograma);
 window.trile = trile;     // para probar cosas desde la consola del navegador
-window.vista = { escena, camara, renderer, control, efectos, copas, fichas, vida, corrillo };
+window.vista = { escena, camara, renderer, control, efectos, copas, fichas, vida, corrillo, puerto: bar.puerto };

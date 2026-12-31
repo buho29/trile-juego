@@ -1,31 +1,33 @@
 // Llama la atención sobre las fichas de apostar: de detrás de cada una sale una luz dorada, una detrás de otra, hasta que pulsas.
 // Se dibuja en el lienzo del juego, que ya se pinta entero en cada fotograma. Hecho con la página (CSS, o moviendo las fichas), Firefox repintaba esa zona y bajaban los fps.
 import * as THREE from 'three';
+import { Cartel } from './cartel.js';
 
 const PRIMERA = { espera: 0.9, cada: 2.6 }, LUEGO = { espera: 3.5, cada: 4 };      // segundos: al empezar aún no sabes que hay que pulsar aquí; después, solo si tardas
 const ENTRE = 0.16;                                // lo que tarda en pasar de una ficha a la siguiente
 const estrecha = window.matchMedia('(max-width:700px),(max-aspect-ratio:4/5)');      // como en estilo.css: las fichas van abajo, en fila
 
 export class Aviso {
-  constructor(renderer) {
+  // madera: la imagen del cartel que va detrás. Se dibuja aquí, y no en la página, para que la luz de las monedas le dé por delante
+  constructor(renderer, madera = null) {
     this.renderer = renderer;
     const u = this.u = {
       pantalla: { value: new THREE.Vector2(1, 1) }, caja: { value: new THREE.Vector4() }, fondo: { value: new THREE.Vector4() },
       fichas: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },      // x, y, radio y segundos que lleva su luz (menos que 0: apagada)
-      entra: { value: 0 }, abajo: { value: 0 },
+      entra: { value: 0 }, abajo: { value: 0 }, oscuro: { value: madera ? 0 : 1 },
     };
     const malla = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
       uniforms: u, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, toneMapped: false,
       vertexShader: `uniform vec2 pantalla; uniform vec4 caja; varying vec2 p;
         void main(){ p = mix(caja.xy, caja.zw, vec2(uv.x, 1. - uv.y)); gl_Position = vec4(p.x / pantalla.x * 2. - 1., 1. - p.y / pantalla.y * 2., 0., 1.); }`,
-      fragmentShader: `uniform vec4 fondo, fichas[4]; uniform float entra, abajo; varying vec2 p;
+      fragmentShader: `uniform vec4 fondo, fichas[4]; uniform float entra, abajo, oscuro; varying vec2 p;
         const vec3 TINTA = vec3(.047, .082, .09), ORO = vec3(1., .81, .36);
         float aro(float d, float r, float ancho){ d = (d - r) / ancho; return exp(-d * d); }
         void main(){
           vec2 q = (p - fondo.xy) / (fondo.zw - fondo.xy);
           // lo oscuro de detrás, para que se lea: desde el borde derecho o, en un móvil en vertical, hacia abajo
           float a = abajo > .5 ? .79 * clamp(q.y / .45, 0., 1.) : .85 * (1. - clamp((length(vec2(1. - q.x, q.y * 2. - 1.)) - .2) / .8, 0., 1.));
-          a *= entra * step(0., q.y) * step(q.y, 1.) * step(0., q.x);
+          a *= oscuro * entra * step(0., q.y) * step(q.y, 1.) * step(0., q.x);
           float luz = 0.;
           for (int i = 0; i < 4; i++) {
             float t = fichas[i].w; if (t < 0.) continue;
@@ -42,6 +44,8 @@ export class Aviso {
     }));
     malla.frustumCulled = false;
     this.escena = new THREE.Scene().add(malla);
+    this.cartel = madera && new Cartel(madera, u.pantalla, u.entra);
+    if (madera) { malla.renderOrder = 1; this.escena.add(this.cartel.malla); }
     this.camara = new THREE.Camera();
     renderer.compile(this.escena, this.camara);
   }
@@ -65,6 +69,7 @@ export class Aviso {
   medir(t, monedas, caja) {
     const u = this.u, c = caja.getBoundingClientRect(), abajo = estrecha.matches;
     this.mirado = t;
+    this.cartel?.poner(c, caja);
     u.pantalla.value.set(innerWidth, innerHeight);
     u.abajo.value = abajo ? 1 : 0;
     if (abajo) u.fondo.value.set(0, c.top - 26, innerWidth, c.bottom + 40); else u.fondo.value.set(c.left - 110, c.top - 70, innerWidth, c.bottom + 70);

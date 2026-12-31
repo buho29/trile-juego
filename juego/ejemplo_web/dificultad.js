@@ -2,7 +2,7 @@
 // AJUSTES, SORPRESAS, GANCHO y LOGROS son siempre los del modo puesto: al cambiar de modo cambian también para quien los importa de aquí.
 import * as TABLA from './ajustes.js';
 
-// detalle: lo que pone en su carta la primera vez que se juega. cara: la que pone Remy al señalarla (mira CARAS, en vida.js)
+// detalle: lo que pone en su carta la primera vez que se juega. cara: la que pone Barbabola al señalarla (mira CARAS, en vida.js)
 export const MODOS = {
   facil: { nombre: 'Fácil', detalle: 'Mezcla despacio y a veces se le nota.', cara: 'contento' },
   medio: { nombre: 'Medio', detalle: 'Va más rápido y disimula mejor.', cara: 'pillo' },

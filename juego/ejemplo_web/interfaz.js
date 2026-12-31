@@ -1,17 +1,22 @@
 // Marcador, anuncios, naipes, chapas de los logros, fichas para apostar, bocadillos, repeticiones, la cuenta y diálogos. Solo pinta: las reglas están en main.js.
 import { CHAPAS, METALES } from './logros.js';
 import { MODOS } from './dificultad.js';
+import { enDinero, enCorto } from './tema.js';
 
 const $ = id => document.getElementById(id);
-// En los textos, *así* se resalta, {así} va encima en pequeño y # es un naipe
+// En los textos, *así* se resalta, {así} va encima en pequeño, ~así~ no sale en un móvil, donde no cabe, y # es un naipe
 const trozo = t => {
-  const caja = { '*': 'b', '{': 'small', '#': 'i' }[t[0]];
+  const caja = { '*': 'b', '{': 'small', '#': 'i', '~': 'span' }[t[0]];
   return caja ? Object.assign(document.createElement(caja), { textContent: t.slice(1, -1) }) : t;
 };
-const escribe = (nodo, texto) => nodo.replaceChildren(...texto.split(/(\*[^*]+\*|\{[^}]+\}|#)/).filter(Boolean).map(trozo));
+const escribe = (nodo, texto) => nodo.replaceChildren(...texto.split(/(\*[^*]+\*|\{[^}]+\}|~[^~]+~|#)/).filter(Boolean).map(trozo));
 const reinicia = (nodo, clase) => { nodo.classList.remove(clase); void nodo.offsetWidth; nodo.classList.add(clase); };
 const nuevo = (que, cosas = {}, ...dentro) => { const n = Object.assign(document.createElement(que), cosas); n.append(...dentro); return n; };
-export const euros = n => `${n.toLocaleString('es-ES', { useGrouping: 'always' })}\u00a0€`;
+// Una cantidad en grande. Va solo el número; en qué dinero es, para quien lo oye
+function ponDinero(donde, n) {
+  donde.textContent = enCorto(n);
+  donde.setAttribute('aria-label', enDinero(n));
+}
 // La chapa de un logro. modo: la dificultad en la que lo tienes, que dice de qué metal es; sin ella, está apagada
 function chapa(clave, modo) {
   const i = Object.keys(CHAPAS).indexOf(clave), c = nuevo('i', { className: `chapa ${METALES[modo] ?? 'nada'}`, title: CHAPAS[clave].nombre });
@@ -50,15 +55,17 @@ export const ui = {
     $('detalle').replaceChildren(...[detalle].flat().filter(Boolean).map(t => { const s = document.createElement('span'); escribe(s, t); return s; }));
   },
 
-  // logros: los que aún no has guardado; dificultad: en la que juegas
-  marcador({ nivel, record, modo, comodines, dinero, apuesta, logros, dificultad }) {
+  // logros: los que aún no has guardado; dificultad: en la que juegas; queda: lo que marca la barra de la calavera, de 0 a 1, y banca, el dinero que es
+  marcador({ nivel, record, modo, comodines, dinero, apuesta, logros, dificultad, queda = 1, banca }) {
     const n = $('nivel');
     if (nivel !== this.nivel) { n.classList.remove('sube', 'baja'); reinicia(n, nivel > this.nivel ? 'sube' : 'baja'); }
     n.textContent = this.nivel = nivel;
-    $('record').textContent = euros(record);
+    $('queda').style.setProperty('--queda', queda.toFixed(3));
+    $('quedan').textContent = `le quedan ${enCorto(banca)}`;
+    $('record').textContent = enCorto(record);
     $('record-modo').textContent = modo;
     $('juego').hidden = !apuesta;
-    if (apuesta) $('jugado').textContent = euros(apuesta);
+    if (apuesta) $('jugado').textContent = enCorto(apuesta);
     this.contar(dinero);
     this.naipes(comodines);
     this.enJuego(logros, dificultad);
@@ -78,34 +85,33 @@ export const ui = {
     const de = this.dinero, d = $('dinero'), dura = quieto.matches ? 1 : 520;
     let t0 = null;
     this.dinero = hasta;
-    if (de === hasta) { d.textContent = euros(hasta); return; }
+    if (de === hasta) { ponDinero(d, hasta); return; }
     d.classList.remove('sube', 'baja');
     reinicia(d, hasta > de ? 'sube' : 'baja');
     cancelAnimationFrame(this.corre);
     const paso = t => {
       const u = Math.min((t - (t0 ??= t)) / dura, 1);
-      d.textContent = euros(u === 1 ? hasta : Math.round((de + (hasta - de) * (1 - (1 - u) ** 3)) / 5) * 5);
+      ponDinero(d, u === 1 ? hasta : Math.round((de + (hasta - de) * (1 - (1 - u) ** 3)) / 5) * 5);
       if (u < 1) this.corre = requestAnimationFrame(paso);
     };
     this.corre = requestAnimationFrame(paso);
   },
   // Lo que ganas o pierdes, que sale un momento al lado del dinero
-  cambia(n) { const c = $('cambia'); c.textContent = (n > 0 ? '+' : '−') + euros(Math.abs(n)); c.className = n > 0 ? 'gana' : 'pierde'; reinicia(c, 'sale'); },
+  cambia(n) { const c = $('cambia'); c.textContent = (n > 0 ? '+' : '−') + enCorto(Math.abs(n)); c.className = n > 0 ? 'gana' : 'pierde'; reinicia(c, 'sale'); },
 
   // ---------- Apostar ----------
   // opciones: [{ n, nombre }]; marcada: la que se elige con Intro; primera: aún no sabes que hay que pulsar aquí (mira aviso.js)
-  apostar(opciones, { marcada, banca, plante, primera = false, titulo = '¿Cuánto te juegas?' }) {
+  apostar(opciones, { marcada, plante, primera = false, titulo = '¿Cuánto te juegas?' }) {
     $('apostar-titulo').textContent = titulo;
     this.monedas = opciones.map(({ n, nombre }, i) => {
       const cuanto = n.toLocaleString('es-ES', { useGrouping: 'always' }), color = opciones.length - i <= 1 ? 'todo' : ['minimo', 'cuarto', 'mitad'][i];
-      const b = nuevo('button', { className: `moneda ${color}`, title: `Apostar ${euros(n)} (${i + 1})` }, nuevo('i', { className: 'disco' }, nuevo('b', { textContent: cuanto })), nuevo('small', { textContent: nombre }));
+      const b = nuevo('button', { className: `moneda ${color}`, title: `Apostar ${enDinero(n)} (${i + 1})` }, nuevo('i', { className: 'disco' }, nuevo('b', { textContent: cuanto })), nuevo('small', { textContent: nombre }));
       b.style.setProperty('--letras', cuanto.length);
-      b.setAttribute('aria-label', `Apostar ${euros(n)}: ${nombre}`);
+      b.setAttribute('aria-label', `Apostar ${enDinero(n)}: ${nombre}`);
       if (i === marcada) b.classList.add('marcada');
       return b;
     });
     $('monedas').replaceChildren(...this.monedas);
-    escribe($('banca'), banca);
     this.ofrecerPlante(plante);
     $('apostar').hidden = false;
     this.primera = primera;
@@ -113,9 +119,9 @@ export const ui = {
   },
   // record: el dinero, si supera el récord; logros: cuántos hay sin guardar. Sin nada que llevarse, no se ofrece
   ofrecerPlante({ record, logros }) {
-    const cuantos = `*${logros}\u00a0logro${logros === 1 ? '' : 's'}*`, con = [record && `*${euros(record)}*`, logros && cuantos].filter(Boolean).join(' y ');
+    const cuantos = `*${logros}\u00a0logro${logros === 1 ? '' : 's'}*`, dinero = `*${enCorto(record)}*~\u00a0doblones~`, con = [record && dinero, logros && cuantos].filter(Boolean).join(' y ');
     $('plantarse').hidden = !con;
-    this.conDuda($('plantarse'), `Me planto con ${con}`, `¿Seguro? ${record ? `Tu récord será *${euros(record)}*${logros ? ` y guardas ${cuantos}` : ''}` : `Guardas ${cuantos}`}`, () => this.alPlantarse());
+    this.conDuda($('plantarse'), `Me planto con ${con}`, `¿Seguro?${record ? `~ Tu récord será~ ${dinero}${logros ? ` y~ guardas~ ${cuantos}` : ''}` : `~ Guardas~ ${cuantos}`}`, () => this.alPlantarse());
   },
   noApostar() { $('apostar').hidden = true; this.monedas = []; },
   monedas: [],
@@ -138,7 +144,7 @@ export const ui = {
     if (logros) escribe($('ver-logros'), `Logros {${logros}}`);
     this.jugar.disabled = false;
     escribe(this.jugar, guardada ? 'Seguir' : 'Jugar');
-    if (guardada) this.jugar.append(nuevo('small', { textContent: `Nivel ${guardada.nivel} · ${euros(guardada.dinero)}` }));
+    if (guardada) this.jugar.append(nuevo('small', { textContent: `Nivel ${guardada.nivel} · ${enDinero(guardada.dinero)}` }));
     $('nueva').hidden = !guardada;
     if (guardada) this.conDuda($('nueva'), 'Partida nueva', guardada.pregunta, () => this.alEmpezarOtra());
   },
@@ -147,7 +153,7 @@ export const ui = {
     const b = $('borrar-record');
     b.hidden = !cuanto;
     b.disabled = false;
-    this.conDuda(b, 'Borrar récord', `¿Seguro? Pierdes tus *${euros(cuanto)}* en ${modo}`, () => { borrar(); b.disabled = true; escribe(b, 'Récord borrado'); });
+    this.conDuda(b, 'Borrar récord', `¿Seguro? Pierdes tus *${enDinero(cuanto)}* en ${modo}`, () => { borrar(); b.disabled = true; escribe(b, 'Récord borrado'); });
   },
   // La colección. lista: [{ clave, nombre, como, modo (en qué dificultad lo tienes), nuevo (ganado, pero sin guardar) }]; tiene: cuántos hay guardados; borrar: null si no se puede
   vitrina(lista, tiene, borrar) {
@@ -168,7 +174,7 @@ export const ui = {
   },
   alSalir(guarda) { $('salir').textContent = guarda ? 'Guardar y salir' : 'Salir al menú'; },
 
-  // ---------- Bocadillo de Remy ----------
+  // ---------- Bocadillo de Barbabola ----------
   bocadillo(texto) {
     const b = $('bocadillo');
     b.hidden = !texto;
@@ -190,7 +196,7 @@ export const ui = {
     if (tope !== this.tope) { this.tope = tope; b.style.setProperty('--tope', `${tope}px`); cenir(b.firstElementChild); }
     const { offsetWidth: w, offsetHeight: h } = b;
     const px = this.lado > 0 ? Math.min(x + hueco, borde - w - 8) : Math.max(x - hueco - w, 8);
-    // Con la cabeza de Remy se mueve un poco todo el rato: solo la sigue si se aparta de verdad, y hasta que se para. Recolocarlo en cada fotograma baja los fps en Firefox
+    // Con la cabeza de Barbabola se mueve un poco todo el rato: solo la sigue si se aparta de verdad, y hasta que se para. Recolocarlo en cada fotograma baja los fps en Firefox
     const py = Math.min(Math.max(y - h * 0.62, 70), innerHeight - h - 90), p = this.puesto, lejos = p && !b.style.visibility ? Math.hypot(px - p.x, py - p.y) : Infinity;
     if (lejos > 9) this.sigue = true; else if (lejos < 0.6) this.sigue = false;
     if (this.sigue) { this.puesto = { x: px, y: py }; b.style.transform = `translate(${px}px,${py}px)`; }

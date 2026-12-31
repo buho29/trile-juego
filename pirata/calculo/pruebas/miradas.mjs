@@ -1,0 +1,7 @@
+// Cómo está girada la mano que lleva la bola en cada postura: miradas.mjs carpeta puerto Right|Left
+import {abrir} from './reloj.mjs';import fs from 'fs';const [D,pt,lado]=process.argv.slice(2);const n=await abrir(D,pt,'pq'+pt,'420,320');const {ch,ev}=n;
+try{const R=JSON.parse(await ev(`(async()=>{vista.renderer.render=()=>{};const T=trile,h=T.enlaces.hueso,lado='${lado}',Q=T.escena.quaternion.constructor,V=T.bola.position.constructor,O=[];T.parar();vista.vida.estado='mezcla';
+ const mira=()=>{if(T.enMano!==lado||T.pesca)return;T.escena.updateMatrixWorld(true);const q=h[lado+'Hand'].getWorldQuaternion(new Q()),b=T.bola.getWorldPosition(new V()),p=h[lado+'Hand'].getWorldPosition(new V());O.push({q:q.toArray(),b:b.toArray(),p:p.toArray(),c:(T.actual?.getClip().name??'')+' @'+((T.actual?.time??0)*24).toFixed(0),r:h[lado+'HandRing2'].quaternion.toArray()})};
+ const corre=async f=>{let ya=false,i=0;f().then(()=>ya=true);while(!ya){await __avanza(1/24,1000/24);if(i++%6===0&&(T.actual?.time??0)>0)mira()}};
+ for(const c of (lado==='Right'?['AB','BC','CA']:['AB','BC','AC']))await corre(async()=>{T.ponerBola(lado==='Right'?c[0]:c[1]);await T.cruzar(c[0],c[1],2,{[lado]:'roba'});for(const d of ['BC','CA','AB'])await T.cruzar(d[0],d[1],2);await T.reposo(1)});
+ return JSON.stringify(O)})()`));fs.writeFileSync(`${D}/r/miradas_${lado}.json`,JSON.stringify(R));console.log(lado,R.length,'posturas',R.slice(0,3).map(x=>x.c).join(', '))}catch(e){console.log('FALLO',e.message)}finally{ch.kill()}process.exit();

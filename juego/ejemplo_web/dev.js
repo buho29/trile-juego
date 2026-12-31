@@ -6,6 +6,7 @@ import { AJUSTES, SORPRESAS, GANCHO, LOGROS, POR_MODO, MODOS, CLAVES, modo } fro
 import { CHAPAS } from './logros.js';
 import { EFECTOS, NADA } from './efectos.js';
 import { ESTORBOS } from './estorbos.js';
+import { NOMBRE, enCorto } from './tema.js';
 
 // clave, nombre, mínimo, máximo, paso y lo que se escribe al lado en ajustes.js
 const GRUPOS = {
@@ -22,24 +23,24 @@ const GRUPOS = {
     ['maximaRobo', 'Tope del robo', 1, 30, 0.5, 'tope de velocidad del gesto de robar; el de fingir lleva el mismo, para que el ritmo no lo delate'],
     ['farol', 'Finge cada mano', 0, 1, 0.05, 'probabilidad de doblar los dedos sin tener nada, cada mano por su cuenta']],
   'Cuándo te invita': [
-    ['copaRacha', 'Tras ganar', 0, 10, 1, 'rondas ganadas seguidas para que Remy empiece a invitarte'],
+    ['copaRacha', 'Tras ganar', 0, 10, 1, `rondas ganadas seguidas para que ${NOMBRE} empiece a invitarte`],
     ['copa', 'Te invita', 0, 1, 0.05, 'probabilidad de que te invite en cada ronda, mientras sigas ganando (0: nunca)']],
   'El dinero': [
-    ['dinero', 'Empiezas con', 20, 2000, 10, 'euros con los que empiezas'],
-    ['banca', 'Remy tiene', 1000, 100000, 1000, 'euros que tiene Remy: si se los ganas todos, has ganado'],
+    ['dinero', 'Empiezas con', 20, 2000, 10, 'doblones con los que empiezas'],
+    ['banca', `${NOMBRE} tiene`, 1000, 100000, 1000, `doblones que tiene ${NOMBRE}: si se los ganas todos, has ganado`],
     ['minima', 'Mínima', 5, 200, 5, 'apuesta mínima en el nivel 1'],
     ['minimaSube', 'Sube por nivel', 0, 100, 5, 'lo que sube la mínima en cada nivel'],
     ['tope', 'Tope por ronda', 0, 60, 1, 'lo máximo que puedes jugarte en una ronda: tantas veces la mínima de ese nivel (0: sin tope)'],
     ['pagaTrampa', 'Pillarlo paga', 1, 5, 1, 'por cuánto te paga lo apostado si le pillas la trampa (acertar el vaso paga 1)']],
   'Lo que se le nota': [
-    ['habla', 'Habla', 0, 1, 0.05, 'cuánto habla Remy (0: nada; 1: siempre que puede)'],
+    ['habla', 'Habla', 0, 1, 0.05, `cuánto habla ${NOMBRE} (0: nada; 1: siempre que puede)`],
     ['delata', 'Mira la bola', 0, 1, 0.05, 'probabilidad de que, al robar la bola, se le vayan los ojos a esa mano'],
     ['despista', 'Mira por mirar', 0, 1, 0.05, 'probabilidad de que se mire una mano sin tener nada, en cada mezcla']],
   'Repetición al perder': [
     ['repite', 'Cuántas veces', 0, 1, 0.05, 'probabilidad de que se repita la jugada al perder (0: nunca)']],
 };
 // En qué pestaña va cada grupo, si no es en la de dificultad
-const EN = { 'Cuándo te invita': 'invitaciones', 'El dinero': 'apuestas', 'Lo que se le nota': 'remy', 'Repetición al perder': 'remy' };
+const EN = { 'Cuándo te invita': 'invitaciones', 'El dinero': 'apuestas', 'Lo que se le nota': 'quien', 'Repetición al perder': 'quien' };
 // Lo mismo para cada cosa a la que invita, con la unidad al final
 const DE_CADA_UNA = {
   'Reglas': [
@@ -88,29 +89,29 @@ const DE_SORPRESA = {
 const DE_GANCHO = [
   ['desde', 'Desde el nivel', 1, 20, 1, 'nivel en el que empieza', ''],
   ['sale', 'Cuánto viene', 0, 1, 0.05, 'probabilidad de que venga alguien en cada ronda (0: nunca)', '%'],
-  ['acierta', 'Acierta el bueno', 0, 1, 0.05, 'cuántas veces acierta quien no va con Remy', '%'],
+  ['acierta', 'Acierta el bueno', 0, 1, 0.05, `cuántas veces acierta quien no va con ${NOMBRE}`, '%'],
   ['miente', 'Miente el gancho', 0, 1, 0.05, 'cuántas veces miente quien va con él si apuestas poco; si te juegas todo lo que puedes, siempre', '%'],
-  ['delata', 'Se le nota', 0, 1, 0.05, 'cuántas veces se le nota en la cara a Remy si es de los suyos o no', '%']];
+  ['delata', 'Se le nota', 0, 1, 0.05, `cuántas veces se le nota en la cara a ${NOMBRE} si es de los suyos o no`, '%']];
 // Para los logros que llevan número
 const DE_LOGROS = [
   ['seguidas', 'Buen ojo', 2, 12, 1, 'rondas ganadas seguidas para «Buen ojo»', ''],
-  ['todo', 'Todo o nada', 50, 5000, 50, 'euros, como poco, que tienes que jugarte en «Todo o nada»', ' €'],
-  ['golpe', 'Pelotazo', 100, 10000, 100, 'euros que hay que ganar en una ronda para «Pelotazo»', ' €'],
+  ['todo', 'Todo o nada', 50, 5000, 50, 'doblones, como poco, que tienes que jugarte en «Todo o nada»', ' €'],
+  ['golpe', 'Pelotazo', 100, 10000, 100, 'doblones que hay que ganar en una ronda para «Pelotazo»', ' €'],
   ['tragos', 'Barra libre', 1, 6, 1, 'lo que hay que llevar tomado en la misma racha para «Barra libre»', ''],
   ['nivel', 'Parroquiano', 2, 30, 1, 'nivel al que hay que llegar para «Parroquiano»', ''],
-  ['hondo', 'Remonta desde', 5, 95, 5, 'euros a los que hay que bajar, o menos, para «Remontada»', ' €'],
-  ['remonta', 'Remonta hasta', 100, 5000, 50, 'y euros a los que hay que llegar después', ' €']];
-// Lo que se le puede pedir a Remy en su pestaña
+  ['hondo', 'Remonta desde', 5, 95, 5, 'doblones a los que hay que bajar, o menos, para «Remontada»', ' €'],
+  ['remonta', 'Remonta hasta', 100, 5000, 50, 'y doblones a los que hay que llegar después', ' €']];
+// Lo que se le puede pedir a Barbabola en su pestaña
 const GESTOS = { hacer: { rie: 'Reír', guino: 'Guiño', susto: 'Susto', niega: 'Negar', asiente: 'Asentir', encoge: 'Encogerse', resopla: 'Resoplar' }, poner: { pillo: 'Pillo', contento: 'Contento', enfadado: 'Enfadado', preocupado: 'Preocupado', desconfiado: 'Desconfiado', sorprendido: 'Sorprendido', hundido: 'Hundido' },
   hablar: { saluda: 'Saluda', todo: 'Te lo juegas todo', mezcla: 'Mezcla', magia: 'Te la ha robado', pillado: 'Lo pillas', teVasRico: 'Te vas rico' } };
 const JUGADAS = { Right: 'Roba con la derecha', Left: 'Roba con la izquierda', despiste: 'Cambio de vaso', farol: 'Solo finge' };
-const FICHAS = { dificultad: 'Dificultad', apuestas: 'Apuestas', gancho: 'Gancho', remy: 'Remy', invitaciones: 'Invitaciones', sorpresas: 'Sorpresas', efectos: 'Efectos', logros: 'Logros' };
+const FICHAS = { dificultad: 'Dificultad', apuestas: 'Apuestas', gancho: 'Gancho', quien: NOMBRE, invitaciones: 'Invitaciones', sorpresas: 'Sorpresas', efectos: 'Efectos', logros: 'Logros' };
 // La pestaña «Efectos», en dos tandas
 const TANDAS = { sin: 'Sin marear', resto: 'Bebidas y bar' }, tandaDe = k => k in ESTORBOS ? 'sin' : 'resto';
 const CAMPOS = Object.values(GRUPOS).flat(), MANDOS = Object.values(DE_CADA_UNA).flat(), NIVELES = 20;
 const segundos = (cambios, v) => 0.6 + 4.35 * cambios / v;       // medido: del primer cambio a la pregunta
 const FABRICA = structuredClone(POR_MODO), DE_FABRICA = structuredClone(INVITACIONES);
-const escribe = (n, unidad = '') => unidad === '%' ? `${Math.round(n * 100)} %` : unidad === ' €' ? `${n.toLocaleString('es-ES', { useGrouping: 'always' })} €` : String(n).replace('.', ',') + unidad;
+const escribe = (n, unidad = '') => unidad === '%' ? `${Math.round(n * 100)} %` : unidad === ' €' ? enCorto(n) : String(n).replace('.', ',') + unidad;
 const tocados = (campos, ahora, antes) => Object.fromEntries(campos.map(([k]) => [k, ahora[k]]).filter(([k, n]) => n !== antes[k]));
 // Un número de cada modo, como va en ajustes.js: uno solo si es el mismo en los tres
 const los3 = lee => { const n = CLAVES.map(m => lee(POR_MODO[m])); return n.every(x => x === n[0]) ? n[0] : `[${n.join(', ')}]`; };
@@ -124,7 +125,7 @@ export const AJUSTES = {
 ${CAMPOS.map(([k, , , , , nota]) => `  ${k}: ${los3(m => m.ajustes[k])},`.padEnd(38) + '// ' + nota).join('\n')}
 };
 
-// A lo que invita Remy, cada cosa con sus números, iguales en los tres modos. Si falta alguno de los de cómo se ve, es que no hace nada:
+// A lo que invita Barbabola, cada cosa con sus números, iguales en los tres modos. Si falta alguno de los de cómo se ve, es que no hace nada:
 ${MANDOS.map(([k, , , , , nota]) => `//   ${k.padEnd(11)}${nota}`).join('\n')}
 export const INVITACIONES = {
 ${Object.entries(INVITACIONES).map(([k, b]) => `  ${k}: { ${MANDOS.filter(([m]) => b[m] !== NADA[m]).map(([m]) => `${m}: ${b[m]}`).join(', ')} },`).join('\n')}
@@ -136,7 +137,7 @@ export const SORPRESAS = {
 ${Object.entries(DE_SORPRESA).map(([k, campos]) => `  ${k}: { ${campos.map(([m]) => `${m}: ${los3(o => o.sorpresas[k][m])}`).join(', ')} },`).join('\n')}
 };
 
-// La gente que se acerca, cuando ya ha acabado de mezclar, a decirte dónde está la bola. En cada partida hay tres, y uno o dos van con Remy:
+// La gente que se acerca, cuando ya ha acabado de mezclar, a decirte dónde está la bola. En cada partida hay tres, y uno o dos van con Barbabola:
 ${DE_GANCHO.map(([k, , , , , nota]) => `//   ${k.padEnd(11)}${nota}`).join('\n')}
 export const GANCHO = { ${DE_GANCHO.map(([k]) => `${k}: ${los3(m => m.gancho[k])}`).join(', ')} };
 
@@ -159,7 +160,7 @@ body:has(#dev:not([hidden])){--derecha:calc(var(--margen) * 1.6 + 326px)}      /
 #dev p{margin:2px 0 8px;color:var(--humo);line-height:1.35}#dev p b{color:var(--marfil)}
 #dev .fila{display:flex;gap:10px}
 #dev .fila button{flex:1;border:0;border-radius:9px;padding:8px;font-weight:700;background:#24454b;color:var(--marfil)}#dev .fila button:hover{background:#2f5960}
-#dev .fila .ver{background:var(--laton);color:#20170a}#dev .fila .ver:hover{background:#e6b75f}
+#dev .otra{margin-top:8px}#dev .fila .ver{background:var(--laton);color:#20170a}#dev .fila .ver:hover{background:#e6b75f}
 #dev section{margin-top:8px}#dev section>.fila{margin-top:8px}#dev h3:first-child{margin-top:0}#dev section>.fila:first-child{margin-top:0}
 #dev .fichas{border-bottom:1px solid #2f5960;gap:0;margin-top:9px;display:grid;grid-template-columns:repeat(12,1fr)}#dev .fichas button{grid-column:span 3}#dev .fichas button:nth-child(5){grid-column:span 4}#dev .fichas button:nth-child(8){grid-column:span 2}#dev h3+.vasos{margin-top:5px}
 #dev .fichas button{background:none;border-radius:0;padding:6px 1px;font-size:15px;color:var(--humo);border-bottom:3px solid transparent}#dev .fichas button:hover{background:none;color:var(--marfil)}
@@ -180,8 +181,8 @@ body:has(#dev:not([hidden])){--derecha:calc(var(--margen) * 1.6 + 326px)}      /
 
 // juego: { efectos, efecto(clave, fuerza), velocidad(nivel), cambios(nivel), robo(nivel), minima(nivel), tope(nivel), ver(nivel, sorpresa), parar(), jugar(nivel), invitar(nivel, cual),
 //          sorprender(nivel, clave), estorba(clave, nivel), retocar(), repetir(clave), tutorial(), nivel(n), jugada(nivel, cual), chivar(nivel), compinches(),
-//          tapar({ abajo, lado }), modo(clave), preguntar(), logro(nivel, clave), coleccion(),
-//          remy: { hacer(movimiento), poner(cara), hablar(tema) } }
+//          tapar({ abajo, lado }), modo(clave), preguntar(), logro(nivel, clave), coleccion(), ganar(nivel),
+//          quien: { hacer(movimiento), poner(cara), hablar(tema) } }
 export class Dev {
   constructor(juego) {
     this.juego = juego;
@@ -205,11 +206,12 @@ export class Dev {
       <div class="fila vasos modos-dev">${CLAVES.map(m => `<button data-modo="${m}">${MODOS[m].nombre}</button>`).join('')}</div>
       <div class="nivel-dev"></div><p></p>
       <div class="fila"><button class="ver"></button><button class="jugar">Jugar este nivel</button></div>
+      <div class="fila otra"><button class="ganar">Simular una victoria</button></div>
       <div class="fila fichas" role="tablist">${Object.entries(FICHAS).map(([k, nombre]) => `<button role="tab" data-ficha="${k}">${nombre}</button>`).join('')}</div>
       <section class="dificultad"><div class="fila"><button class="preguntar">Ver la pregunta del principio</button></div></section>
       <section class="apuestas"><p class="resumen"></p></section>
       <section class="gancho"><p class="resumen"></p><div class="fila"><button class="viene">Que venga alguien</button></div></section>
-      <section class="remy">${Object.entries({ 'Que haga': 'hacer', 'Que ponga cara de': 'poner', 'Que diga algo': 'hablar' }).map(([t, que]) => `<h3>${t}</h3><div class="fila vasos">${Object.entries(GESTOS[que]).map(([k, nombre]) => `<button data-remy="${que}" data-que="${k}">${nombre}</button>`).join('')}</div>`).join('')}
+      <section class="quien">${Object.entries({ 'Que haga': 'hacer', 'Que ponga cara de': 'poner', 'Que diga algo': 'hablar' }).map(([t, que]) => `<h3>${t}</h3><div class="fila vasos">${Object.entries(GESTOS[que]).map(([k, nombre]) => `<button data-quien="${que}" data-que="${k}">${nombre}</button>`).join('')}</div>`).join('')}
         <h3>Ver una repetición</h3><div class="fila vasos">${Object.entries(JUGADAS).map(([k, nombre]) => `<button data-jugada="${k}">${nombre}</button>`).join('')}</div></section>
       <section class="invitaciones"><div class="fila vasos">${Object.keys(INVITACIONES).map(k => `<button data-cual="${k}">${EFECTOS[k].nombre}</button>`).join('')}</div><p class="resumen"></p>
         <div class="fila"><button class="probar"></button><button class="invita">Que me invite</button></div></section>
@@ -237,7 +239,7 @@ export class Dev {
     for (const b of p.querySelectorAll('[data-modo]')) b.onclick = () => juego.modo(b.dataset.modo);
     $('.preguntar').onclick = () => juego.preguntar();
     $('.viene').onclick = () => juego.chivar(this.nivel);
-    for (const b of p.querySelectorAll('[data-remy]')) b.onclick = () => juego.remy[b.dataset.remy](b.dataset.que);
+    for (const b of p.querySelectorAll('[data-quien]')) b.onclick = () => juego.quien[b.dataset.quien](b.dataset.que);
     for (const b of p.querySelectorAll('[data-jugada]')) b.onclick = () => juego.jugada(this.nivel, b.dataset.jugada);
     this.montarEfectos(g.efectos ?? {});
     for (const [titulo, campos] of Object.entries(DE_CADA_UNA)) $('.invitaciones').append(...grupo(titulo, campos.map(([k, nombre, min, max, paso, , unidad]) =>
@@ -273,6 +275,7 @@ export class Dev {
     $('.invita').onclick = () => { this.probar(false); this.pinta(); this.guarda(); juego.invitar(this.nivel, this.cual); };
     $('.tutorial').onclick = () => juego.tutorial();
     $('.jugar').onclick = () => juego.jugar(this.nivel);
+    $('.ganar').onclick = () => juego.ganar(this.nivel);
     $('.restaurar').onclick = () => { for (const m of CLAVES) { const { ajustes, sorpresas, gancho, logros } = POR_MODO[m], f = FABRICA[m]; Object.assign(ajustes, f.ajustes); for (const s in sorpresas) Object.assign(sorpresas[s], f.sorpresas[s]); Object.assign(gancho, f.gancho); Object.assign(logros, f.logros); } for (const b in INVITACIONES) Object.assign(INVITACIONES[b], DE_FABRICA[b]); if (this.probando) this.probar(true); juego.retocar(); this.pinta(); this.guarda(); };
     $('.copiar').onclick = async e => {
       const b = e.currentTarget;
@@ -374,7 +377,7 @@ export class Dev {
     let aciertos = 0;
     for (let tuyo = AJUSTES.dinero, suyo = AJUSTES.banca; suyo > 0; aciertos++) { const n = Math.min(tuyo, suyo, topeDe(aciertos + 1)); tuyo += n; suyo -= n; }
     this.panel.querySelector('.apuestas .resumen').innerHTML = `En el nivel ${this.nivel}, de <b>${escribe(minima(this.nivel), ' €')}</b> a <b>${max === Infinity ? 'todo' : escribe(max, ' €')}</b><br>Jugándote siempre lo máximo, lo arruinas en <b>${aciertos}</b> aciertos seguidos`;
-    this.panel.querySelector('.gancho .resumen').innerHTML = `${GANCHO.sale ? `Jugándote la mitad, el gancho miente el <b>${escribe(GANCHO.miente + (1 - GANCHO.miente) / 2, '%')}</b> de las veces` : 'No viene nadie nunca'}<br>En esta partida ${suyos.length > 1 ? 'van' : 'va'} con Remy <b>${suyos.join('</b> y <b>')}</b>`;
+    this.panel.querySelector('.gancho .resumen').innerHTML = `${GANCHO.sale ? `Jugándote la mitad, el gancho miente el <b>${escribe(GANCHO.miente + (1 - GANCHO.miente) / 2, '%')}</b> de las veces` : 'No viene nadie nunca'}<br>En esta partida ${suyos.length > 1 ? 'van' : 'va'} con ${NOMBRE} <b>${suyos.join('</b> y <b>')}</b>`;
     const { velocidad, cambios } = this.juego, v = velocidad(this.nivel), c = cambios(this.nivel);
     let tope = 1;
     while (tope <= 99 && velocidad(tope) < AJUSTES.maxima) tope++;

@@ -1,8 +1,8 @@
-// Maneja el modelo: carga trile.glb, encadena movimientos y sabe siempre dónde está la bola.
+// Maneja el modelo: carga pirata.glb, encadena movimientos y sabe siempre dónde está la bola.
 import * as THREE from 'three';
 import { GLTFLoader } from './lib/loaders/GLTFLoader.js';
 import { Enlaces, FPS } from './enlaces.js';
-import { separarDedos } from './dedos.js';
+import { Brazos } from './brazos.js';
 import { Trampa, FUERA, LADOS, PESCA } from './trampa.js';
 
 const VACIAS = 2.2;                       // velocidad mínima de las manos vacías al salir del reposo o volver a él
@@ -12,7 +12,7 @@ const frenado = (v, tope) => v > tope ? f => THREE.MathUtils.lerp(v, tope, THREE
 // Al recoger la bola de la mesa va con el tope hasta que la tiene, y luego recupera la velocidad
 const COGIDA = PESCA.baja + PESCA.coge;
 const recogida = (v, tope) => v > tope ? f => THREE.MathUtils.lerp(tope, v, THREE.MathUtils.smoothstep(f, COGIDA, COGIDA + 12)) : v;
-export const SITIOS = ['A', 'B', 'C'];    // A y C son izquierda y derecha de Remy
+export const SITIOS = ['A', 'B', 'C'];    // A y C son izquierda y derecha de Barbabola
 
 export class Trile {
   static async cargar(url) {
@@ -29,11 +29,12 @@ export class Trile {
     this.vasos = SITIOS.map(s => this.escena.getObjectByName('vaso_' + s));
     this.casa = Object.fromEntries(SITIOS.map(s => [s, this.sitios[s].position.clone()]));
     this.escena.traverse(o => { if (o.isSkinnedMesh) o.frustumCulled = false; });
-    separarDedos(this.escena, this.clips);
-    this.enlaces = new Enlaces(this.escena, this.clips);
-    this.trampa = new Trampa(this.enlaces);
+    const suyo = JSON.parse(this.escena.userData.suyo);         // sus medidas, que vienen en el modelo (se explican en pirata/LEEME.md)
+    this.enlaces = new Enlaces(this.escena, this.clips, suyo);
+    this.brazos = new Brazos(this.escena, this.enlaces.hueso);
+    this.trampa = new Trampa(this.enlaces, suyo);
     this.turno = 0;                        // cuántas veces se ha cortado todo (parar): lo que venga de antes ya no sigue
-    this.enMano = null;                    // mano de Remy ('Right' o 'Left') que tiene la bola, si no está en un vaso
+    this.enMano = null;                    // mano de Barbabola ('Right' o 'Left') que tiene la bola, si no está en un vaso
     this.cerradas = { Right: false, Left: false };   // manos con dos dedos doblados (con la bola o de farol)
     this.pesca = false;                    // la izquierda ha sacado la bola y la recoge en el próximo enlace
     this.fuera = null;                     // punto de la mesa donde está la bola, si está delante de los vasos
@@ -54,7 +55,7 @@ export class Trile {
 
   update(dt) {
     const real = dt;
-    this.alDeshacer?.();
+    this.deshacer();
     for (const [h, q] of this.soplo?.antes ?? []) h.quaternion.copy(q);       // el mixer solo escribe lo que cambia
     this.paso += (this.lento - this.paso) * (1 - Math.exp(-30 * dt));
     dt *= this.paso;
@@ -66,12 +67,16 @@ export class Trile {
     this.mixer.update(dt);
     if (this.soplo) this.adelantar(real);
     this.alVivir?.(dt);
+    this.brazos.aplicar();
     const v = this.viaje;
     if (!v) return;
     const x = Math.min(v.accion ? v.accion.time * FPS : (v.t += dt) * FPS, v.puntos.length - 1), i = Math.min(Math.floor(x), v.puntos.length - 2);
     this.bola.position.lerpVectors(v.puntos[i], v.puntos[i + 1], x - i);
     if (!v.accion && x === v.puntos.length - 1) { this.viaje = null; v.fin(); }
   }
+
+  // Quita lo que se le añadió a la postura en el último fotograma
+  deshacer() { this.brazos.deshacer(); this.alDeshacer?.(); }
 
   // Echa el aliento hacia el jugador: adelanta la cabeza un momento, haga lo que haga con las manos
   soplar() { this.soplo = { t: 0, antes: [] }; }
@@ -89,7 +94,7 @@ export class Trile {
   // Toca un clip y avisa (promesa) cuando acaba. velocidad: un número, o una función del fotograma
   tocar(clip, velocidad = 1) {
     const punos = this.punos();
-    this.alDeshacer?.();
+    this.deshacer();
     if (punos.length) clip = this.trampa.cerrada(clip, punos);
     const accion = this.mixer.clipAction(clip), { turno } = this;
     this.actual?.stop();                  // al parar, los sitios vuelven a su casa
@@ -133,7 +138,7 @@ export class Trile {
     this.cogido = null;
     if (de && this.pesca) await this.pescar(de, nombre, velocidad);
     else if (de) await this.tocar(this.enlaces.clip(de, nombre), velocidad);
-    else if (!sigueArriba) await this.tocar(this.enlaces.clip('reposo', nombre), Math.max(velocidad, VACIAS));
+    else if (!sigueArriba) await this.tocar(this.enlaces.clip('reposo', nombre, this.punos()), Math.max(velocidad, VACIAS));
     this.sinTapar = truco;
     trucos = Object.fromEntries(LADOS.filter(l => trucos[l] && !this.cerradas[l]).map(l => [l, trucos[l]]));
     const robo = trucos.Right || trucos.Left ? this.trampa.robo(nombre, trucos) : null;
@@ -170,7 +175,7 @@ export class Trile {
 
   // La izquierda recoge la bola que dejó detrás del vaso y sigue hasta el próximo movimiento
   async pescar(de, a, velocidad) {
-    const { clip, bola } = this.trampa.pesca(de, a);
+    const { clip, bola } = this.trampa.pesca(de, a, LADOS.filter(l => l === 'Left' || this.cerradas[l]));
     this.pesca = false;
     await this.conBola(clip, bola, recogida(velocidad, this.topeRobo));
     this.trampa.coger(this.bola, 'Left');
@@ -179,7 +184,7 @@ export class Trile {
 
   // Enseña una mano o las dos (hay que estar en reposo). La que tenga la bola la deja en la mesa.
   async mostrar(velocidad, lados = LADOS) {
-    const { clip, bola } = this.trampa.mostrar(lados, this.punos().filter(l => lados.includes(l))), mano = this.enMano;
+    const { clip, bola } = this.trampa.mostrar(lados, this.punos()), mano = this.enMano;
     for (const l of lados) this.cerradas[l] = false;
     if (lados.includes(mano)) {
       await this.conBola(clip, bola[mano], velocidad);
@@ -211,11 +216,11 @@ export class Trile {
     const de = this.cogido;
     this.cogido = null;
     if (de && this.pesca) await this.pescar(de, 'reposo', velocidad);
-    else if (de) await this.tocar(this.enlaces.clip(de, 'reposo'), Math.max(velocidad, VACIAS));
-    this.alDeshacer?.();
+    else if (de) await this.tocar(this.enlaces.clip(de, 'reposo', this.punos()), Math.max(velocidad, VACIAS));
+    this.deshacer();
     this.actual?.stop();
     this.ritmo = null;
-    const punos = this.punos(), clip = punos.length ? this.trampa.cerrada(this.clips.reposo, punos) : this.clips.reposo;
+    const punos = this.punos(), clip = punos.length ? this.trampa.quieta(punos) : this.clips.reposo;
     this.actual = this.mixer.clipAction(clip).reset().setLoop(THREE.LoopRepeat, Infinity).play();
   }
 
@@ -223,7 +228,7 @@ export class Trile {
   parar() {
     this.turno++;
     if (this.oir) this.mixer.removeEventListener('finished', this.oir);
-    this.alDeshacer?.();
+    this.deshacer();
     for (const [h, q] of this.soplo?.antes ?? []) h.quaternion.copy(q);
     this.cogido = this.viaje = this.alRobar = this.soplo = null;
     this.sinTapar = false;

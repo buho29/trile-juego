@@ -1,10 +1,10 @@
 // Cámara que mueve el jugador: arrastrar gira alrededor de la mesa; rueda o pellizco acerca y aleja.
 import * as THREE from 'three';
 
-const LEJOS = new THREE.Vector3(0, -0.16, -0.2);   // adónde mira de lejos (Remy y la mesa)
+const LEJOS = new THREE.Vector3(0, -0.16, -0.2);   // adónde mira de lejos (Barbabola y la mesa)
 const CERCA = new THREE.Vector3(0, -0.27, -0.43);  // adónde mira de cerca (los vasos)
-const INICIO = { giro: 0, alto: 0.3417, dist: 1.55 };    // el jugador, sentado enfrente de Remy
-const MIN = 0.55, MIN_DETRAS = 0.9, MAX = 2.4;     // distancias; por detrás más, para no meterse en Remy
+const INICIO = { giro: 0, alto: 0.3417, dist: 1.55 };    // el jugador, sentado enfrente de Barbabola
+const MIN = 0.55, MIN_DETRAS = 0.9, MAX = 2.4;     // distancias; por detrás más, para no meterse en Barbabola
 const ALTO_MAX = 1.48, SUELO = -0.3413 + 0.05;     // casi a plomo; nunca por debajo de la mesa
 const POR_PIXEL = 0.005, TOQUE = 8;                // radianes por píxel; píxeles que aún cuentan como toque
 const SUAVE = 14;                                  // más alto, sigue antes al ratón
@@ -18,8 +18,10 @@ export class Camara {
     this.camara = camara;
     this.lienzo = lienzo;
     this.menu = true;                              // plano del menú: no se puede mover
-    this.aparte = 1;                               // cuánto se aparta Remy para dejar sitio al menú (0 a 1)
+    this.aparte = 1;                               // cuánto se aparta Barbabola para dejar sitio al menú (0 a 1)
     this.tapado = { abajo: 0, lado: 0 };           // píxeles que tapa el panel de pruebas en un móvil, por abajo o por la derecha
+    this.baja = BAJA;                              // quien lleve un sombrero alto puede pedir más
+    this.planoMenu = MENU;                         // y cada sitio puede traer el suyo
     this.corrida = { abajo: 0, lado: 0 };          // y los que lleva corrida la imagen para que se siga viendo la mesa
     this.tiempo = 0;
     this.lento = 0;                                // segundos que quedan de movimiento lento, al entrar en la partida
@@ -88,14 +90,14 @@ export class Camara {
 
   acercar(factor) { this.meta.dist *= factor; this.limitar(); }
 
-  // Deja el menú y se sienta enfrente de Remy
+  // Deja el menú y se sienta enfrente de Barbabola
   empezar() {
     this.menu = false;
     this.lento = 1.6;
     this.meta = { ...INICIO };
     this.alMover?.(false);
   }
-  // Se levanta: vuelve al plano del menú, con Remy a un lado
+  // Se levanta: vuelve al plano del menú, con Barbabola a un lado
   acabar() {
     this.cine = null;
     this.menu = true;
@@ -104,7 +106,7 @@ export class Camara {
     this.arrastrando = false;
     const vuelta = Math.PI * 2;
     this.ahora.giro -= Math.round(this.ahora.giro / vuelta) * vuelta;        // por el camino corto
-    this.meta = { ...MENU };
+    this.meta = { ...this.planoMenu };
   }
 
   // Lleva la cámara a un plano: giro, alto, dist y el punto adonde mira. sube: cuánto se levanta por el camino.
@@ -169,9 +171,9 @@ export class Camara {
   }
 
   // Deja una vista dentro de los límites y devuelve cuánto se ha acercado a los vasos (0 a 1)
-  dentro(v) {
+  dentro(v, max = MAX) {
     const min = THREE.MathUtils.lerp(MIN, MIN_DETRAS, THREE.MathUtils.smoothstep(-Math.cos(v.giro), 0, 1));
-    v.dist = THREE.MathUtils.clamp(v.dist, min, MAX);
+    v.dist = THREE.MathUtils.clamp(v.dist, min, max);
     const cerca = THREE.MathUtils.clamp((INICIO.dist - v.dist) / (INICIO.dist - MIN), 0, 1);
     const y = THREE.MathUtils.lerp(LEJOS.y, CERCA.y, cerca);
     v.alto = THREE.MathUtils.clamp(v.alto, Math.asin((SUELO - y) / v.dist), ALTO_MAX);
@@ -181,9 +183,10 @@ export class Camara {
   update(dt) {
     this.tiempo += dt;
     if (this.menu) {
-      this.meta.dist = MENU.dist * (this.ancho / this.altura < 0.95 ? 1.06 : 1);
-      this.meta.giro = MENU.giro + 0.16 * Math.sin(this.tiempo * 0.23);
-      this.meta.alto = MENU.alto + 0.045 * Math.sin(this.tiempo * 0.31 + 1);
+      const m = this.planoMenu;
+      this.meta.dist = m.dist * (this.ancho / this.altura < 0.95 ? 1.06 : 1);
+      this.meta.giro = m.giro + (m.mece ?? 1) * 0.16 * Math.sin(this.tiempo * 0.23);
+      this.meta.alto = m.alto + (m.mece ?? 1) * 0.045 * Math.sin(this.tiempo * 0.31 + 1);
     }
     this.lento = Math.max(this.lento - dt, 0);
     const k = 1 - Math.exp(-(this.lento ? 3.2 : SUAVE) * dt);
@@ -208,11 +211,11 @@ export class Camara {
   apartar() {
     const c = this.camara, x = this.aparte;
     const estrecha = this.ancho / this.altura < 0.95;
-    c.setViewOffset(this.ancho, this.altura, (estrecha ? 0 : -0.21 * x * this.ancho) + this.corrida.lado, -(estrecha ? 0.10 : 0.04) * x * this.altura - BAJA * (1 - x) * this.altura + this.corrida.abajo, this.ancho, this.altura);
+    c.setViewOffset(this.ancho, this.altura, (estrecha ? 0 : -0.21 * x * this.ancho) + this.corrida.lado, -(estrecha ? 0.10 : 0.04) * x * this.altura - this.baja * (1 - x) * this.altura + this.corrida.abajo, this.ancho, this.altura);
   }
 
   colocar() {
-    this.mira.lerpVectors(LEJOS, CERCA, this.dentro(this.ahora));
+    this.mira.lerpVectors(LEJOS, CERCA, this.dentro(this.ahora, Math.max(MAX, this.ahora.dist)));      // el plano del menú puede quedar más lejos; de ahí vuelve sin saltos
     this.situar();
   }
 

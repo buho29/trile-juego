@@ -1,4 +1,4 @@
-// Efectos que estorban la vista: bebidas, drogas y cosas que pasan en un bar. Los ponen las invitaciones de Remy y el panel de pruebas.
+// Efectos que estorban la vista: bebidas, drogas y cosas que pasan en un bar. Los ponen las invitaciones de Barbabola y el panel de pruebas.
 // Cada efecto es una receta que suma ingredientes (mover la cámara, ver doble, humo, párpados...), así se pueden mezclar varios.
 // Con alguno activo, la escena se dibuja en una textura y un segundo dibujo la estropea; sin ninguno, no se gasta nada.
 import * as THREE from 'three';
@@ -17,7 +17,7 @@ const claves = (lista, x) => {
 const LUCES = [[0, 1], [0.8, 1], [1, 0.1], [1.2, 0.9], [1.6, 1], [1.8, 0], [3.1, 0], [3.3, 0.75], [3.6, 0], [5.4, 0], [5.7, 1], [8, 1]];
 const FLASH = 5.2;                                  // segundos entre fotos
 
-// Lo que hace cada cosa que ofrece Remy: b son sus números, en ajustes.js. Lo que allí no se ponga vale esto
+// Lo que hace cada cosa que ofrece Barbabola: b son sus números, en ajustes.js. Lo que allí no se ponga vale esto
 export const NADA = { ritmo: 1, balanceo: 0, vueltas: 0, temblor: 0, latido: 0, ondas: 0, doble: 0, copias: 2, fantasmas: 0, borroso: 0, rastro: 0, tirones: 0, tunel: 0, sueno: 0, colores: 0, verde: 0, luz: 0, gris: 0 };
 for (const b of Object.values(INVITACIONES)) for (const k in NADA) b[k] ??= NADA[k];
 const colocon = (o, f, t, b) => {
@@ -215,6 +215,9 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+// Los que solo añaden cosas a la escena, sin tocar la imagen: con esos no hace falta dibujarla aparte y volverla a pasar
+const deEscena = k => !['receta', 'mira', 'pinta'].some(que => EFECTOS[k][que]);
+
 export class Efectos {
   // mundo: { escena, bar, trile }, lo que tocan los estorbos
   constructor(renderer, mundo) {
@@ -288,6 +291,13 @@ export class Efectos {
     if (b.fantasmas && !this.vistos && this.estorbos.hechos.fantasmas?.salen()) { this.vistos = true; this.alOir('fantasma', nota); }
   }
 
+  // Solo lo que esas añaden a la escena, cuando no hay nada más puesto (se dibuja sin textura; mira dibujar)
+  calentarEscena(escena, camara, claves) {
+    for (const k of claves) this.estorbos.hecho(k);
+    this.renderer.setRenderTarget(null);
+    return this.renderer.compileAsync(escena, camara);
+  }
+
   // Prepara los programas de la tarjeta gráfica antes de que hagan falta, para que el primer trago no dé un tirón. Y esos estorbos, si se le piden
   async calentar(escena, camara, claves = []) {
     const r = this.renderer;
@@ -319,7 +329,9 @@ export class Efectos {
     this.preparar();
     // primero, los efectos, que son los que más tardan: cada cosa de la escena, sola, y luego lo que se le hace a la imagen
     const todos = [], capas = l => { for (const o of l) [o.layers.mask, o.capa] = [o.capa, o.layers.mask]; };
-    for (const k of ['fantasmas', 'confeti']) this.estorbos.hecho(k);
+    this.estorbos.hecho('fantasmas');
+    const papeles = this.estorbos.hecho('confeti').malla;      // el confeti del final se dibuja sin efectos: se prepara con las sueltas
+    escena.remove(papeles);
     escena.add(...sueltas);
     escena.traverse(o => { if (o.material) { todos.push(o); o.capa = 0; } });
     let queda = true;
@@ -332,13 +344,15 @@ export class Efectos {
     }
     for (const o of todos) delete o.capa;
     for (const m of [this.rastro, this.estorbos.dibujo(['mirones']), this.estorbos.dibujo(['vaho'])]) if (queda) { this.pasa(m, this.turnos[0]); queda = await turno(); }
-    for (const k of ['fantasmas', 'confeti']) this.estorbos.hecho(k).guarda();
-    if (queda) for (const claves of [['mirones', 'fantasmas', 'confeti'], ['vaho']]) { await this.calentar(escena, camara, claves); this.dibujar(escena, camara, 0); }
+    this.estorbos.hecho('fantasmas').guarda();
+    if (queda) for (const claves of [['mirones', 'fantasmas'], ['vaho']]) { await this.calentar(escena, camara, claves); this.dibujar(escena, camara, 0); }
     // y las sueltas, sin efectos, que son otros programas
     vistos.clear();
-    const suyos = sueltas.flatMap(nuevos);
+    escena.add(papeles);
+    const suyos = [...sueltas.flatMap(nuevos), papeles];
     for (const o of suyos) o.visible = false;
     for (const o of suyos) { o.visible = true; if (queda) { r.render(escena, camara); queda = await turno(); } }
+    papeles.visible = false;
     escena.remove(...sueltas);
     this.estorbos.descansa();
     if (!this.hay) this.soltar();
@@ -354,11 +368,17 @@ export class Efectos {
     this.ensayo = null;
     this.aCiegas = false;
     if (!ensayo && (!this.hay || !this.nota)) { this.vale = false; this.estorbos.descansa(); return r.render(escena, camara); }
+    const puestos = this.puestos;
+    if (!ensayo && Object.keys(puestos).every(deEscena)) {
+      this.vale = false;
+      this.estorbos.mueve(puestos, this.nota, dt, camara, this.sorpresa);
+      return r.render(escena, camara);
+    }
     this.preparar();
     this.t += dt;
     const o = this.mezcla(dt), u = this.final.uniforms;
     this.aCiegas = o.parpados > 0.6;
-    this.estorbos.mueve({ ...Object.fromEntries((ensayo ?? []).map(k => [k, 1e-4])), ...this.puestos }, this.nota, dt, camara, this.sorpresa);
+    this.estorbos.mueve({ ...Object.fromEntries((ensayo ?? []).map(k => [k, 1e-4])), ...puestos }, this.nota, dt, camara, this.sorpresa);
 
     this.espera += dt;
     if (!this.vale || !o.congela || this.espera >= o.congela) {        // a tirones: algunos fotogramas repiten la imagen

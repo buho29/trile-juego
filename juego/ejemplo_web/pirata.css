@@ -1,0 +1,221 @@
+/* La interfaz: letreros de madera con marco de cuerda, letras gordas en relieve y doblones. Va encima de estilo.css.
+   Las imágenes salen de pirata/puerto/letreros.py. Cada una se nombra una sola vez, aquí, porque al empaquetar se incrustan. */
+@font-face{font-family:Lilita;src:url(./arte/pirata/LilitaOne.ttf)}
+@font-face{font-family:Baloo;font-weight:400 800;src:url(./arte/pirata/Baloo2.ttf)}
+:root{
+  --letrero:url(./arte/pirata/letrero.webp); --perlas:url(./arte/pirata/letrero-perlas.webp); --rojizo:url(./arte/pirata/letrero-rojo.webp); --tablero:url(./arte/pirata/tablero.webp); --tabla:url(./arte/pirata/tabla.webp); --pergamino:url(./arte/pirata/pergamino.webp);
+  --contador:url(./arte/pirata/contador.webp); --boton-icono:url(./arte/pirata/boton-icono.webp); --calavera:url(./arte/pirata/calavera.webp);
+  --cobre:url(./arte/pirata/moneda-cobre.webp); --plata:url(./arte/pirata/moneda-plata.webp); --oro:url(./arte/pirata/moneda-oro.webp); --negra:url(./arte/pirata/moneda-negra.webp);
+  --tinta:#2a1206; --marfil:#ffefc0; --humo:#f6d9a0; --laton:#ffc93c; --laton-canto:#8a4a16; --dorado:#ffd95a; --hondo:#4b2108; --canto-letra:#7c4113;
+  /* el relieve de las letras: el canto hacia abajo y la sombra. El contorno va aparte, con text-stroke */
+  --relieve:0 .045em 0 var(--canto-letra),0 .09em 0 var(--canto-letra),0 .13em 0 var(--hondo),0 .19em .10em #0009; --relieve-fino:0 .09em 0 var(--hondo); --sombra:0 2px 3px #1c0d05cc;
+  --derecha:calc(var(--margen) * .7);      /* con el panel de pruebas abierto, dev.js la cambia para que no tape los botones */
+}
+
+/* ---------- Letras ---------- */
+html,body{font-family:Baloo,Cuprum,sans-serif}
+#dev{font-family:Cuprum,"Arial Narrow",sans-serif}
+#dinero,#cambia,.nivel,.juego,#texto,.ficha,#saltar,.moneda,#apostar h2,#plantarse,dialog h2,dt,#menu .enlace,#descanso .enlace,#cuenta>.enlace,.papel h2,.bar,.total b,.sello,.canales,.elige-modo h3,.modos label,.cartas b,#logros header b,#vitrina b{font-family:Lilita,Cuprum,sans-serif;font-weight:400;letter-spacing:.01em}
+#dinero,#cambia,.nivel,.juego,#texto,.ficha,#saltar,.moneda,#apostar h2,#plantarse,#descanso h2,#dificultad h2,#menu .enlace,#descanso .enlace,#cuenta>.enlace,#detalle span,.canales,.elige-modo h3{-webkit-text-stroke:.13em var(--hondo);paint-order:stroke fill;word-spacing:.12em}
+#cambia,.nivel,.juego,#texto,.ficha,#saltar,.moneda,#apostar h2,dialog h2,#menu .enlace,#cuenta>.enlace{text-shadow:var(--relieve)}
+
+/* ---------- Las piezas ---------- */
+/* Letreros: las puntas, con su cuerda y sus nudos, no se deforman; el centro se alarga. --h: lo que mide de alto, para que las puntas guarden la proporción; --izq y --der: hasta dónde llegan en la imagen */
+#detalle span,.rango,.juego,#saltar,#plantarse,#menu .enlace,#descanso .enlace:not(.cambiar),#cuenta>.enlace,.ficha{--izq:175;--der:165;border:0 solid #0000;border-radius:0;background:none;box-shadow:none;
+  border-image-source:var(--letrero);border-image-slice:0 var(--der) 0 var(--izq) fill;border-image-width:0 calc(var(--h) * var(--der) / 250) 0 calc(var(--h) * var(--izq) / 250);border-image-outset:calc(var(--h) * 14 / 250);border-image-repeat:stretch}
+.ficha{--h:2.45em;padding:.58em 1.7em .72em;font-size:clamp(23px,2.2vw,32px);color:var(--marfil)}
+.ficha:not(.laton,.tinta){--izq:186;--der:157;border-image-source:var(--perlas)}
+.ficha.laton{border-image-source:var(--rojizo);color:var(--marfil)}
+.ficha:active{box-shadow:none;transform:translateY(3px) scale(.98)}
+.ficha:hover,#menu .enlace:hover,#descanso .enlace:hover,#cuenta>.enlace:hover,#saltar:hover,#plantarse:hover{filter:brightness(1.1) saturate(1.08)}
+/* Tableros: el marco, con el medio transparente, que a lo alto repite un trozo de cuerda; y debajo la tabla, de una pieza. --k: a qué escala van.
+   El borde es de verdad y mide lo que la cuerda y los palos: así, ni lo que se desliza ni su barra les pasan por encima */
+dialog,#mezclador{--k:.46;border:solid #0000;border-width:calc(86px * var(--k)) calc(96px * var(--k)) calc(92px * var(--k));border-radius:0;box-shadow:none;background:var(--tabla) 50% 47.4%/calc(100% - 146px * var(--k)) calc(100% - 135px * var(--k)) no-repeat border-box;
+  border-image:var(--tablero) 224 176 276/calc(224px * var(--k)) calc(176px * var(--k)) calc(276px * var(--k))/calc(14px * var(--k)) stretch round}
+/* Pergamino entre dos palos, para lo que hay que leer. Lo de debajo, del color del papel, es para que no se vea una raya donde se juntan los trozos */
+#reglas,#creditos,#logros,.papel{--marfil:#3b1d0b;--humo:#6d4420;color:#3b1d0b;border:0 solid #0000;background:linear-gradient(#ecdbb4,#ecdbb4) center/calc(100% - 250px * var(--k)) calc(100% - 240px * var(--k)) no-repeat border-box;
+  border-image:var(--pergamino) 168 256 fill/calc(168px * var(--k)) calc(256px * var(--k))/calc(14px * var(--k)) stretch}
+
+.icono{width:58px;height:58px;border:0 solid #0000;border-image:var(--boton-icono) 0 fill/0/4px stretch;border-radius:0;background:none;color:var(--marfil)}
+.icono:hover{background:none;filter:brightness(1.12)}
+.icono svg{width:27px;height:27px;stroke-width:2.9;filter:drop-shadow(0 2px 0 var(--hondo)) drop-shadow(0 0 1px var(--hondo))}
+#iconos{gap:12px;top:calc(var(--margen) * .55);right:calc(var(--margen) * .7)}
+#fps{top:calc(var(--margen) * .55 + 66px);right:var(--margen);text-shadow:var(--sombra);color:var(--marfil)}
+
+/* Los bordes de la pantalla no hacen falta tan oscuros: el texto va sobre madera o lleva contorno */
+#sombra{background:linear-gradient(#1c100955,#1c100900 18%),radial-gradient(125% 100% at 50% 46%,#1c100900 62%,#1c100988)}
+#sombra::after{background:linear-gradient(90deg,#1c100966,#1c100900 55%)}
+
+/* ---------- El contador ---------- */
+#marcador{left:calc(var(--margen) * .5);top:calc(var(--margen) * .4);text-shadow:none}
+.cuentas{--w:clamp(238px,20.5vw,384px);position:relative;width:var(--w);aspect-ratio:784/343;border:0 solid #0000;border-image:var(--contador) 0 fill/0/calc(var(--w) * .0179) stretch}
+.cuentas::before{content:"";position:absolute;z-index:1;left:-4.5%;top:-7%;width:23%;aspect-ratio:1.18;background:var(--calavera) center/contain no-repeat}
+/* lo que le queda al pirata: --queda, de 0 a 1. Se apaga de derecha a izquierda, hasta quedarse en rojo */
+.barra{display:block;position:absolute;left:7.6%;right:7.6%;top:11%;height:14%;clip-path:polygon(3.6% 0,96.4% 0,100% 50%,96.4% 100%,3.6% 100%,0 50%)}
+.barra i{display:block;height:100%;clip-path:inset(0 calc(100% - 100% * var(--queda,1)) 0 0);transition:clip-path .8s ease;
+  background:linear-gradient(#ffffffa6,#ffffff26 38%,#fff0 46%,#0000001f 62%,#00000059),repeating-linear-gradient(90deg,#0000 0 calc(100% / 12 - 2px),#2a120699 0 calc(100% / 12)),linear-gradient(90deg,#f01c10 0 25%,#ff6a10 0 41.67%,#ffc012 0 58.33%,#4fd01c 0 75%,#1db0f0 0 91.67%,#3f6df5 0)}
+/* y la cifra, encima de los colores: la calavera ya dice de quién es */
+#quedan{position:absolute;left:18%;right:9%;top:11%;height:14%;display:grid;place-items:center;font:400 max(calc(var(--w) * .062),14px)/1 Lilita,sans-serif;letter-spacing:.02em;white-space:nowrap;color:var(--marfil);-webkit-text-stroke:.2em var(--hondo);paint-order:stroke fill}
+.dinero{position:absolute;inset:33% 12% 13.500%;display:grid;place-items:center;width:auto;font-size:calc(var(--w) * .168);line-height:1}
+#dinero{display:flex;align-items:center;color:#ffd22e;text-shadow:0 .045em 0 #b5651a,0 .09em 0 #b5651a,0 .13em 0 var(--hondo),0 .19em .08em #0009}
+#cambia{left:calc(100% + 22px);bottom:auto;top:24%;font-size:calc(var(--w) * .105)}
+.rango{--h:clamp(62px,8.2vh,76px);display:flex;flex-direction:column;justify-content:center;width:max-content;min-width:calc(var(--h) * 2.6);height:var(--h);margin:-2px 0 0 calc(var(--h) * .30);padding:0 calc(var(--h) * .46) 4px;line-height:1.05}
+.nivel{display:flex;align-items:center;margin:0;font-size:calc(var(--h) * .37);color:var(--marfil)}
+.nivel b{margin-left:.25em;font-weight:400}
+.record{margin:2px 0 0;font-size:max(calc(var(--h) * .225),15px);font-weight:700;color:var(--marfil);text-shadow:var(--sombra)}
+.record b,#plantarse :is(b,b+span),#detalle b{color:var(--dorado)}
+.juego{--h:2.3em;margin:12px 0 0 14px;padding:.45em 1.15em .55em;font-size:20px;color:var(--marfil)}
+.juego::before{width:1.15em;height:1.15em;margin:0 .4em -.24em 0;background:var(--oro) center/contain no-repeat}
+#comodines{margin:12px 0 0 10px}
+
+/* ---------- Los anuncios: letras sueltas, como las del rótulo ---------- */
+#anuncio{--letra:var(--marfil);top:clamp(10px,2vh,22px)}
+#anuncio.bien{--letra:#ffd22e}#anuncio.mal{--letra:#ff7a5c}
+#texto{max-width:calc(100vw - 2 * (var(--margen) * .5 + clamp(238px,20.5vw,384px) + 18px));margin-inline:auto!important;font-size:clamp(36px,4.6vw,80px);line-height:.98;color:var(--letra);-webkit-text-stroke-width:.15em}
+.largo #texto{font-size:clamp(32px,4vw,62px)}
+#texto:has(small){font-size:clamp(40px,5.4vw,88px)}
+#texto b{color:#ffd22e}
+#texto small{font-size:max(.38em,22px);color:var(--marfil);text-shadow:var(--relieve)}
+#detalle{gap:10px 16px;margin-top:clamp(12px,1.9vh,20px)!important;font-size:clamp(18px,1.55vw,25px);font-weight:700}
+#detalle span{--h:2.4em;padding:.5em 1.45em .58em;color:var(--marfil);-webkit-text-stroke-width:.1em;text-shadow:0 2px 2px #0008}
+#detalle b{font-weight:800}
+@media (min-aspect-ratio:5/4){#detalle:has(span+span){column-gap:12vh;max-width:calc(100vw - 2 * (var(--margen) * .5 + 292px));margin-inline:auto!important}}      /* sin pisar el letrero del nivel */
+
+/* ---------- Apostar y los botones de la derecha ---------- */
+#accion{gap:18px}
+/* «¡Trampa!», siempre por encima de quien se acerca a hablarte: lo que mide su foto más un bocadillo de tres líneas */
+@media (min-height:521px) and (min-aspect-ratio:6/5){#accion:has(#acusar:not([hidden])){top:auto;bottom:max(55vh - 38px,var(--abajo) + min(36vh,350px) + 5.9 * clamp(18px,1.65vw,25px) + 14px);transform:none}}
+#saltar{--h:2.3em;padding:.45em 1.5em .55em;font-size:23px;color:var(--marfil)}#saltar:hover{background:none}
+/* el tablero de detrás se dibuja en el lienzo del juego (cartel.js) */
+/* estrecho, con el nombre debajo de cada moneda: así tapa menos sitio */
+#apostar{--k:.32;top:47%;width:clamp(206px,12.6vw,246px);justify-items:center;text-align:center;padding:calc(116px * var(--k)) calc(102px * var(--k)) calc(130px * var(--k));grid-template-columns:minmax(0,1fr);text-shadow:none}
+#apostar h2{font-size:clamp(23px,1.6vw,30px);color:var(--marfil)}
+#monedas{--tam:clamp(48px,6.4vh,70px);gap:clamp(6px,1vh,11px);margin:clamp(6px,1.2vh,13px) 0 clamp(6px,1vh,10px)}
+.moneda{flex-direction:column;justify-self:center;gap:4px;color:var(--marfil)}
+.moneda small{font-size:clamp(18px,2.2vh,24px);line-height:1}
+.moneda b{font-weight:400;font-size:min(calc(var(--tam) * .42),calc(var(--tam) * 1.36 / var(--letras)));-webkit-text-stroke-width:.17em}
+.disco{background:var(--cobre) center/100% 100%;box-shadow:0 5px 7px #0008;color:var(--marfil);text-shadow:var(--relieve)}
+.disco::before{display:none}
+.moneda.cuarto .disco{background-image:var(--plata)}.moneda.mitad .disco{background-image:var(--oro)}.moneda.todo .disco{background-image:var(--negra);color:#ffd22e}
+.moneda:hover .disco{box-shadow:0 8px 9px #0008}.moneda:active .disco{box-shadow:0 1px 3px #000a}
+.moneda.marcada .disco{outline:3px solid #ffe27a;outline-offset:2px}
+.moneda:is(:hover,.marcada) small{color:#ffd22e}
+#plantarse{--h:3.3em;justify-self:center;max-width:100%;min-height:var(--h);padding:.7em .7em .98em;font-size:clamp(15px,.95vw,18px);line-height:1.12;color:var(--marfil);text-align:center;text-decoration:none;text-shadow:var(--relieve-fino)}
+#plantarse b{font-weight:400}#plantarse.duda span{display:none}#plantarse.duda{color:var(--dorado)}
+
+/* ---------- El menú ---------- */
+#menu{left:clamp(16px,4.5vw,86px);width:auto;justify-items:center}
+#menu h1 img{width:min(37vw,560px);filter:none}
+.lema{margin:2px 0 0;font-size:clamp(19px,1.6vw,25px);font-weight:700;color:var(--marfil);-webkit-text-stroke:.16em var(--hondo);paint-order:stroke fill;text-shadow:0 .08em 0 var(--hondo),0 3px 6px #0008}
+#jugar{--h:2.1em;margin-top:16px;padding:.40em 1.9em .56em;font-size:clamp(36px,3.5vw,54px)}
+#jugar small{font-size:.42em;color:var(--humo)}
+#menu .enlace{--h:2.3em;margin-top:16px;padding:.46em 1.5em .58em;font-size:clamp(21px,1.9vw,29px);line-height:1.2;color:var(--marfil);text-align:center;text-decoration:none}
+#menu .enlace.duda,#descanso .enlace.duda{color:var(--dorado)}
+@media (min-width:701px) and (min-aspect-ratio:4/5) and (min-height:521px){#menu{grid-template-columns:auto auto;column-gap:14px}#menu>:is(h1,.lema,#jugar,#nueva,#pruebas){grid-column:1/-1}#nueva.duda{max-width:min(37vw,560px)}}
+
+/* ---------- Diálogos ---------- */
+dialog,#mezclador{padding:calc(34px * var(--k)) calc(44px * var(--k)) calc(58px * var(--k));font-weight:600;text-shadow:var(--sombra);scrollbar-color:#c08a4a transparent}
+dialog h2{font-size:clamp(34px,3.6vw,50px);color:var(--marfil)}
+#mezclador{--k:.30;width:318px;top:calc(100% + 12px)}
+#descanso{width:min(92vw,480px)}#dificultad{width:min(96vw,1000px);padding:calc(26px * var(--k)) calc(54px * var(--k)) calc(58px * var(--k))}
+.canales,.elige-modo h3{color:var(--marfil);text-shadow:var(--relieve-fino)}
+#descanso .enlaces{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin-top:20px}
+#descanso .enlace:not(.cambiar){--h:2.2em;width:100%;margin:0;padding:.42em .8em .52em;font-size:20px;line-height:1.2;color:var(--marfil);text-align:center;text-decoration:none;text-shadow:var(--relieve-fino);white-space:nowrap}
+#descanso #salir:not(.cambiar){width:auto;margin:14px auto 0;padding-inline:1.7em}
+.elige-modo .cambiar{-webkit-text-stroke-width:.1em;font-size:18px;color:var(--dorado)}
+/* las barras del volumen: el tirador es un doblón */
+.canales input::-webkit-slider-runnable-track{height:9px;border-radius:5px;background:linear-gradient(#ffe27a,#e79a1c) 0/calc(13px + (100% - 26px) * var(--v)) 100% no-repeat,#2a1206b3;box-shadow:inset 0 1px 2px #0008}
+.canales input::-moz-range-track{height:9px;border-radius:5px;background:linear-gradient(#ffe27a,#e79a1c) 0/calc(13px + (100% - 26px) * var(--v)) 100% no-repeat,#2a1206b3;box-shadow:inset 0 1px 2px #0008}
+.canales input::-webkit-slider-thumb{width:28px;height:28px;margin-top:-10px;background:var(--oro) center/100% 100%;box-shadow:0 3px 4px #0009}
+.canales input::-moz-range-thumb{width:28px;height:28px;background:var(--oro) center/100% 100%;box-shadow:0 3px 4px #0009}
+.modos label{-webkit-text-stroke:0;word-spacing:normal;text-shadow:none}
+.modos:not(.cartas){background:#2a1206b3;box-shadow:inset 0 2px 4px #000a}
+.modos:not(.cartas) label{font-size:20px;color:var(--humo)}
+.modos:not(.cartas) label:has(:checked){font-weight:400;color:var(--hondo);background:linear-gradient(#ffe27a,#f0a51f);box-shadow:inset 0 1px 0 #fff9,0 2px 0 #8a4a16}
+.cartas label{border-radius:14px;background:linear-gradient(#fff0c8,#e7c98c);border:3px solid #7c4113}
+.cartas label:has(:checked){box-shadow:0 0 0 5px var(--laton),0 18px 30px #000a}
+.cartas b{color:#8c1d10;font-size:clamp(27px,2.6vw,36px)}.cartas span{font-family:Baloo,sans-serif;font-weight:600;color:#4a2a12}
+.cartas i{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 44'%3E%3Cpath d='M11 3h18l5.500 38h-29z' fill='%23a5693a' stroke='%2345210c' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M16.500 4l-2.500 36M23.500 4l2.500 36' stroke='%236b3a18' stroke-width='1.6'/%3E%3Cpath d='M9.600 8.500h20.800l.9 6H8.700zM6.700 29.500h26.600l.9 6.500H5.800z' fill='%23aab0b5' stroke='%2345210c' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.pie p{color:var(--marfil)}
+/* los de leer */
+#reglas,#creditos,#logros{--k:.60;border-width:calc(100px * var(--k)) calc(112px * var(--k)) calc(128px * var(--k));padding:calc(26px * var(--k)) calc(60px * var(--k)) calc(10px * var(--k));font-weight:500;text-shadow:none;scrollbar-color:#a97b45 transparent}
+#reglas{width:min(95vw,900px)}#creditos{width:min(95vw,940px)}#logros{width:min(97vw,1240px)}
+#reglas h2,#creditos h2,#logros h2,.papel h2{color:#8c1d10;text-shadow:none}
+dt{color:#9a3310}dd,#vitrina span,#vitrina .falta :is(b,span){color:#40210e}
+#reglas .ficha,#creditos .ficha,#logros .ficha{color:#ffefc0}
+#reglas .enlace,#logros .enlace{text-decoration-color:#9a3310}#creditos a:hover{color:#9a3310}
+#borrar-record.duda,#borrar-logros.duda,#logros header b,#vitrina .sin small{color:#a03a08;text-decoration-color:#a03a08}
+#logros footer{position:static;margin:0;padding:10px 0 4px;background:none}#vitrina .chapa.nada{opacity:.7}
+kbd{background:#6b3a14;color:#ffefc0}
+
+/* ---------- Lo que dicen y la cuenta ---------- */
+#bocadillo,#gancho .dice{background:#fff4d2;color:#3b1d0b;border:3.500px solid #6b3410;border-radius:22px;box-shadow:0 5px 0 #6b3410,0 14px 20px #0007;font-weight:700}
+#bocadillo{font-size:clamp(19px,1.7vw,27px)}
+#bocadillo::after{border:solid #6b3410;border-width:0 0 3.500px 3.500px;transform:rotate(45deg)}
+#bocadillo[data-lado="1"]::after{left:-11px}#bocadillo[data-lado="-1"]::after{right:-11px;transform:rotate(225deg)}
+#gancho .dice::after{bottom:-13px;border:solid #6b3410;border-width:0 3.500px 3.500px 0;transform:rotate(45deg)}
+#gancho img{filter:drop-shadow(-8px 6px 18px #1c0a0399) brightness(1.2) saturate(1.04)}      /* a pleno sol, no a la luz del bar */
+#cuenta{width:min(92vw,470px)}
+.papel{--k:.42;padding:calc(157px * var(--k)) calc(176px * var(--k)) calc(171px * var(--k));font-weight:600;-webkit-mask:none;mask:none}
+#cuenta.sale .papel{animation:desenrolla .9s var(--frena) both}
+@keyframes desenrolla{from{clip-path:inset(-20px -20px 88%)}to{clip-path:inset(-20px)}}
+.papel p,.papel .nota{color:#5b3519}.papel .bar{color:#40210e}
+.papel :is(dt,dd){font-family:Baloo,sans-serif;font-weight:600;letter-spacing:0;color:#40210e}.papel dd{font-weight:800}
+.total b{display:flex;align-items:center;color:#a03a08}
+#cuenta-total::after{content:"";width:.82em;height:.82em;margin:.06em 0 0 .14em;background:var(--oro) center/contain no-repeat}
+/* el sello tiene su propio sitio, junto a la despedida: así no pisa lo escrito, sea poco o mucho */
+.sello{position:relative;inset:auto;display:block;width:max-content;margin:-16px 4px 0 auto}
+.papel:has(.sello:not([hidden])){padding-bottom:calc(171px * var(--k))}.papel:has(.sello:not([hidden])) .gracias{text-align:left}
+#cuenta>.enlace{--h:2.3em;padding:.45em 1.5em .56em;font-size:23px;line-height:1.2;color:#ffefc0;text-decoration:none}
+
+/* ---------- Otros tamaños: los mismos casos que en estilo.css ---------- */
+@media (max-height:760px){dialog{--k:.38}#reglas,#creditos,#logros{--k:.46}.papel{--k:.34}.papel p{line-height:1.2}}
+/* que la cuenta quepa entera aunque traiga de todo: primero, los botones juntos; después, más apretada */
+@media (min-height:521px) and (max-height:900px) and (min-width:701px) and (min-aspect-ratio:4/5){#cuenta{grid-template-columns:auto auto;align-items:center;gap:14px 12px}.papel{grid-column:1/-1}#cuenta>.ficha{justify-self:end;font-size:25px}#cuenta>.enlace{justify-self:start;font-size:21px}}
+@media (min-height:521px) and (max-height:820px) and (min-aspect-ratio:4/5),(min-height:521px) and (max-height:760px){.papel{--k:.34}.papel p{line-height:1.2}.papel h2{margin:9px 0 8px;padding:7px 0 8px;font-size:26px}.papel dl{row-gap:2px}#cuenta-logros{--t:38px;margin-top:5px}.total{margin-top:9px!important;padding-top:6px}.papel .nota{margin-top:7px;line-height:1.22}.gracias{display:none}.sello{margin-top:16px}}
+@media (min-height:521px) and (max-height:690px){.fecha{display:none}.papel h2{margin:6px 0 7px;padding:5px 0 6px;font-size:24px}.papel dt,.papel dd{font-size:17px}.papel .nota{font-size:16px}#cuenta{gap:8px 10px}}
+@media (max-width:700px),(max-aspect-ratio:4/5){
+  #marcador{left:12px;top:8px}.cuentas{--w:184px}.rango{--h:48px;margin-left:4px}.record{font-size:14px}
+  .juego{--h:32px;left:4px;top:calc(100% + 5px);margin:0;font-size:16px}#comodines{--alto:42px;left:186px;top:calc(100% + 1px);margin:0}
+  #cambia{left:calc(100% + 10px);font-size:20px}
+  #iconos{gap:8px;top:10px;right:12px}.icono{width:50px;height:50px}#fps{top:66px;right:14px}[data-pantalla=menu] #fps{left:14px;top:14px}
+  #anuncio{top:190px;padding:0 10px}#cruces{top:196px}#texto,#texto:has(small){max-width:none;font-size:36px}.largo #texto,.largo #texto:has(small){font-size:29px}#detalle{font-size:17px;gap:8px}
+  body:has(#dev:not([hidden])) #anuncio{top:138px}body:has(#dev:not([hidden])) #detalle{display:none}
+  #accion{gap:10px}#accion .ficha{font-size:21px;padding-inline:1.35em}#gastar,#guardar{padding-inline:1.1em;font-size:min(18px,4.3vw)!important}
+  #apostar{--k:.25;padding-block:calc(104px * var(--k)) calc(114px * var(--k));width:auto;left:8px;right:calc(var(--lado) + 8px);top:auto;bottom:calc(8px + max(env(safe-area-inset-bottom),var(--abajo)));grid-template-columns:1fr;gap:3px}
+  #apostar h2{font-size:22px}#monedas{--tam:min(16vw,64px);justify-self:stretch;justify-content:space-around;gap:4px;margin:4px 0 5px}.moneda small,#plantarse span{display:none}      /* el tablero, lo más bajo posible: sin los nombres de las apuestas y con una sola línea para plantarse */
+  #plantarse{--h:2.2em;max-width:100%;padding-block:.4em .5em!important;font-size:min(16px,4.1vw);white-space:nowrap}
+  #menu{left:0}#menu h1 img{width:min(88vw,460px)}#menu .enlace{font-size:21px;margin-top:12px!important}#nueva.duda{max-width:86vw}
+  dialog{--k:.30}#descanso .enlace:not(.cambiar){font-size:min(17px,4.05vw);padding-inline:.4em}#dificultad{padding-inline:calc(22px * var(--k))}.cartas{gap:8px}.cartas label{padding-inline:3px}.cartas b{font-size:23px}.pie .ficha{width:auto;margin-inline:auto}
+  #reglas,#creditos,#logros{--k:.38;padding-inline:calc(26px * var(--k))}#logros footer{position:sticky;padding:14px 0 6px;background:linear-gradient(#ecdbb400,#ecdbb4 14px)}
+  .papel{--k:.36;padding-inline:50px}.papel:has(.sello:not([hidden])) .gracias{display:none}.sello{margin-top:16px;font-size:26px}.papel dt,.papel dd{font-size:min(17px,4.1vw)}.total{font-size:min(20px,4.7vw)}.total b{font-size:min(36px,8.6vw)}[data-pantalla=fin] #sombra::after{background:#1c100999}[data-pantalla=fin] #fps{display:none}
+  #bocadillo{font-size:17px;border-width:3px}#gancho .dice{font-size:17px}#gancho .dice::after{right:-11px;bottom:38%;transform:rotate(-45deg)}
+}
+/* un móvil bajito: que las apuestas no tapen los vasos */
+@media (max-aspect-ratio:4/5) and (max-height:790px){#apostar{--k:.21;gap:1px}#monedas{--tam:54px;margin:3px 0 4px}#plantarse{font-size:min(15px,4.1vw)}}
+@media (max-aspect-ratio:4/5) and (min-height:521px) and (max-height:760px){#cuenta{grid-template-columns:auto auto;align-items:center;gap:8px 4px}.papel{--k:.32;grid-column:1/-1}.papel .nota{font-size:15px}#cuenta>.ficha{justify-self:end;font-size:20px;padding-inline:1.35em}#cuenta>.enlace{justify-self:start;font-size:17px;padding-inline:1.2em}}
+/* ventana casi cuadrada: el tablero, más arriba, para no tapar la mano */
+@media (min-width:701px) and (min-aspect-ratio:4/5) and (max-aspect-ratio:6/5){
+  #apostar{--k:.30;top:calc(50% - 74px);width:206px}#apostar h2{font-size:23px}#monedas{--tam:52px}.moneda small{font-size:18px}#plantarse{font-size:15px}
+  #texto{font-size:clamp(32px,4.3vw,50px)}#detalle{max-width:calc(100vw - 600px);margin-inline:auto!important}#gancho .dice::after{right:-11px;bottom:58%;transform:rotate(-45deg)}
+}
+@media (min-height:641px) and (max-height:800px) and (min-aspect-ratio:6/5){#apostar{top:52%}}      /* que no pise los fps */
+@media (max-height:640px) and (min-aspect-ratio:1/1){#apostar{--k:.26;top:55%;width:186px;gap:2px}#apostar h2{font-size:21px}#monedas{--tam:40px;grid-template-columns:auto;gap:5px;margin:4px 0 5px}.moneda{gap:2px}.moneda small{font-size:16px}#plantarse{font-size:14px}}
+/* un móvil tumbado */
+@media (max-height:520px) and (min-aspect-ratio:1/1){
+  #marcador{left:10px;top:7px}.cuentas{--w:176px}.rango{--h:42px;min-width:0;margin-left:4px}.juego{--h:28px;margin:7px 0 0 4px;font-size:15px}#comodines{--alto:46px;margin:7px 0 0 6px}#cambia{font-size:19px;left:calc(100% + 12px)}
+  #iconos{gap:8px;top:8px;right:12px}.icono{width:46px;height:46px}.icono svg{width:23px;height:23px}#fps{top:62px}
+  #anuncio{top:7px}#texto,#texto:has(small),.largo #texto{max-width:calc(100vw - 2 * 204px);font-size:31px}#texto small{font-size:17px}
+  #detalle,#detalle:has(span+span){display:flex;gap:4px 8px;max-width:calc(100vw - 2 * 196px);margin:7px auto 0!important;font-size:15px}
+  #accion{gap:12px}#accion .ficha{font-size:20px;padding-inline:1.4em}#saltar{font-size:18px}
+  #apostar{--k:.21;left:auto;right:calc(6px + var(--lado));top:59%;bottom:auto;transform:translateY(-50%);width:178px}#apostar h2{font-size:20px}#monedas{--tam:50px;display:grid;justify-self:center;grid-template-columns:auto auto;gap:7px 14px;margin:5px 0}.moneda small,#plantarse span{display:none}#plantarse{--h:3.1em;font-size:14px;white-space:normal}
+  dialog{--k:.25}dialog h2{font-size:27px}.ficha{font-size:22px}.canales input::-webkit-slider-thumb{width:22px;height:22px;margin-top:-7px}.canales input::-moz-range-thumb{width:22px;height:22px}
+  #descanso{width:min(94vw,720px)}#descanso .enlaces{grid-template-columns:repeat(4,1fr);gap:8px;margin-top:9px}#descanso .enlace:not(.cambiar){font-size:16px;padding:.34em .3em .44em}#descanso #salir:not(.cambiar){display:block;width:max-content;margin-top:8px;padding-inline:1.5em}
+  .cartas b{font-size:23px}
+  #reglas,#creditos,#logros{--k:.30}#logros footer{position:sticky;padding:12px 0 4px;background:linear-gradient(#ecdbb400,#ecdbb4 12px)}
+  #menu h1 img{width:min(34vw,62vh)}.lema{font-size:17px}#jugar{margin-top:7px;font-size:31px}#menu .enlace{margin:9px 8px 0 0!important;font-size:18px;padding-inline:1.2em}
+  #cuenta{width:min(90vw,620px)}.papel{--k:.23;padding-inline:calc(160px * var(--k))}.papel dl{row-gap:1px}.papel dt,.papel dd{font-size:15px}.total{font-size:17px}.total b{font-size:26px}.sello{margin:7px 2px -10px auto;font-size:20px;border-width:3px}#cuenta>.ficha{font-size:20px}#cuenta>.enlace{font-size:17px;text-shadow:var(--relieve)}
+}
+@media (max-height:380px) and (min-aspect-ratio:1/1){#apostar{top:60%}#apostar h2{font-size:18px}#monedas{--tam:45px;gap:5px 14px;margin:3px 0 4px}}
+/* y uno tumbado y muy pequeño, donde no cabe al lado del brazo: las apuestas, en una tira baja */
+@media (max-width:620px) and (max-height:520px) and (min-aspect-ratio:1/1),(max-width:700px) and (max-height:340px) and (min-aspect-ratio:1/1){#apostar{left:8px;top:auto;bottom:calc(8px + max(env(safe-area-inset-bottom),var(--abajo)));transform:none;width:auto;grid-template-columns:auto 1fr;column-gap:16px}#apostar h2,#plantarse{grid-column:1}#monedas{display:flex;justify-self:stretch;grid-column:2;grid-row:1/3;margin:0}#plantarse{--h:2.2em;max-width:none;white-space:nowrap}}

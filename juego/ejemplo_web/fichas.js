@@ -1,28 +1,21 @@
-// El dinero sobre la mesa: tus fichas, las de Remy y lo que te juegas. Aquí solo se mueven; cuánto se gana y se pierde está en main.js.
-// Remy cobra y paga con la mano derecha: pone los dedos encima del montón y lo arrastra.
+// El dinero sobre la mesa: tus doblones, los de Barbabola y lo que te juegas (cómo es cada moneda, en doblones.js). Aquí solo se mueven; cuánto se gana y se pierde está en main.js.
+// Barbabola cobra y paga con la mano derecha: pone los dedos encima del montón y lo arrastra.
 import * as THREE from 'three';
-import { mergeGeometries } from './lib/utils/BufferGeometryUtils.js';
 import { FPS } from './enlaces.js';
+import { TALLAS, formaMoneda, metalMoneda } from './doblones.js';
 
-const MESA = -0.3413, RADIO = 0.0195, ALTO = 0.0036, CANTO = 0.0005;       // metros
+const MESA = -0.3413, RADIO = 0.0195, ALTO = 0.0036;       // metros
 const V = (...a) => new THREE.Vector3(...a), RAD = Math.PI / 180;
 const { lerp } = THREE.MathUtils;
 const suave = x => { x = Math.min(Math.max(x, 0), 1); return x * x * x * (10 - 15 * x + 6 * x * x); };
-// Valor de cada ficha, color y adorno. Van de menos a más
-export const VALORES = [
-  { vale: 5, fondo: '#efe6d2', adorno: '#2c6a72', letra: '#1b3d42' },
-  { vale: 25, fondo: '#c21f2b', adorno: '#f4ecda', letra: '#f4ecda' },
-  { vale: 100, fondo: '#1d5a61', adorno: '#f4ecda', letra: '#f4ecda' },
-  { vale: 500, fondo: '#1a1a1e', adorno: '#d9a54a', letra: '#f0c46c' },
-  { vale: 1000, fondo: '#d39a35', adorno: '#2b1a08', letra: '#2b1a08' },
-  { vale: 5000, fondo: '#5b2a7a', adorno: '#f0c46c', letra: '#f7e3b0' },
-];
+// Lo que vale cada moneda, de menos a más. El dibujo de cada una está en doblones.js
+export const VALORES = [5, 25, 100, 500, 1000, 5000].map(vale => ({ vale }));
 const TIPOS = VALORES.length, MAXIMO = 220;
 
-// Dónde está cada montón: el tuyo, el de Remy y el aro de la apuesta. Lejos de por donde pasan las copas y los vasos
-export const SITIO = { mio: V(0.500, MESA, -0.600), remy: V(0.505, MESA, -0.300), apuesta: V(0.300, MESA, -0.605) };
-const PAGO = V(0.047, 0, -0.004);               // lo que paga Remy se queda al lado de lo tuyo
-const BORDE = SITIO.remy.clone().add(V(-0.052, 0, -0.030));      // y él lo saca, y lo deja, al lado de lo suyo
+// Dónde está cada montón: el tuyo, el de Barbabola y el aro de la apuesta. Lejos de por donde pasan las copas y los vasos
+export const SITIO = { mio: V(0.500, MESA, -0.600), suyo: V(0.505, MESA, -0.300), apuesta: V(0.300, MESA, -0.605) };
+const PAGO = V(0.047, 0, -0.004);               // lo que paga Barbabola se queda al lado de lo tuyo
+const BORDE = SITIO.suyo.clone().add(V(-0.052, 0, -0.030));      // y él lo saca, y lo deja, al lado de lo suyo
 
 // En cuántas fichas se reparte una cantidad: las menos posibles, y luego cambia las grandes hasta que haya bastantes para hacer bulto
 export function repartir(cantidad, pocas = 6, muchas = 14) {
@@ -34,49 +27,6 @@ export function repartir(cantidad, pocas = 6, muchas = 14) {
   return n.flatMap((c, i) => Array(Math.min(c, 60)).fill(i)).reverse();      // las de más valor, debajo
 }
 
-// Dibujo de todas las fichas en una sola imagen: una fila por valor, con la cara a la izquierda y el canto a la derecha
-function dibujar() {
-  const L = 256, c = Object.assign(document.createElement('canvas'), { width: L * 4, height: L * TIPOS }), g = c.getContext('2d');
-  for (const [i, { vale, fondo, adorno, letra }] of VALORES.entries()) {
-    g.save();
-    g.translate(0, L * (TIPOS - 1 - i));
-    g.beginPath(); g.rect(0, 0, L * 4, L); g.clip();
-    g.fillStyle = fondo; g.fillRect(0, 0, L * 4, L);
-    g.translate(L / 2, L / 2);
-    const R = L / 2;
-    for (let k = 0; k < 8; k++) {                 // marcas del borde, a juego con las del canto
-      g.save(); g.rotate(k * Math.PI / 4); g.fillStyle = adorno;
-      g.beginPath(); g.arc(0, 0, R * 1.05, -0.17, 0.17); g.arc(0, 0, R * 0.80, 0.17, -0.17, true); g.fill();
-      g.restore();
-    }
-    g.strokeStyle = adorno; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, R * 0.75, 0, 7); g.stroke();
-    g.setLineDash([5, 9]); g.lineWidth = 5; g.beginPath(); g.arc(0, 0, R * 0.68, 0, 7); g.stroke(); g.setLineDash([]);
-    g.fillStyle = letra; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${vale < 100 ? 118 : vale < 1000 ? 92 : 70}px Cuprum, "Arial Narrow", sans-serif`;
-    g.fillText(vale, 0, 6);
-    g.translate(L / 2, -L / 2);
-    g.fillStyle = adorno;
-    for (let k = 0; k < 8; k++) g.fillRect((k / 8 - 0.027) * L * 3, 0, 0.054 * L * 3, L);
-    g.fillRect(L * 3 * 0.973, 0, L, L);
-    g.restore();
-  }
-  return Object.assign(new THREE.CanvasTexture(c), { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
-}
-
-// Una ficha con el borde matado. En la imagen, x de 0 a 0,25 es la cara y de 0,25 a 1 el canto
-function forma() {
-  const N = 36, cara = s => {
-    const t = new THREE.CircleGeometry(RADIO - CANTO, N).rotateX(-s * Math.PI / 2).translate(0, s > 0 ? ALTO : 0, 0), uv = t.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.25);
-    return t;
-  };
-  const aro = (r0, r1, y0, y1) => {
-    const t = new THREE.CylinderGeometry(r1, r0, y1 - y0, N, 1, true).translate(0, (y0 + y1) / 2, 0), uv = t.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.25 + 0.75 * uv.getX(i), 0.5);
-    return t;
-  };
-  return mergeGeometries([cara(1), cara(-1), aro(RADIO, RADIO, CANTO, ALTO - CANTO), aro(RADIO, RADIO - CANTO, ALTO - CANTO, ALTO), aro(RADIO - CANTO, RADIO, 0, CANTO)]);
-}
-
 const azar = (a, b) => a + (b - a) * Math.random();
 // Huecos de un montón, del más céntrico al más apartado
 const HUECOS = [[0, 0], [1, 0.1], [0.45, 0.92], [-0.6, 0.85], [-1, -0.1], [1.5, 1], [0.1, 1.85], [-1.6, 0.9]].map(([x, z]) => V(x * 0.0425, 0, z * 0.0425));
@@ -86,16 +36,14 @@ export class Fichas {
     this.trile = trile;
     this.sonido = sonido;
     this.lista = [];                               // todas las fichas: { tipo, p, giro, ladeo, monton, vuelo }
-    this.cantidad = { mio: 0, remy: 0, apuesta: 0 };
-    this.arrastre = null;                          // el montón que lleva Remy bajo los dedos
+    this.cantidad = { mio: 0, suyo: 0, apuesta: 0 };
+    this.arrastre = null;                          // el montón que lleva Barbabola bajo los dedos
     this.hechos = {};
-    const geo = forma(), mapa = dibujar();
+    const geo = formaMoneda(RADIO, ALTO), material = metalMoneda();
     this.tipos = new THREE.InstancedBufferAttribute(new Float32Array(MAXIMO), 1);
     geo.setAttribute('tipo', this.tipos);
-    const material = new THREE.MeshPhysicalMaterial({ map: mapa, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.4 });
-    material.onBeforeCompile = s => {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float tipo;').replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv.y = (vMapUv.y + tipo) / ${TIPOS}.;`);
-    };
+    const fila = [['MAP', 'vMapUv'], ['NORMALMAP', 'vNormalMapUv'], ['EMISSIVEMAP', 'vEmissiveMapUv']].map(([usa, uv]) => `#ifdef USE_${usa}\n${uv}.y = (${uv}.y + tipo) / ${TIPOS}.;\n#endif`).join('\n');      // cada una, con la suya de la imagen
+    material.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float tipo;').replace('#include <uv_vertex>', `#include <uv_vertex>\n${fila}`); };
     this.malla = new THREE.InstancedMesh(geo, material, MAXIMO);
     this.malla.castShadow = this.malla.receiveShadow = true;
     this.malla.frustumCulled = false;
@@ -104,16 +52,17 @@ export class Fichas {
     this.aro(escena);
   }
 
-  // El sitio de la apuesta, impreso en el tapete como lo demás
+  // El sitio de la apuesta, pintado en la mesa
   aro(escena) {
-    const L = 512, c = Object.assign(document.createElement('canvas'), { width: L, height: L }), g = c.getContext('2d');
+    const L = 512, c = Object.assign(document.createElement('canvas'), { width: L, height: L }), g = c.getContext('2d'), letra = '400 60px Lilita';
     g.translate(L / 2, L / 2); g.strokeStyle = g.fillStyle = '#fff';
     g.lineWidth = 9; g.beginPath(); g.arc(0, 0, L * 0.40, 0, 7); g.stroke();
     g.lineWidth = 4; g.beginPath(); g.arc(0, 0, L * 0.435, 0, 7); g.stroke();
-    g.font = '700 58px Cuprum, "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (const [i, l] of [...'TU APUESTA'].entries()) { g.save(); g.rotate((i - 4.5) * 0.232); g.fillText(l, 0, -L * 0.315); g.restore(); }
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const escribir = () => { g.font = letra + ', "Arial Narrow", sans-serif'; for (const [i, l] of [...'TU APUESTA'].entries()) { g.save(); g.rotate((i - 4.5) * 0.232); g.fillText(l, 0, -L * 0.315); g.restore(); } };
     const tinta = new THREE.MeshStandardMaterial({ color: '#d9c79a', roughness: 0.95, transparent: true, opacity: 0.55, alphaMap: new THREE.CanvasTexture(c), polygonOffset: true, polygonOffsetFactor: -2 });
     tinta.alphaMap.anisotropy = 8;
+    document.fonts.load(letra, 'TU APUESTA').catch(() => { /* con otra letra */ }).then(() => { escribir(); tinta.alphaMap.needsUpdate = true; });      // cuando haya llegado la letra
     this.dibujo = new THREE.Mesh(new THREE.PlaneGeometry(0.108, 0.108).rotateX(-Math.PI / 2).rotateY(Math.PI), tinta);
     this.dibujo.position.copy(SITIO.apuesta).setY(MESA + 0.0005);
     this.dibujo.receiveShadow = true;
@@ -137,7 +86,7 @@ export class Fichas {
   // Pone una cantidad en un montón, sin más
   poner(monton, cantidad) {
     this.cantidad[monton] = cantidad;
-    const [pocas, muchas] = { mio: [12, 34], remy: [30, 46], apuesta: [4, 12] }[monton];
+    const [pocas, muchas] = { mio: [12, 34], suyo: [30, 46], apuesta: [4, 12] }[monton];
     return this.colocar(monton, cantidad > 0 ? repartir(cantidad, pocas, muchas) : []);
   }
 
@@ -154,7 +103,7 @@ export class Fichas {
     })));
   }
 
-  // ---------- Remy arrastra un montón con los dedos ----------
+  // ---------- Barbabola arrastra un montón con los dedos ----------
   // La mano va en la postura de reposo, con las yemas encima de las fichas. El clip se hace una vez para cada camino y cada altura
   gesto(de, a, alto) {
     const clave = [de, a].flatMap(p => [p.x, p.z]).map(x => x.toFixed(3)).join() + ',' + alto;
@@ -201,13 +150,13 @@ export class Fichas {
     await this.arrastrar(suyas, SITIO.apuesta, BORDE);
     this.cantidad.apuesta = 0;
     this.lista = this.lista.filter(f => !suyas.includes(f));
-    this.poner('remy', banca);
+    this.poner('suyo', banca);
   }
 
   // Pone lo que has ganado al lado de lo que te jugabas
   async pagar(gana) {
     const POR = 12;
-    this.poner('remy', this.cantidad.remy - gana);
+    this.poner('suyo', this.cantidad.suyo - gana);
     const nuevas = repartir(gana, 4, 12).slice(0, POR * 2).map((tipo, i) => ({ tipo, monton: 'pago', giro: azar(0, 7), ladeo: 0, p: BORDE.clone().add(V(azar(-1, 1) * 0.0007 - (i >= POR ? 0.041 : 0), (i % POR) * ALTO, azar(-1, 1) * 0.0007)) }));
     this.lista.push(...nuevas);
     await this.arrastrar(nuevas, BORDE, SITIO.apuesta.clone().add(PAGO));
@@ -227,16 +176,16 @@ export class Fichas {
   }
 
   // Deja los montones como tienen que estar, haya lo que haya a medias
-  asentar({ mio, remy }) {
+  asentar({ mio, suyo }) {
     this.quitar();
     if (mio) this.poner('mio', mio);
-    if (remy) this.poner('remy', remy);
+    if (suyo) this.poner('suyo', suyo);
   }
 
   quitar() {
     this.arrastre = null;
     this.lista = [];
-    this.cantidad = { mio: 0, remy: 0, apuesta: 0 };
+    this.cantidad = { mio: 0, suyo: 0, apuesta: 0 };
   }
 
   update(dt) {
@@ -246,7 +195,7 @@ export class Fichas {
       for (const [ficha, d] of v.fichas) ficha.p.copy(p).add(d);
       if (f > v.coge && !v.suena) { v.suena = true; this.sonido?.arrastra?.((v.suelta - v.coge) / FPS / v.accion.timeScale); }
     }
-    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), UNO = V(1, 1, 1), k = 1 - Math.exp(-16 * dt);
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), T = V(1, 1, 1), k = 1 - Math.exp(-16 * dt);
     this.malla.count = Math.min(this.lista.length, MAXIMO);
     for (const [i, f] of this.lista.entries()) {
       if (i >= MAXIMO) break;
@@ -260,7 +209,8 @@ export class Fichas {
         if (x < 1) f.giro += u.gira * dt;
         else { f.vuelo = null; f.ladeo = 0; this.sonido?.ficha?.(); u.ok(); }
       } else if (f.a && !(v && v.fichas.some(([g]) => g === f))) f.p.lerp(f.a, k);
-      this.malla.setMatrixAt(i, M.compose(f.p, Q.setFromEuler(E.set(f.ladeo, f.giro, f.ladeo * 0.7)), UNO));
+      T.set(TALLAS[f.tipo], 1, TALLAS[f.tipo]);
+      this.malla.setMatrixAt(i, M.compose(f.p, Q.setFromEuler(E.set(f.ladeo, f.giro, f.ladeo * 0.7)), T));
       this.tipos.setX(i, f.tipo);
     }
     this.malla.instanceMatrix.needsUpdate = this.tipos.needsUpdate = true;

@@ -13,7 +13,7 @@ export const onda = (w, a, b) => w <= 0 || w >= 1 ? 0 : (w * (a + b) / a) ** a *
 
 // Camino de cada mano: un solo arco entre los dos vasos, lo más suave posible sin tocar los vasos ni la otra mano (los
 // números salen de un optimizador). En metros: cuánto sube (alto, más porMetro por cada metro de distancia; extra al pasar la
-// izquierda por encima de la derecha), cuánto se va hacia Remy (atras, atrasMetro) y cuánto se separa del vaso que suelta y
+// izquierda por encima de la derecha), cuánto se va hacia Barbabola (atras, atrasMetro) y cuánto se separa del vaso que suelta y
 // del que coge (sale, llega). En partes del tiempo: lo que tardan los dedos en abrirse y cerrarse, y lo que la mano espera
 // quieta al principio y al final (t0, t1).
 export const FORMA = {
@@ -49,11 +49,15 @@ export const largo = camino => {
 };
 
 export class Enlaces {
-  constructor(escena, clips) {
+  // suyo: lo que trae apuntado el modelo (las medidas de sus manos). Aquí se usan forma, con las mismas claves que FORMA;
+  // abierta, los dedos de cada mano al soltar un vaso; y mesa, cómo apoya una mano cerrada. Lo demás, en trampa.js, vida.js, tutorial.js y main.js
+  constructor(escena, clips, suyo) {
     this.clips = clips;
+    this.suyo = suyo;
+    this.forma = suyo?.forma ?? FORMA;
     this.hueso = {};
     escena.updateMatrixWorld(true);
-    escena.traverse(o => { if (o.isBone) this.hueso[o.name.replace(/^mixamorig:?/, '')] = o; });
+    escena.traverse(o => { if (o.isBone && !o.name.startsWith('aux_')) this.hueso[o.name] = o; });      // los de ayuda, en brazos.js
     this.pista = {};
     for (const c of Object.values(clips)) {
       this.pista[c.name] = {};
@@ -65,6 +69,7 @@ export class Enlaces {
     this.tramo = Object.fromEntries(Object.values(clips).map(c => [c.name, this.medir(c)]));
     // manos abiertas: un instante del acercamiento en el que ya van a coger el vaso
     this.abierta = { Right: this.postura('levantar_A', 11), Left: this.postura('cruce_AC', 17) };
+    for (const l in suyo?.abierta) for (const h in suyo.abierta[l]) this.abierta[l][h] = Q().fromArray(suyo.abierta[l][h]);
     this.hechos = {};
   }
 
@@ -84,6 +89,17 @@ export class Enlaces {
     for (const h in this.hueso) {
       const t = this.pista[nombre][this.hueso[h].name + '.quaternion'];
       o[h] = t ? Q().fromArray(t.evaluate(f / FPS)).normalize() : this.hueso[h].quaternion.clone();
+    }
+    return o;
+  }
+
+  // La postura de reposo. Con una mano cerrada sobre la bola (punos), la apoya un poco más alta para que la bola quepa debajo
+  quieta(f = 0, punos = []) {
+    const o = this.postura('reposo', f), mesa = this.suyo?.mesa;
+    if (mesa) for (const l of punos) {
+      const b = this.brazo(o, l).Hand, m = mesa[l];
+      this.colocar(o, l, b.p.clone().setY(b.p.y + m.sube), b.q.clone().multiply(Q().fromArray(m.giro)));
+      for (const h in m.dedos) o[h] = Q().fromArray(m.dedos[h]);
     }
     return o;
   }
@@ -114,11 +130,13 @@ export class Enlaces {
     return vaso ? { vaso, dir: V().set(b.p.x - vaso.x, 0, b.p.z - vaso.z).normalize() } : { vaso: null, dir: V() };
   }
 
-  // Lleva la muñeca a su sitio (codo con el giro que ya tenía) y deja la mano con el giro pedido
-  colocar(pose, lado, meta, giro) {
+  // Lleva la muñeca a su sitio (codo con el giro que ya tenía) y deja la mano con el giro pedido.
+  // baja (0 a 1): el codo se va hacia abajo, que es como se enseña la palma sin retorcer el antebrazo. codo: punto del que no se aparta, si puede
+  colocar(pose, lado, meta, giro, baja = 0, codo = null) {
     const b = this.brazo(pose, lado), S = b.Arm.p, la = b.ForeArm.p.distanceTo(S), lb = b.Hand.p.distanceTo(b.ForeArm.p);
     const eje = meta.clone().sub(S), L = Math.min(eje.length(), (la + lb) * 0.999); eje.normalize();
-    const polo = b.ForeArm.p.clone().sub(S); polo.addScaledVector(eje, -polo.dot(eje)).normalize();
+    const polo = (codo ?? b.ForeArm.p).clone().sub(S); polo.addScaledVector(eje, -polo.dot(eje)).normalize();
+    if (baja) { const abajo = V().set(lado === 'Right' ? 0.30 : -0.30, -1, 0); abajo.addScaledVector(eje, -abajo.dot(eje)).normalize(); polo.lerp(abajo, baja).normalize(); }
     const ca = (la * la + L * L - lb * lb) / (2 * la * L);
     const centro = S.clone().addScaledVector(eje, la * ca), radio = la * Math.sqrt(Math.max(1 - ca * ca, 0));
     // el codo no baja de CODO_MIN: si hace falta, gira alrededor de la línea hombro-muñeca
@@ -138,13 +156,13 @@ export class Enlaces {
     pose[lado + 'Hand'] = qF.clone().invert().multiply(giro);
   }
 
-  // De un movimiento a otro; cualquiera de los dos puede ser 'reposo' (las manos en la mesa)
-  plan(de, a) {
-    return this.planEntre(this.postura(de, de === 'reposo' ? 0 : this.tramo[de].fin), this.postura(a, a === 'reposo' ? 0 : this.tramo[a].ini));
+  // De un movimiento a otro; cualquiera de los dos puede ser 'reposo' (las manos en la mesa). punos: las que tiene cerradas
+  plan(de, a, punos) {
+    return this.planEntre(de === 'reposo' ? this.quieta(0, punos) : this.postura(de, this.tramo[de].fin), a === 'reposo' ? this.quieta(0, punos) : this.postura(a, this.tramo[a].ini));
   }
 
   planEntre(A, B) {
-    const M = {};
+    const M = {}, { forma } = this;
     for (const l of LADOS) {
       const p0 = this.brazo(A, l).Hand, p1 = this.brazo(B, l).Hand, f0 = this.fuera(A, l), f1 = this.fuera(B, l);
       const d = p0.p.distanceTo(p1.p);
@@ -154,7 +172,7 @@ export class Enlaces {
     const cruz = P => !!M.Left[P].vaso && !!M.Right[P].vaso && M.Left[P].vaso.x > M.Right[P].vaso.x;
     const antes = cruz('f0'), luego = cruz('f1'), pasa = (antes || luego) && !M.Right.quieta;
     for (const l of LADOS) {
-      const m = M[l], F = m.F = !m.f1.vaso ? FORMA.mesa[l] : !m.f0.vaso ? alReves(FORMA.mesa[l]) : antes && luego ? FORMA.doble[l] : luego ? FORMA.cruza[l] : antes ? alReves(FORMA.cruza[l]) : FORMA.libre[l];
+      const m = M[l], F = m.F = !m.f1.vaso ? forma.mesa[l] : !m.f0.vaso ? alReves(forma.mesa[l]) : antes && luego ? forma.doble[l] : luego ? forma.cruza[l] : antes ? alReves(forma.cruza[l]) : forma.libre[l];
       const encima = pasa && l === 'Left';                      // aunque no cambie de vaso, se levanta para dejar pasar a la derecha
       m.alto = (m.quieta ? 0 : F.alto) + F.porMetro * m.d + (encima ? F.extra : 0);
       m.quieta &&= !encima;
@@ -193,10 +211,10 @@ export class Enlaces {
   }
 
   // Clip de Three.js con el enlace (se calcula la primera vez y se guarda)
-  clip(de, a) {
-    const k = de + '>' + a;
+  clip(de, a, punos = []) {
+    const k = de + '>' + a + (this.suyo?.mesa && punos.length && [de, a].includes('reposo') ? '*' + punos : '');
     if (this.hechos[k]) return this.hechos[k];
-    const plan = this.plan(de, a);
+    const plan = this.plan(de, a, punos);
     return this.hechos[k] = this.hacerClip(k, Array.from({ length: plan.N + 1 }, (_, f) => this.en(plan, f / plan.N)));
   }
 

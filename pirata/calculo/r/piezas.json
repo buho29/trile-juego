@@ -1,0 +1,142 @@
+{
+ "materiales": {
+  "ropa": {
+   "imagen_": "../texturas/tronco.jpg",
+   "relieve": "../texturas/tronco_relieve.jpg",
+   "orm": "../texturas/tronco_orm.jpg",
+   "dos": true
+  },
+  "piernas": {
+   "imagen_": "../texturas/piernas.jpg",
+   "relieve": "../texturas/piernas_relieve.jpg",
+   "orm": "../texturas/piernas_orm.jpg",
+   "dos": true
+  },
+  "mangaRight": {
+   "imagen_": "../texturas/manga_Right.jpg",
+   "relieve": "../texturas/manga_Right_relieve.jpg",
+   "rug": 0.92
+  },
+  "mangaLeft": {
+   "imagen_": "../texturas/manga_Left.jpg",
+   "relieve": "../texturas/manga_Left_relieve.jpg",
+   "rug": 0.92
+  },
+  "oro": {
+   "imagen_": "../texturas/oro.jpg",
+   "relieve": "../texturas/oro_relieve.jpg",
+   "rug": 0.42,
+   "metal": 0.7
+  },
+  "piel": {
+   "vertices": true,
+   "rug": 0.62
+  },
+  "una": {
+   "color": [
+    0.66,
+    0.36,
+    0.27
+   ],
+   "rug": 0.32
+  },
+  "cabeza": {
+   "imagen_": "../texturas/cabeza.jpg",
+   "relieve": "../texturas/cabeza_relieve.jpg",
+   "orm": "../texturas/cabeza_orm.jpg",
+   "dos": true
+  },
+  "boca": {
+   "color": [
+    0.055,
+    0.009,
+    0.008
+   ],
+   "rug": 1.0,
+   "dos": true
+  },
+  "ojos": {
+   "imagen_": "../texturas/ojo.jpg",
+   "rug": 0.12
+  },
+  "dientes": {
+   "imagen_": "../texturas/diente.jpg",
+   "rug": 0.3,
+   "brillo": 0.34
+  },
+  "lengua": {
+   "color": [
+    0.62,
+    0.2,
+    0.17
+   ],
+   "rug": 0.5
+  }
+ },
+ "mallas": [
+  {
+   "nombre": "Ropa",
+   "npz": "pz_Ropa.npz",
+   "material": "ropa"
+  },
+  {
+   "nombre": "Piernas",
+   "npz": "pz_Piernas.npz",
+   "material": "piernas"
+  },
+  {
+   "nombre": "MangaRight",
+   "npz": "pz_MangaRight.npz",
+   "material": "mangaRight"
+  },
+  {
+   "nombre": "MangaLeft",
+   "npz": "pz_MangaLeft.npz",
+   "material": "mangaLeft"
+  },
+  {
+   "nombre": "Ribetes",
+   "npz": "pz_Ribetes.npz",
+   "material": "oro"
+  },
+  {
+   "nombre": "Body",
+   "npz": "pz_Body.npz",
+   "material": [
+    "piel",
+    "una"
+   ],
+   "suaviza": 1
+  },
+  {
+   "nombre": "Cabeza",
+   "npz": "pz_Cabeza.npz",
+   "material": [
+    "cabeza",
+    "boca"
+   ]
+  },
+  {
+   "nombre": "Ojos",
+   "npz": "pz_Ojos.npz",
+   "material": "ojos"
+  },
+  {
+   "nombre": "Dientes",
+   "npz": "pz_Dientes.npz",
+   "material": "dientes"
+  },
+  {
+   "nombre": "Lengua",
+   "npz": "pz_Lengua.npz",
+   "material": "lengua"
+  },
+  {
+   "nombre": "Cuello",
+   "npz": "pz_Cuello.npz",
+   "material": [
+    "piel"
+   ]
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-// La gente que se acerca a decirte dónde está la bola. Unos lo dicen de buena fe y otros van con Remy: son sus ganchos.
+// La gente que se acerca a decirte dónde está la bola. Unos lo dicen de buena fe y otros van con Barbabola: son sus ganchos.
 // Aquí se decide quién es quién, quién viene y qué dice; enseñarlo es cosa de interfaz.js, y las frases están en frases.js.
 import { GANCHO } from './dificultad.js';
 import { GENTE } from './frases.js';
@@ -10,7 +10,7 @@ const barajar = lista => lista.map(x => [random(), x]).sort((a, b) => a[0] - b[0
 export class Corrillo {
   constructor() { this.nueva(); }
 
-  // Otra partida, otra gente: vienen tres, y uno o dos van con Remy
+  // Otra partida, otra gente: vienen tres, y uno o dos van con Barbabola
   nueva() {
     const malos = random() < 0.5 ? 1 : 2;
     this.gente = barajar(barajar(Object.keys(GENTE)).slice(0, 3).map((clave, i) => ({ clave, compinche: i < malos, dichos: [] })));
@@ -23,7 +23,7 @@ export class Corrillo {
 
   viene(nivel) { return nivel >= GANCHO.desde && random() < GANCHO.sale; }
 
-  // Quién viene y qué dice: el sitio de un vaso, o 'mano' si dice que la tiene Remy.
+  // Quién viene y qué dice: el sitio de un vaso, o 'mano' si dice que la tiene Barbabola.
   // vaso: donde está la bola, o donde estaría si no la hubiera robado; robada; parte: qué parte de lo que podías jugarte te juegas (0 a 1)
   chivar({ vaso, robada, parte }) {
     const otros = this.gente.filter(g => g !== this.ultimo), menos = Math.min(...otros.map(g => g.dichos.length));
@@ -32,7 +32,7 @@ export class Corrillo {
     let dice, miente = false;
     if (quien.compinche) {
       miente = random() < GANCHO.miente + (1 - GANCHO.miente) * parte;                  // cuanto más te juegas, más miente
-      dice = robada || !miente ? vaso : random() < 0.3 ? 'mano' : otro();               // si la tiene Remy, nunca lo descubre
+      dice = robada || !miente ? vaso : random() < 0.3 ? 'mano' : otro();               // si la tiene Barbabola, nunca lo descubre
     } else if (random() >= GANCHO.acierta) dice = otro();
     else dice = robada && random() < 0.5 ? 'mano' : vaso;                                // sigue bien el vaso, pero el robo no siempre lo ve
     return { quien, dice, miente: quien.compinche && (miente || robada), verdad: dice === 'mano' ? robada : !robada && dice === vaso };
@@ -45,6 +45,6 @@ export class Corrillo {
   }
 
   nombre(quien) { return GENTE[quien.clave].nombre; }
-  // Los que iban con Remy, para la cuenta
+  // Los que iban con Barbabola, para la cuenta
   get compinches() { return this.gente.filter(g => g.compinche).map(g => this.nombre(g)); }
 }

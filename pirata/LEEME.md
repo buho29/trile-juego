@@ -1,0 +1,53 @@
+# El pirata
+
+Barbabola, el trilero. Se puede repartir, `.blend` incluido, citando a Triverse (abajo se dice cómo).
+
+| Archivo | Para qué |
+|---|---|
+| `pirata.blend` | El modelo, con la mesa, los vasos, la bola, el cajón al que se sube y los 13 movimientos (cada uno es una pista NLA, silenciada). Las texturas van dentro |
+| `exportar.py` | Lo lleva al juego: crea `juego/assets/pirata.glb` a partir de `pirata.blend` |
+| `texturas/` | Las mismas texturas, sueltas. Las que acaban en `_relieve` son mapas de normales; las que acaban en `_orm` dicen qué brilla y qué es metal |
+| `puerto/` | La terraza donde juega, con su mesa, sus cofres y la vista del puerto. Se explica en su [LEEME.md](puerto/LEEME.md) |
+| `voz/` | Su voz: la grabación y los guiones que la llevan al juego. Se explica en su [LEEME.md](voz/LEEME.md) |
+| `calculo/` | Los guiones con los que se ha hecho, y de qué parten. Solo hacen falta para rehacerlo; se explican en su [LEEME.md](calculo/LEEME.md) |
+
+## Verlo en el juego
+Desde `juego/`: `node servidor.js` y abre http://localhost:5173/ejemplo_web/. Con `node empaquetar.js` se crea `pirata.html`, que lleva todo dentro y se abre con doble clic.
+
+## Cambiar algo a mano
+1. Abre `pirata.blend`, cambia lo que quieras (un color, una textura, la forma) y guárdalo.
+2. Ejecuta `exportar.py` desde la pestaña Scripting.
+3. Recarga la página del juego.
+
+No cambies los nombres de los huesos, de los gestos (las «shape keys» de `Cabeza`, `Ojos`, `Dientes` y `Lengua`), de los vasos ni de los movimientos: el juego los busca por su nombre. Si cambias la forma de las manos o de los vasos, los dedos dejarán de encajar: eso hay que recalcularlo.
+
+## Cómo está hecho
+- La cabeza es una sola malla (sombrero, pelo, cara y barba), con el ojo y la boca abiertos de verdad. Trae 23 gestos: párpados, cejas y bocas. `rie` es la risa entera, sacada de un segundo busto que ríe; `seriaL` y `seriaR`, `triste`, `rabia`, `recelo`, `asombro` y `morros` también son bocas enteras, copiadas de una imagen cada una.
+- Qué gestos lleva cada cara, y cuánto de cada uno, se dice en `CARAS`, en `juego/ejemplo_web/vida.js`. La pestaña «Barbabola» del panel de pruebas tiene botones para verlas.
+- El cuello y el pecho son otra malla, `Cuello`, de una sola piel: abajo se mueve con la camisa y arriba con la cabeza, así que se estira en vez de enseñar un hueco.
+- Los movimientos son los de `juego/fuente/movimientos.json`, que se captaron con otro personaje, adaptados a sus manos. Tronco y hombros miden lo mismo que los de aquel; los brazos y las manos, no.
+- El codo solo dobla. Los huesos que empiezan por `aux_` reparten el giro de la muñeca por el antebrazo y el del brazo por el hombro, para que la piel no se retuerza y la manga no tire del pecho. No tienen animación: los mueve `juego/ejemplo_web/brazos.js` en cada fotograma. En otro motor hay que copiar lo que hace.
+- Lo que el juego necesita saber de él va en la propiedad `suyo` de la escena, en JSON:
+
+| Dato | Qué es |
+|---|---|
+| `puno`, `recoge`, `palma`, `posada` | Los dos dedos doblados que sujetan la bola, el paso intermedio al cerrarlos, y dónde queda la bola con la mano cerrada y abierta |
+| `mesa` | Cómo apoya en la mesa una mano cerrada |
+| `abierta`, `forma`, `pesca`, `lejos` | Los dedos al soltar un vaso, por dónde van las manos de un vaso a otro y cómo recoge la bola la izquierda |
+| `muestra` | Cómo enseña las palmas |
+| `enLaMano`, `baja`, `boca` | Los planos cortos del tutorial, cuánto se baja la imagen para que quepa el sombrero, y dónde sale el bocadillo |
+| `tope` | Hasta dónde agacha la cabeza al mirar la mesa, cuánto suben y bajan los ojos y con cuánto han bajado los párpados del todo, en radianes |
+| `tuerto` | En qué ojo lleva el parche (R, el derecho): el guiño a los compinches va con media sonrisa, porque si no parece un parpadeo |
+
+## De dónde sale
+- Cabeza, ropa y cuerpo: tres modelos creados con [Triverse](https://triverse.ai) (IA) y muy modificados: limpios, aligerados, con huesos, gestos y texturas propias. Los originales están en `calculo/arte/web/`.
+- Manos y antebrazos: [MakeHuman](https://static.makehumancommunity.org/about/license.html), con licencia CC0, muy cambiados.
+- El globo del ojo, el interior de la boca, los dientes, el cuello, los cordones de las sisas, la mesa, los vasos, la bola y el cajón los hacen los guiones.
+- Las imágenes que se le dieron a Triverse se hicieron en este equipo con [Krea 2](https://www.krea.ai/krea-2-licensing) (la del cuerpo) y [FLUX.3 Klein](https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy) (los dos bustos). Con FLUX.3 Klein se hicieron también las nueve caras que sirvieron de guía para los gestos. Las dos licencias dejan usarlas, también en un juego que se venda, por debajo de unos ingresos al año: 1 millón de dólares la primera y 5 millones la segunda (consultado el 29-12-2026).
+
+## Al publicarlo
+Las [condiciones de Triverse](https://triverse.ai/terms-of-service) (16-12-2026) dicen que lo hecho con el plan gratis lleva licencia CC BY 4.0: se puede modificar, repartir y vender, citándolos junto al modelo y enlazando la licencia. Vale así, y ya está en los créditos del juego:
+
+> Modelo creado con [Triverse](https://triverse.ai) – licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modificado.
+
+También piden avisar de que está hecho con IA. Con el plan de pago no hace falta citarlos.

@@ -1,0 +1,9 @@
+// Sigue muñecas y codos en cada fotograma que se dibuja y avisa de cualquier salto: saltos.mjs carpeta puerto [paso] [limite m/s]
+import {abrir} from './reloj.mjs';const [D,pt,paso,limite]=process.argv.slice(2),dt=paso||'1/48',lim=limite||'6';const n=await abrir(D,pt,'ps'+pt,'420,320');const {ch,ev}=n;
+try{console.log(await ev(`(async()=>{const T=trile,V3=T.bola.position.constructor,h=T.enlaces.hueso;T.parar();const R=[],p=new V3();let ant=null,f=0,t='',i=0,ult=-1,max={};const dt=${dt};
+ vista.renderer.render=(esc)=>{if(ult===i)return;let r=h.RightHand;while(r.parent)r=r.parent;if(esc!==r)return;ult=i;f++;T.escena.updateMatrixWorld(true);const a={};for(const l of['Right','Left'])for(const b of['ForeArm','Hand','HandIndex3','HandThumb3']){h[l+b].getWorldPosition(p);a[l+b]=[p.x,p.y,p.z]}h.Head.getWorldPosition(p);a.Head=[p.x,p.y,p.z];
+  if(ant)for(const k in a){const v=Math.hypot(...a[k].map((x,j)=>x-ant[k][j]))/dt;if(!(max[k]?.v>v))max[k]={v,t:t+' t='+(i*dt).toFixed(2)};if(!(v<${lim}))R.push([t,'t='+(i*dt).toFixed(2),k,v.toFixed(1)+' m/s',(T.actual?.getClip().name??'')+' @'+((T.actual?.time??0)*24).toFixed(1)].join(' | '))}ant=a};
+ const corre=async(q,g)=>{let ya=false;ant=null;t=q;g().then(()=>ya=true);let c=0;while(!ya&&c++<4000){i++;await __avanza(dt,dt*1000)}};
+ const C=['AB','BA','BC','CB','AC','CA'];
+ for(const c of C)for(const v of[1,1.6,2.4])for(const r of[{},{Right:'roba'},{Left:'roba'}]){await corre(c+' v'+v+' '+JSON.stringify(r),async()=>{T.ponerBola(r.Left?c[1]:c[0]);await T.cruzar(c[0],c[1],v,r);await T.cruzar(c[1],c[0],v);await T.reposo(1)})}
+ return f+' fotogramas dibujados, saltos: '+R.length+'\\n'+R.slice(0,20).join('\\n')+'\\nlo más rápido: '+Object.entries(max).map(([k,m])=>k+' '+m.v.toFixed(1)+' ('+m.t+')').join('; ')})()`))}catch(e){console.log('FALLO',e.message)}finally{ch.kill()}process.exit();

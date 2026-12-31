@@ -1,0 +1,32 @@
+# Lo que se rehace solo con rehaz.ps1 -todo
+/r/*
+
+# Esto no: sale de búsquedas largas o se eligió a ojo
+!/r/cfgB.json
+!/r/web_sitio.json
+!/r/conj_Right.json
+!/r/conj_Left.json
+!/r/mesa.json
+!/r/abierta_Right.json
+!/r/abierta_Left.json
+!/r/puno_mesa_Right.json
+!/r/puno_mesa_Left.json
+!/r/recoge_Right.json
+!/r/recoge_Left.json
+!/r/miradas_Right.json
+!/r/forma.json
+!/r/pesca.json
+
+# Con esto, para montar el modelo basta Blender (rehaz.ps1 sin opciones)
+!/r/pz_*.npz
+!/r/piezas.json
+!/r/pirata_datos.json
+!/r/pirata_mov.json
+
+# Copias de los módulos del juego, que hace opt/copia.mjs
+/opt/enlaces.mjs
+/opt/trampa.mjs
+/opt/three.*.js
+/opt/loaders/
+/opt/utils/
+/opt/package.json

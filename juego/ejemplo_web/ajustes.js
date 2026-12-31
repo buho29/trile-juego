@@ -12,21 +12,21 @@ export const AJUSTES = {
   trampa: [0.35, 0.4, 0.45],          // probabilidad de robar la bola en cada ronda (en la primera, nunca)
   maximaRobo: [10, 12, 14],           // tope de velocidad del gesto de robar; el de fingir lleva el mismo, para que el ritmo no lo delate
   farol: [0.65, 0.7, 0.8],            // probabilidad de doblar los dedos sin tener nada, cada mano por su cuenta
-  copaRacha: 2,                       // rondas ganadas seguidas para que Remy empiece a invitarte
+  copaRacha: 2,                       // rondas ganadas seguidas para que Barbabola empiece a invitarte
   copa: 0.5,                          // probabilidad de que te invite en cada ronda, mientras sigas ganando (0: nunca)
-  dinero: 100,                        // euros con los que empiezas
-  banca: [20000, 50000, 100000],      // euros que tiene Remy: si se los ganas todos, has ganado
+  dinero: 100,                        // doblones con los que empiezas
+  banca: [20000, 50000, 100000],      // doblones que tiene Barbabola: si se los ganas todos, has ganado
   minima: [10, 10, 20],               // apuesta mínima en el nivel 1
   minimaSube: [10, 15, 25],           // lo que sube la mínima en cada nivel
   tope: [20, 20, 15],                 // lo máximo que puedes jugarte en una ronda: tantas veces la mínima de ese nivel (0: sin tope)
   pagaTrampa: 2,                      // por cuánto te paga lo apostado si le pillas la trampa (acertar el vaso paga 1)
-  habla: 0.6,                         // cuánto habla Remy (0: nada; 1: siempre que puede)
+  habla: 0.6,                         // cuánto habla Barbabola (0: nada; 1: siempre que puede)
   delata: [0.6, 0.4, 0.2],            // probabilidad de que, al robar la bola, se le vayan los ojos a esa mano
   despista: [0.3, 0.4, 0.5],          // probabilidad de que se mire una mano sin tener nada, en cada mezcla
   repite: 1,                          // probabilidad de que se repita la jugada al perder (0: nunca)
 };
 
-// A lo que invita Remy, cada cosa con sus números, iguales en los tres modos. Si falta alguno de los de cómo se ve, es que no hace nada:
+// A lo que invita Barbabola, cada cosa con sus números, iguales en los tres modos. Si falta alguno de los de cómo se ve, es que no hace nada:
 //   sale       cuánto sale, comparada con las demás (0: nunca)
 //   fuerza     cuánto pega si es la primera de la racha (0 a 1)
 //   sube       lo que pega de más por cada una que ya lleves en esa racha
@@ -74,20 +74,20 @@ export const SORPRESAS = {
   vaho: { desde: [5, 4, 3], sale: [0.2, 0.2, 0.25], fuerza: [0.5, 0.6, 0.7], sube: 0.05, seca: [6, 5, 4] },
 };
 
-// La gente que se acerca, cuando ya ha acabado de mezclar, a decirte dónde está la bola. En cada partida hay tres, y uno o dos van con Remy:
+// La gente que se acerca, cuando ya ha acabado de mezclar, a decirte dónde está la bola. En cada partida hay tres, y uno o dos van con Barbabola:
 //   desde      nivel en el que empieza
 //   sale       probabilidad de que venga alguien en cada ronda (0: nunca)
-//   acierta    cuántas veces acierta quien no va con Remy
+//   acierta    cuántas veces acierta quien no va con Barbabola
 //   miente     cuántas veces miente quien va con él si apuestas poco; si te juegas todo lo que puedes, siempre
-//   delata     cuántas veces se le nota en la cara a Remy si es de los suyos o no
+//   delata     cuántas veces se le nota en la cara a Barbabola si es de los suyos o no
 export const GANCHO = { desde: 2, sale: 0.5, acierta: [0.85, 0.8, 0.7], miente: [0.35, 0.5, 0.65], delata: [0.5, 0.35, 0.2] };
 
 // Lo que hay que hacer para ganar los logros que llevan número (todos están en logros.js):
 //   seguidas   rondas ganadas seguidas para «Buen ojo»
-//   todo       euros, como poco, que tienes que jugarte en «Todo o nada»
-//   golpe      euros que hay que ganar en una ronda para «Pelotazo»
+//   todo       doblones, como poco, que tienes que jugarte en «Todo o nada»
+//   golpe      doblones que hay que ganar en una ronda para «Pelotazo»
 //   tragos     lo que hay que llevar tomado en la misma racha para «Barra libre»
 //   nivel      nivel al que hay que llegar para «Parroquiano»
-//   hondo      euros a los que hay que bajar, o menos, para «Remontada»
-//   remonta    y euros a los que hay que llegar después
+//   hondo      doblones a los que hay que bajar, o menos, para «Remontada»
+//   remonta    y doblones a los que hay que llegar después
 export const LOGROS = { seguidas: 4, todo: 500, golpe: 1000, tragos: 2, nivel: 10, hondo: 25, remonta: 500 };

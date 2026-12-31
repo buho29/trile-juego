@@ -1,8 +1,14 @@
-# Archivos de Mixamo: no se pueden publicar sueltos
-*.blend
+# Sale con: node empaquetar.js (desde la carpeta juego)
+/juego/pirata.html
+
 *.blend1
-*.fbx
-*.npz
-/juego/assets/trile.glb
-/juego/fuente/texturas/
-/juego/trile.html
+*.blend2
+__pycache__/
+node_modules/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Se crean con los guiones de pirata/
+/pirata/puerto/juego_piezas.blend
+/pirata/voz/trabajo/

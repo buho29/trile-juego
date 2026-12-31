@@ -1,4 +1,4 @@
-// Las trampas: Remy inclina un vaso al acabar un cruce, saca la bola por detrás y se la guarda en una mano.
+// Las trampas: Barbabola inclina un vaso al acabar un cruce, saca la bola por detrás y se la guarda en una mano.
 // La derecha coge los vasos por abajo y la pesca en el momento. La izquierda los coge por arriba: deja la bola
 // detrás del vaso y la recoge al soltarlo, de camino al siguiente (pesca).
 import * as THREE from 'three';
@@ -28,9 +28,12 @@ const PUNO = {
 const RECOGE = Object.fromEntries(LADOS.map(l => [l, dedos(l, [[-30, 0], [90, 0], [70, 0], [-30, 0], [60, 0], [50, 0]])]));
 // Centro de la bola respecto a la muñeca (metros, ejes de la mano)
 const EN_PALMA = { Right: V(-0.0243, 0.0666, 0.0216), Left: V(0.0214, 0.0705, 0.0207) };
+// Cómo enseña las manos (las medidas son las de la derecha): dónde lleva la muñeca de canto, con la palma arriba y al volver; hacia dónde
+// apuntan los dedos y la palma, de canto y arriba; torsión del antebrazo en grados; cuánto baja el codo; y cuánto abre los dedos
+const MUESTRA = { va: V(0.31, -0.20, -0.31), sitio: V(0.27, -0.165, -0.40), vuelve: V(0.29, -0.19, -0.38), canto: [V(-0.45, 0, -0.9), V(-0.9, -0.25, 0.4)], arriba: [V(-0.55, -0.12, -0.8), V(-0.25, 0.85, -0.45)], gira: 85, baja: 0, abre: 0.4 };
 export const ROBO = 16;                        // fotogramas que dura el gesto
 const INCLINA = 22 * RAD;                      // cuánto inclina el vaso
-const SALE = { Right: V(0.45, 0, 0.9), Left: V(-0.20, 0, 0.98) }, LEJOS = { Right: 0.068, Left: 0.077 };   // por dónde sale la bola (z: hacia Remy) y hasta qué distancia rueda
+const SALE = { Right: V(0.45, 0, 0.9), Left: V(-0.20, 0, 0.98) }, LEJOS = { Right: 0.068, Left: 0.077 };   // por dónde sale la bola (z: hacia Barbabola) y hasta qué distancia rueda
 // La recogida: fotogramas de bajar (camino: alto, atras) y de coger, altura de la muñeca y hacia dónde apuntan los dedos. Luego va
 // al siguiente vaso con un solo arco (sube, porMetro, detras, llega; mas si acaba por encima de la derecha).
 // La derecha espera a que la izquierda baje, o a que se quite de en medio si van a cruzarse (cruz), y entonces llega antes (frena)
@@ -41,9 +44,20 @@ export const PESCA = {
 // Donde deja la bola después de enseñarla
 export const FUERA = { Right: V(0.10, MESA + R_BOLA, -0.58), Left: V(-0.10, MESA + R_BOLA, -0.58) };
 
+// Lo de arriba son las medidas con las que se calcularon los movimientos. Barbabola trae las suyas en sus datos (userData.suyo de la escena), con los mismos nombres:
+// los giros, como cuaterniones, y los puntos y direcciones, como listas de tres números
+const punto = v => Array.isArray(v?.[0]) ? v.map(punto) : Array.isArray(v) ? V(...v) : v;
+const porLado = (o, f) => Object.fromEntries(LADOS.map(l => [l, f(o[l])])), todos = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)]));
+const giros = o => porLado(o, d => todos(d, q => Q().fromArray(q)));
+const suyas = m => ({
+  puno: giros(m.puno), recoge: giros(m.recoge), palma: porLado(m.palma, punto), posada: m.posada && porLado(m.posada, punto), lejos: m.lejos ?? LEJOS,
+  muestra: todos(m.muestra, punto), pesca: { ...PESCA, ...todos(m.pesca ?? {}, punto) },
+});
+
 export class Trampa {
-  constructor(enlaces) {
+  constructor(enlaces, suyo) {
     this.e = enlaces;
+    this.mano = suyo ? suyas(suyo) : { puno: PUNO, recoge: RECOGE, palma: EN_PALMA, muestra: MUESTRA, pesca: PESCA, lejos: LEJOS };
     this.escala = enlaces.raiz.s.x;
     this.hechos = {};
   }
@@ -57,7 +71,7 @@ export class Trampa {
   // Cuelga la bola de una mano
   coger(bola, lado) {
     this.e.hueso[lado + 'Hand'].add(bola);
-    bola.position.copy(EN_PALMA[lado]).divideScalar(this.escala);
+    bola.position.copy(this.mano.palma[lado]).divideScalar(this.escala);
     bola.scale.setScalar(1 / this.escala);
   }
 
@@ -66,7 +80,7 @@ export class Trampa {
     const k = clip.name + '*' + lados;
     return this.hechos[k] ??= (() => {
       const c = clip.clone(), pista = {};
-      for (const l of lados) for (const h in PUNO[l]) pista[this.e.hueso[h].name + '.quaternion'] = PUNO[l][h];
+      for (const l of lados) for (const h in this.mano.puno[l]) pista[this.e.hueso[h].name + '.quaternion'] = this.mano.puno[l][h];
       c.name = k;
       c.tracks = c.tracks.filter(t => !pista[t.name]);
       for (const n in pista) c.tracks.push(new THREE.QuaternionKeyframeTrack(n, [0], pista[n].toArray()));
@@ -74,7 +88,19 @@ export class Trampa {
     })();
   }
 
-  palma(pose, lado) { const b = this.e.brazo(pose, lado).Hand; return EN_PALMA[lado].clone().applyQuaternion(b.q).add(b.p); }
+  // El reposo con las manos cerradas que se digan
+  quieta(punos) {
+    const { e } = this;
+    if (!e.suyo?.mesa) return this.cerrada(e.clips.reposo, punos);
+    return this.hechos['quieta ' + punos] ??= e.hacerClip('reposo*' + punos, Array.from({ length: e.tramo.reposo.n + 1 }, (_, f) => e.quieta(f, punos)));
+  }
+
+  // Dónde está la bola que lleva una mano. Al abrirla (0 a 1) se posa en la palma, si el modelo dice dónde
+  palma(pose, lado, abre = 0) {
+    const b = this.e.brazo(pose, lado).Hand, p = this.mano.palma[lado].clone();
+    if (this.mano.posada) p.lerp(this.mano.posada[lado], abre);
+    return p.applyQuaternion(b.q).add(b.p);
+  }
 
   // Final de un cruce con trucos: { Right, Left } con 'roba', 'farol' (solo cierra la mano) o nada.
   // Devuelve el clip, dónde empieza dentro del cruce y el camino de la bola, un punto por fotograma.
@@ -99,11 +125,11 @@ export class Trampa {
         vp[f] = lleva(vaso).toArray();
         vq[f] = r.clone().multiply(vq[f] ? Q().fromArray(vq[f]) : Q()).toArray();
         e.colocar(o, ladron, lleva(b.p), r.clone().multiply(b.q));
-        const rueda = vaso.clone().addScaledVector(dir, LEJOS[ladron] * suave((u - 0.20) / 0.40)); rueda.y = MESA + R_BOLA;
+        const rueda = vaso.clone().addScaledVector(dir, this.mano.lejos[ladron] * suave((u - 0.20) / 0.40)); rueda.y = MESA + R_BOLA;
         bola.push(ladron === 'Right' ? rueda.lerp(lleva(palma), suave((u - 0.47) / 0.36)) : rueda);
       }
       const g1 = suave((u - 0.12) / 0.45), g2 = suave((u - 0.55) / 0.42);    // acaban de cerrarse cuando ya llega la bola
-      for (const l of LADOS) if (trucos[l] === 'farol' || (l === 'Right' && trucos[l])) for (const h in PUNO[l]) o[h].slerp(RECOGE[l][h], g1).slerp(PUNO[l][h], g2);
+      for (const l of LADOS) if (trucos[l] === 'farol' || (l === 'Right' && trucos[l])) for (const h in this.mano.puno[l]) o[h].slerp(this.mano.recoge[l][h], g1).slerp(this.mano.puno[l][h], g2);
       poses.push(o);
     }
     const clip = e.hacerClip(k, poses), ts = poses.map((_, f) => f / FPS);
@@ -112,15 +138,15 @@ export class Trampa {
   }
 
   // Enlace tras un robo de la izquierda: suelta el vaso, baja por detrás, coge la bola y va al siguiente movimiento (o al reposo)
-  pesca(de, a) {
-    const k = `${de}~${a}`;
+  pesca(de, a, punos = ['Left']) {
+    const k = `${de}~${a}` + (a === 'reposo' ? '*' + punos : '');
     if (this.hechos[k]) return this.hechos[k];
-    const e = this.e, quieta = e.postura('reposo', 0), A = e.postura(de, e.tramo[de].fin), B = a === 'reposo' ? e.postura(a, 0) : e.postura(a, e.tramo[a].ini);
-    const plan = e.planEntre(A, B), { M } = plan, P = PESCA, m = M.Left;
+    const e = this.e, quieta = e.postura('reposo', 0), A = e.postura(de, e.tramo[de].fin), B = a === 'reposo' ? e.quieta(0, punos) : e.postura(a, e.tramo[a].ini);
+    const plan = e.planEntre(A, B), { M } = plan, P = this.mano.pesca, m = M.Left, puno = this.mano.puno.Left;
     const n1 = P.baja, n2 = n1 + P.coge;
-    const vaso = e.sitios['ABC'.indexOf(de.slice(-2, -1))], suelo = vaso.clone().addScaledVector(SALE.Left.clone().normalize(), LEJOS.Left).setY(MESA + R_BOLA);
+    const vaso = e.sitios['ABC'.indexOf(de.slice(-2, -1))], suelo = vaso.clone().addScaledVector(SALE.Left.clone().normalize(), this.mano.lejos.Left).setY(MESA + R_BOLA);
     const gTapa = ejes(P.dedos, P.tapa);                 // al subir, el dorso hacia el jugador para taparle la bola
-    const gBaja = ejes(P.dedos, V(0, -1, 0)), pBaja = suelo.clone().sub(EN_PALMA.Left.clone().applyQuaternion(gBaja)).setY(MESA + P.muneca);
+    const gBaja = ejes(P.dedos, V(0, -1, 0)), pBaja = suelo.clone().sub(this.mano.palma.Left.clone().applyQuaternion(gBaja)).setY(MESA + P.muneca);
     const cruz = M.Right.f1.vaso && m.f1.vaso.x > M.Right.f1.vaso.x;       // acaba por encima de la derecha
     const sube = P.sube + P.porMetro * pBaja.distanceTo(m.p1.p) + (cruz ? P.mas : 0);
     const ida = w => {
@@ -152,7 +178,7 @@ export class Trampa {
         // suelta el vaso, baja con los dedos como en la mesa y se vuelve a abrir para el siguiente
         const base = f <= n2 ? A[h].clone().slerp(e.abierta.Left[h], abre).slerp(quieta[h], suave((f / n1 - 0.4) / 0.5))
           : quieta[h].clone().slerp(e.abierta.Left[h], suave((f - n2) / 18)).slerp(B[h], 1 - abre);
-        o[h] = PUNO.Left[h] ? base.slerp(PUNO.Left[h], f <= n2 ? cierra : 1) : base;
+        o[h] = puno[h] ? base.slerp(puno[h], f <= n2 ? cierra : 1) : base;
       }
       e.colocar(o, 'Left', p, g);
       poses.push(o);
@@ -162,32 +188,33 @@ export class Trampa {
   }
 
   // Desde el reposo: gira las manos hacia el jugador, las abre, enseña lo que hay, lo deja en la mesa y vuelve.
-  // cerradas: las que empiezan con el puño. Devuelve el camino que haría la bola en cada mano.
+  // cerradas: las que empiezan con el puño, también si no se enseñan. Devuelve el camino que haría la bola en cada mano.
   mostrar(lados, cerradas) {
     const k = `mostrar ${lados}*${cerradas}`;
     if (this.hechos[k]) return this.hechos[k];
-    const e = this.e, SUELTA = 55, CAE = 5, FIN = 74, bola = {};
-    const poses = Array.from({ length: FIN + 1 }, () => e.postura('reposo', 0));
+    const e = this.e, SUELTA = 55, CAE = 5, FIN = 74, bola = {}, ve = this.mano.muestra;
+    const poses = Array.from({ length: FIN + 1 }, () => e.quieta(0, cerradas.filter(l => !lados.includes(l))));
     for (const l of lados) {
-      const s = SIGNO[l], base = e.postura('reposo', 0), b0 = e.brazo(base, l).Hand, puno = PUNO[l];
-      const canto = ejes(V(-0.45 * s, 0, -0.9), V(-0.9 * s, -0.25, 0.4)), arriba = ejes(V(-0.55 * s, -0.12, -0.8), V(-0.25 * s, 0.85, -0.45));
+      const s = SIGNO[l], base = e.postura('reposo', 0), inicio = e.quieta(0, cerradas.filter(c => c === l)), b0 = e.brazo(inicio, l).Hand, b1 = e.brazo(base, l).Hand, puno = this.mano.puno[l], suyo = v => v.clone().multiply(V(s, 1, 1));
+      const canto = ejes(...ve.canto.map(suyo)), arriba = ejes(...ve.arriba.map(suyo)), sitio = suyo(ve.sitio), medio = ve.gira * 40 / 85;
       // fotograma, muñeca, giro, torsión del antebrazo (grados), mano abierta (0 a 1)
       const claves = [
-        [0, b0.p, b0.q, 0, 0], [9, V(0.31 * s, -0.20, -0.31), canto, 40, 0], [18, V(0.27 * s, -0.165, -0.40), arriba, 85, 0.1],
-        [25, V(0.27 * s, -0.165, -0.40), arriba, 85, 1], [50, V(0.27 * s, -0.165, -0.40), arriba, 85, 1],
-        [60, V(0.29 * s, -0.19, -0.38), canto, 40, 1], [FIN, b0.p, b0.q, 0, 1]];
+        [0, b0.p, b0.q, 0, 0], [9, suyo(ve.va), canto, medio, 0], [18, sitio, arriba, ve.gira, 0.1],
+        [25, sitio, arriba, ve.gira, 1], [50, sitio, arriba, ve.gira, 1],
+        [60, suyo(ve.vuelve), canto, medio, 1], [FIN, b1.p, b1.q, 0, 1]];
       const camino = bola[l] = [];
       let c = 0, p0 = null;
       poses.forEach((o, f) => {
         while (c < claves.length - 2 && f > claves[c + 1][0]) c++;
         const [f0, pa, qa, ta, aa] = claves[c], [f1, pb, qb, tb, ab] = claves[c + 1], u = suave((f - f0) / (f1 - f0));
         o[l + 'ForeArm'].multiply(giro(0, s * mezcla(ta, tb, u), 0));
-        e.colocar(o, l, pa.clone().lerp(pb, u), qa.clone().slerp(qb, u));
+        e.colocar(o, l, pa.clone().lerp(pb, u), qa.clone().slerp(qb, u), ve.baja * Math.min(f / 14, (FIN - f) / 20, 1));
         for (const h in puno) {
-          const abierta = base[h].clone().slerp(e.abierta[l][h], 0.4 * Math.min((FIN - f) / 24, 1));
+          const abierta = base[h].clone().slerp(e.abierta[l][h], ve.abre * Math.min((FIN - f) / 24, 1));
           o[h] = (cerradas.includes(l) ? puno[h] : base[h]).clone().slerp(abierta, mezcla(aa, ab, u));
         }
-        if (f <= SUELTA) camino.push(p0 = this.palma(o, l));
+        if (e.suyo?.mesa) for (const h in e.suyo.mesa[l].dedos) if (!puno[h]) o[h] = inicio[h].clone().slerp(base[h], mezcla(aa, ab, u));
+        if (f <= SUELTA) camino.push(p0 = this.palma(o, l, mezcla(aa, ab, u)));
         else {                                           // cae y rueda hasta FUERA
           const w = (f - SUELTA) / (FIN - SUELTA), v = Math.min((f - SUELTA) / CAE, 1), p = p0.clone().lerp(FUERA[l], 1 - (1 - w) ** 2);
           p.y = mezcla(p0.y, FUERA[l].y, v * v);
@@ -201,11 +228,12 @@ export class Trampa {
   // Abre en reposo las manos que estén cerradas
   abrir(lados) {
     return this.hechos['abrir ' + lados] ??= this.e.hacerClip('abrir ' + lados, Array.from({ length: 13 }, (_, f) => {
-      const o = this.e.postura('reposo', 0);
+      const o = this.e.postura('reposo', 0), cerrada = this.e.quieta(0, lados), u = suave(f / 12);
       for (const l of lados) {
-        const b = this.e.brazo(o, l).Hand;           // las levanta un poco para que los dedos no den en la mesa
-        this.e.colocar(o, l, b.p.clone().setY(b.p.y + 0.024 * suave(f / 4) * suave((12 - f) / 6)), b.q);
-        for (const h in PUNO[l]) o[h] = PUNO[l][h].clone().slerp(o[h], suave(f / 10));
+        const b = this.e.brazo(o, l).Hand, c = this.e.brazo(cerrada, l).Hand, p = c.p.lerp(b.p, u);           // las levanta un poco para que los dedos no den en la mesa
+        this.e.colocar(o, l, p.setY(p.y + 0.024 * suave(f / 4) * suave((12 - f) / 6)), c.q.slerp(b.q, u));
+        for (const h in this.mano.puno[l]) o[h] = this.mano.puno[l][h].clone().slerp(o[h], suave(f / 10));
+        for (const h in this.e.suyo?.mesa?.[l].dedos) if (!this.mano.puno[l][h]) o[h] = cerrada[h].clone().slerp(o[h], suave(f / 10));
       }
       return o;
     }));
