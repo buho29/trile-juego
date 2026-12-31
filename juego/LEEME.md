@@ -147,7 +147,8 @@ El juego nombra lo que se ha usado en «Créditos», el botón «?» del menú (
 
 | Qué | Licencia |
 |---|---|
-| Barbabola (`assets/pirata.glb` y todo `../pirata/`) y la mesa de `assets/puerto.glb` | Hechos a partir de modelos creados con [Triverse](https://triverse.ai) (IA), licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modificados. Hay que citarlos: el texto está en [../pirata/LEEME.md](../pirata/LEEME.md) |
+| El código (`.js`, `.mjs`, `.py`, `.ps1`, `.html` y `.css`) | © 2026 buho29, MIT: el texto está en `LICENSE`, en la raíz del repositorio público. Cubre solo el código, no los modelos, las imágenes ni los sonidos |
+| Barbabola (`assets/pirata.glb` y los modelos y texturas de `../pirata/`) y la mesa de `assets/puerto.glb` | Hechos a partir de modelos creados con [Triverse](https://triverse.ai) (IA), licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modificados. Hay que citarlos: el texto está en [../pirata/LEEME.md](../pirata/LEEME.md) |
 | Manos de Barbabola | [MakeHuman](https://static.makehumancommunity.org/about/license.html), CC0, muy cambiadas |
 | Sonidos y voz (`ejemplo_web/sonidos/` y `../pirata/voz/toma1.wav`) | De [Soundza](https://soundza.com). **No van con la licencia de este repositorio**: solo se pueden usar como parte de este juego, forks incluidos. Las condiciones, y de dónde sale cada uno, en `ejemplo_web/sonidos/SOUNDZA-LICENSE.txt` |
 | Three.js (`ejemplo_web/lib/`) | MIT (`ejemplo_web/lib/LICENSE`) |

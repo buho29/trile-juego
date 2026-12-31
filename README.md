@@ -27,6 +27,7 @@ Para tener el juego en un solo archivo que se abra con doble clic, sin servidor 
 [`juego/LEEME.md`](juego/LEEME.md) explica las reglas y cómo funciona por dentro; [`pirata/LEEME.md`](pirata/LEEME.md), cómo cambiar el personaje en Blender.
 
 ## Licencias
+- **Código** (`.js`, `.mjs`, `.py`, `.ps1`, `.html` y `.css`): © 2026 buho29, licencia [MIT](LICENSE). Puedes usarlo, cambiarlo y venderlo si conservas ese aviso. **Cubre solo el código**, no los modelos, las imágenes ni los sonidos; lo de otros lleva su propia licencia:
 - **Barbabola y su mesa:** modelos creados con [Triverse](https://triverse.ai) (IA), licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modificados.
 - **Sonidos y voz:** de [Soundza](https://soundza.com). No van con la licencia de este repositorio: solo se pueden usar como parte de este juego, forks incluidos. Las condiciones están en [`SOUNDZA-LICENSE.txt`](juego/ejemplo_web/sonidos/SOUNDZA-LICENSE.txt).
 - **Three.js:** MIT. **Tipografías** Cuprum, Lilita One y Baloo 2: SIL OFL 1.1.
