@@ -16,7 +16,9 @@ function incluir(f) {
   return n;
 }
 const entrada = incluir(path.join(WEB, 'main.js'));
-modulos.three = modulos[incluir(path.join(WEB, 'lib', 'three.module.js'))];
+const largo = incluir(path.join(WEB, 'lib', 'three.module.js'));      // todos lo piden como 'three': se le cambia el nombre, para que no vaya dos veces
+modulos.three = modulos[largo];
+delete modulos[largo];
 
 const poner = (html, buscar, nuevo) => {
   if (!buscar.test(html)) throw new Error('No encuentro en index.html: ' + buscar);
