@@ -4,7 +4,7 @@ Guiones de trabajo: no están pensados para leerlos de corrido, pero funcionan d
 
 | Orden | Qué hace | Tarda |
 |---|---|---|
-| `rehaz.ps1` | Monta `pirata.blend` y `juego/assets/pirata.glb` con lo ya calculado | 20 s |
+| `rehaz.ps1` | Monta `pirata.blend` con lo ya calculado. Con `-juego`, además, cambia a Barbabola en `barbabola_completo.blend` y lo lleva al juego: se pierde lo que se le haya cambiado ahí a mano, menos los materiales. Para probar cualquier cosa de esta tabla en el juego hace falta `-juego` | 20 s |
 | `rehaz.ps1 -datos` | Antes repasa los pesos del cuello y de la cabeza, el esqueleto, los movimientos, las manos y los materiales (`cuello.py une`, `datos.py` y `piezas.py`). Necesita lo que deja `-todo` en `r/` | 30 s |
 | `rehaz.ps1 -todo` | Lo rehace desde el principio, menos los agarres y los caminos | 5 min |
 | `cabeza.ps1` y luego `cuello.ps1` | Solo la textura de la cabeza, y el cuello con la ropa que pisa. Después, `rehaz.ps1 -datos` | 2 min |

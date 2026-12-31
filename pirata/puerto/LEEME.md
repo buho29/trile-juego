@@ -5,12 +5,12 @@ El sitio donde juega Barbabola, y sus letreros y doblones.
 | Archivo | Para qué |
 |---|---|
 | `guia/` | Las imágenes que manda: cómo se ve jugando (`terraza_jugando.png`) y de lejos (`terraza_lejos.png`), y cada pieza suelta. `referencia_interfaz.jpeg` es de donde sale el estilo de los letreros. También `mesa_triverse.glb`, la mesa tal como salió de Triverse |
-| `piezas.py` | Modela el barril, el cofre y el farol con números, y los deja en `puerto.blend`. `malla.py` son sus herramientas |
+| `piezas.py` | Modela el barril, el cofre y el farol con números, y los deja en `piezas_taller.blend`: es el taller, con todo el detalle. `malla.py` son sus herramientas |
 | `vetas.py` | Saca de la mesa la foto de sus tablas (`vetas.png`): es la madera de todo lo demás |
 | `monedas.py` | Suelta las monedas dentro del cofre, con la física de Blender |
 | `texturas.py` | El tablero, la piedra, el muro, el suelo, la fachada y la bandera. Deja el resultado en `texturas/` |
 | `vista.py` | La vista del puerto en 360°, a partir de las imágenes de `arte/`: crea `juego/assets/puerto.jpg`. En `arte/textos.json`, con qué texto se pidió cada parte de la vista |
-| `juego_piezas.py` | Aligera las piezas, les hornea el color, levanta la terraza y, con `mesa.py` y `vaso.py`, crea `juego/assets/puerto.glb`. `horno.py` son las herramientas de hornear |
+| `juego_piezas.py` | Aligera las piezas, les hornea el color, levanta la terraza y, con `mesa.py` y `vaso.py`, las deja en `piezas_juego.blend`, listas para el juego pero cada una en el centro, sin colocar. `horno.py` son las herramientas de hornear |
 | `mesa.py` | La mesa: la suelda, la aligera, la encaja a su medida, le pone el tablero plano y hornea lo demás. Si queda algún agujero, se para. Para cambiar solo la mesa basta con ejecutar este (40 segundos) |
 | `vaso.py` | Los vasos, como barriles pequeños: duelas, dos aros de acero con remaches y la tapa hundida. Para cambiar solo los vasos basta con ejecutar este (medio minuto) |
 | `interfaz/` | Las piezas de la interfaz, tal como salieron de FLUX.3 Klein: letreros, tablero, contador, pergamino, monedas, rótulo y calavera. En `textos.json`, con qué texto se pidió cada una y de qué imagen parte |
@@ -21,8 +21,10 @@ El sitio donde juega Barbabola, y sus letreros y doblones.
 | `fotos.py`, `grupo.py` | Fotos de las piezas, sin el juego. Las que hay están en `fotos/` |
 
 ## Cambiar algo
-- **Dónde va cada cosa, la luz y cómo se vacían los cofres:** `juego/ejemplo_web/puerto.js`. Las listas `COFRES` y `COSAS`, al principio, dicen el sitio, el tamaño y hacia dónde mira cada pieza. Basta con recargar la página.
-- **La forma de una pieza:** `piezas.py`. Después hay que ejecutar `monedas.py` (si es el cofre) y `juego_piezas.py`.
+- **Casi todo** (dónde va cada cosa, la luz, las cámaras, un color, la forma de algo): en `../barbabola_completo.blend`, como se explica en [`../LEEME.md`](../LEEME.md). Los guiones de aquí solo hacen falta para rehacer una pieza desde el principio.
+- **Llevar al juego una pieza rehecha con estos guiones:** `../completo.py trae puerto Mesa --exporta` (o `Vaso`, `Barril`...; sin nombres, todas). Cambia su forma en `barbabola_completo.blend`; el sitio y los materiales se quedan como estén, salvo con `--materiales`.
+- **Cómo se vacían los cofres:** `juego/ejemplo_web/puerto.js`.
+- **La forma de una pieza:** `piezas.py`. Después hay que ejecutar `monedas.py` (si es el cofre) y `juego_piezas.py`, y traerla.
 - **Un modelo de Triverse:** viene partido por las costuras de su textura. Hay que soldar los vértices repetidos antes de aligerarlo; si no, cada trozo encoge por su lado y quedan grietas por las que se ve el fondo.
 - **La terraza (muro, columna, barandilla):** está al final de `juego_piezas.py`, en metros del juego.
 - **Los letreros:** dónde va cada uno y su tamaño, en `juego/ejemplo_web/pirata.css`. Se estiran como un marco: las puntas, con sus nudos, no se deforman, y en los tableros altos la cuerda se repite. El tablero son dos imágenes: el marco, con el medio transparente, y la tabla de debajo, de una pieza. Para cambiar una pieza, sustituye su imagen en `interfaz/` (sobre un fondo gris claro y liso) y ejecuta `letreros.py`; si sus puntas miden otra cosa, cambia también los cortes en `pirata.css` (`--izq`, `--der` y `border-image`) y, si es el tablero, en `cartel.js`.

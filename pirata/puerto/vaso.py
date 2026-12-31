@@ -1,11 +1,11 @@
 # Hace los vasos como los barriles: duelas, un aro de acero arriba y otro abajo, con sus remaches, y la tapa hundida. Los modela con todo el detalle, lo hornea en una forma ligera
-# (texturas/vaso*.jpg), los cambia en juego_piezas.blend y crea otra vez juego/assets/puerto.glb. Lo llama juego_piezas.py al acabar; para tocar solo el vaso, basta con ejecutar este.
+# (texturas/vaso*.jpg), los cambia en piezas_juego.blend. Para llevarlos al juego: ../completo.py trae puerto Vaso --exporta. Lo llama juego_piezas.py al acabar; para tocar solo el vaso, basta con ejecutar este.
 import bpy, os, sys, math, json
 import numpy as np
 D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D); import malla
 from malla import Malla, V, R, PI, MADERA, HIERRO, NEGRO, veta, nueva_tira
 T = D + '/texturas/'; E = 8.4                          # se trabaja al tamaño de un barril, para que la veta, los remaches y las sombras sean como los suyos
-bpy.ops.wm.open_mainfile(filepath=D + '/juego_piezas.blend'); sc = bpy.context.scene; O = bpy.data.objects; R.seed(23)
+bpy.ops.wm.open_mainfile(filepath=D + '/piezas_juego.blend'); sc = bpy.context.scene; O = bpy.data.objects; R.seed(23)
 for m in list(bpy.data.materials):
     if m.name.split('.')[0] in ('Vaso', MADERA, HIERRO, NEGRO): bpy.data.materials.remove(m)
 if 'Vaso' in O: O.remove(O['Vaso'])
@@ -88,5 +88,4 @@ L.new(tex('vaso.jpg', False), p.inputs['Base Color']); k = N.new('ShaderNodeNorm
 O.remove(alto); vaso.data.transform(__import__('mathutils').Matrix.Scale(1 / E, 4))
 for x in [x.name for x in vaso.data.color_attributes]: vaso.data.color_attributes.remove(vaso.data.color_attributes[x])
 vaso.data.calc_loop_triangles(); print('vaso', len(vaso.data.loop_triangles), 'triángulos')
-bpy.data.orphans_purge(do_recursive=True); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=D + '/juego_piezas.blend')
-import horno; horno.exporta()
+bpy.data.orphans_purge(do_recursive=True); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=D + '/piezas_juego.blend')

@@ -50,5 +50,3 @@ def final(n, color=None, relieve=None, orm=None, base=(1, 1, 1), rug=.7, metal=0
     if orm: k = N.new('ShaderNodeSeparateColor'); L.new(tex(orm, True), k.inputs[0]); L.new(k.outputs[1], p.inputs['Roughness']); L.new(k.outputs[2], p.inputs['Metallic'])
     if brillo: p.inputs['Emission Color'].default_value = (*brillo[:3], 1); p.inputs['Emission Strength'].default_value = brillo[3]
     return m
-def exporta():                                        # todo lo que hay en la escena, al juego
-    f = os.path.normpath(D + '/../../juego/assets/puerto.glb'); bpy.ops.object.select_all(action='DESELECT'); bpy.ops.export_scene.gltf(filepath=f, export_format='GLB', export_yup=True, export_apply=False, export_cameras=False, export_lights=False, export_image_format='AUTO', export_animations=False, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_extras=False); print('creado', f, round(os.path.getsize(f) / 1e6, 1), 'MB')

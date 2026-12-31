@@ -1,5 +1,5 @@
-# Prepara las piezas de puerto.blend para el juego y crea juego/assets/puerto.glb: quita las caras que no se ven, hornea su color en una sola textura (piezas.jpg),
-# aligera las monedas y levanta la obra: suelo, muro, columna, barandilla y fachada. Al acabar llama a mesa.py y a vaso.py, que hacen la mesa y los vasos. Dónde va cada pieza suelta lo dice juego/ejemplo_web/puerto.js.
+# Prepara las piezas de piezas_taller.blend para el juego y las deja en piezas_juego.blend: quita las caras que no se ven, hornea su color en una sola textura (piezas.jpg),
+# aligera las monedas y levanta la obra: suelo, muro, columna, barandilla y fachada. Al acabar llama a mesa.py y a vaso.py, que hacen la mesa y los vasos. Para llevarlas al juego: ../completo.py trae puerto --exporta.
 #   juego_piezas.py [rapido]      rapido: sin hornear ni texturas, para mirar las formas
 # En el juego: x a la derecha del pirata, y arriba, z hacia su espalda. Aquí: x igual, y = -z, z = y. Las piezas miran a -y, y el jugador está en +y.
 import bpy, bmesh, sys, os, math, random, time, json
@@ -10,7 +10,7 @@ D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D); import ma
 from malla import Malla, PI, MADERA, HIERRO, CRISTAL, ORO, NEGRO
 from horno import activa, hornea, guarda, despliega, final, T
 RAPIDO = 'rapido' in sys.argv; t0 = time.time(); dice = lambda *a: print(f'{time.time() - t0:5.1f} s', *a)
-bpy.ops.wm.open_mainfile(filepath=D + '/puerto.blend'); sc = bpy.context.scene; O = bpy.data.objects; malla.TIRAS = [tuple(t) for t in json.load(open(D + '/vetas.json'))]; R = malla.R; R.seed(11)
+bpy.ops.wm.open_mainfile(filepath=D + '/piezas_taller.blend'); sc = bpy.context.scene; O = bpy.data.objects; malla.TIRAS = [tuple(t) for t in json.load(open(D + '/vetas.json'))]; R = malla.R; R.seed(11)
 SUELO, MESA = -1.005, -.3413
 def suelta(o):                                        # la deja en el origen, sin padre ni giro
     o.parent = None; o.matrix_world = Matrix.Identity(4)
@@ -141,5 +141,5 @@ for o in list(O):
     if o.type != 'MESH': O.remove(o)
 tapa.location = EJE; bpy.data.orphans_purge(do_recursive=True); total = 0
 for o in O: total += tri(o); dice(f'{o.name:14} {tri(o):6} triangulos')
-dice('total', total); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=D + '/juego_piezas.blend')
-import runpy; runpy.run_path(D + '/mesa.py'); runpy.run_path(D + '/vaso.py')          # la mesa, los vasos y puerto.glb
+dice('total', total); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=D + '/piezas_juego.blend')
+import runpy; runpy.run_path(D + '/mesa.py'); runpy.run_path(D + '/vaso.py')          # la mesa y los vasos

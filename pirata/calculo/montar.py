@@ -1,7 +1,7 @@
-# Monta pirata.blend y pirata.glb con los datos ya calculados. montar.py carpeta_de_datos salida.blend. Al acabar llama a exportar.py, que está al lado del .blend
+# Monta pirata.blend con los datos ya calculados: montar.py carpeta_de_datos salida.blend. Para llevarlo al juego: ../completo.py trae pirata --exporta
 import bpy,json,os,sys,math,numpy as np
 from mathutils import Vector
-D,SALB=sys.argv[1:3];SALG=os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(SALB)),'../juego/assets/pirata.glb'));C=json.load(open(D+'/pirata_datos.json'));MOV=json.load(open(D+'/pirata_mov.json'));PZ=json.load(open(D+'/piezas.json'));E={k:dict(padre=e['padre'],p=np.array(e['p']),R=np.array(e['R']),largo=e['largo']) for k,e in C['esqueleto'].items()}
+D,SALB=sys.argv[1:3];C=json.load(open(D+'/pirata_datos.json'));MOV=json.load(open(D+'/pirata_mov.json'));PZ=json.load(open(D+'/piezas.json'));E={k:dict(padre=e['padre'],p=np.array(e['p']),R=np.array(e['R']),largo=e['largo']) for k,e in C['esqueleto'].items()}
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;sc.name='Pirata';O=bpy.data.objects
 def imagen(f):
     f=os.path.normpath(f if os.path.isabs(f) else os.path.join(os.path.dirname(os.path.abspath(D)),f))
@@ -103,6 +103,5 @@ for pb in rig.pose.bones:pb.rotation_quaternion=MOV['reposo']['q'].get(pb.name,[
 sc['suyo']=json.dumps(C['suyo'],separators=(',',':'))
 sc.render.fps=24;sc.frame_start=0;sc.frame_end=101;bpy.data.orphans_purge(do_recursive=True)
 os.makedirs(os.path.dirname(SALB),exist_ok=True);bpy.ops.wm.save_as_mainfile(filepath=SALB,compress=True)
-import runpy;runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(SALB)),'exportar.py'))      # las mismas opciones que al exportar a mano
-print('CK',round(os.path.getsize(SALG)/1e6,2),'MB glb',round(os.path.getsize(SALB)/1e6,2),'MB blend');print('CK FIN')
+print('CK',round(os.path.getsize(SALB)/1e6,2),'MB blend');print('CK FIN')
 

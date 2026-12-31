@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id), cuerpo = document.body;
 
 // Lo que pesan al abrirlos, en MB: la web los manda comprimidos y no dice cuánto falta. Solo son para la barra; si cambian un poco, no pasa nada
-const PESOS = { 'pirata.glb': 17, 'puerto.glb': 7.9, 'puerto.jpg': 0.5 };
+const PESOS = { 'pirata.glb': 17.2, 'puerto.glb': 7.4, 'puerto.jpg': 0.5 };
 const TODO = Object.values(PESOS).reduce((a, b) => a + b);
 const BAJAR = 0.8;                           // la parte de la barra que es bajar; lo demás, prepararlo para dibujar
 const INTENTOS = 3;                          // por si se corta la conexión

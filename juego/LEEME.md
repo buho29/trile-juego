@@ -131,7 +131,7 @@ Los cuatro cofres son el dinero que le queda a Barbabola: el pequeño se vacía 
 - Para subir la dificultad, sube la velocidad de reproducción (el ejemplo va de 4 a 20; se cambia en `ajustes.js`).
 
 ## Cómo funciona por dentro
-- Objetos: `Pirata` (esqueleto y ropa), `mesa`, `bola`, y `sitio_A`, `sitio_B`, `sitio_C`, cada uno con su vaso dentro (`vaso_A`...).
+- Objetos: `Pirata` (esqueleto y ropa), `bola`, y `sitio_A`, `sitio_B`, `sitio_C`, cada uno con su vaso dentro (`vaso_A`...).
 - A es la izquierda **de Barbabola**, B el centro y C su derecha. Para el jugador, sentado enfrente, A queda a la derecha.
 - Los movimientos mueven los **sitios**. Al acabar un cruce, los sitios vuelven a su casa. Como los tres vasos son iguales, no se nota.
 - Por eso el juego solo tiene que recordar en qué sitio está la bola:
@@ -142,7 +142,7 @@ Los cuatro cofres son el dinero que le queda a Barbabola: el pequeño se vacía 
 - Unidades en metros. En el GLB, `y` es arriba y Barbabola mira hacia `-z`.
 
 ## Volver a generar el modelo
-`assets/pirata.glb` sale de `../pirata/pirata.blend` con `../pirata/exportar.py`; `assets/puerto.glb`, de `../pirata/puerto/`. En sus LEEME se explica.
+`assets/pirata.glb` y `assets/puerto.glb` salen de `../pirata/barbabola_completo.blend` con `../pirata/exportar.py`. Se explica en [`../pirata/LEEME.md`](../pirata/LEEME.md).
 
 ## Licencias
 El juego nombra lo que se ha usado en «Créditos», el botón «?» del menú (`#creditos`, en `index.html`): si cambias algo de esto, ponlo también ahí.

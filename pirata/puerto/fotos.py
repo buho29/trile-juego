@@ -1,7 +1,7 @@
-# Fotos de las piezas de puerto.blend, con luz de tarde: fotos.py prefijo pieza:giro,alto,zoom[,x,y,z] ...   (grados; x y z, lo que se aparta la mirada del centro, en metros)
+# Fotos de las piezas de piezas_taller.blend, con luz de tarde: fotos.py prefijo pieza:giro,alto,zoom[,x,y,z] ...   (grados; x y z, lo que se aparta la mirada del centro, en metros)
 import bpy, sys, os, math, numpy as np
 from mathutils import Vector as V
-D = os.path.dirname(os.path.abspath(__file__)); bpy.ops.wm.open_mainfile(filepath=D + '/puerto.blend'); sc = bpy.context.scene; sc.render.engine = 'CYCLES'
+D = os.path.dirname(os.path.abspath(__file__)); bpy.ops.wm.open_mainfile(filepath=D + '/piezas_taller.blend'); sc = bpy.context.scene; sc.render.engine = 'CYCLES'
 sc.cycles.device = 'CPU'; sc.cycles.samples = 24; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 3; sc.render.resolution_x, sc.render.resolution_y = 640, 560; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = -.35; sc.render.image_settings.file_format = 'JPEG'; sc.render.use_persistent_data = True
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; g = w.node_tree.nodes['Background']; g.inputs[0].default_value = (.80, .85, .92, 1); g.inputs[1].default_value = .85
 s = bpy.data.objects.new('sol', bpy.data.lights.new('sol', 'SUN')); sc.collection.objects.link(s); s.data.energy = 3.6; s.data.color = (1, .90, .76); s.data.angle = .06

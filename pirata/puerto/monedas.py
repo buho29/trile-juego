@@ -1,11 +1,11 @@
 # El montón de monedas del cofre: las suelta de verdad (con la física de Blender) sobre un fondo abombado, quita las que quedan tapadas y las junta en una pieza, Monedas.
-# Para vaciar el cofre se baja la pieza entera: las paredes tapan los lados. Se ejecuta después de piezas.py, sobre puerto.blend.
+# Para vaciar el cofre se baja la pieza entera: las paredes tapan los lados. Se ejecuta después de piezas.py, sobre piezas_taller.blend.
 import bpy, bmesh, sys, os, math, random, time
 import numpy as np
 from mathutils import Vector as V, Matrix, Euler
 from mathutils.bvhtree import BVHTree
 D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D); import malla; from malla import Malla, ORO, PI
-t0 = time.time(); bpy.ops.wm.open_mainfile(filepath=D + '/puerto.blend'); sc = bpy.context.scene; R = random.Random(5)
+t0 = time.time(); bpy.ops.wm.open_mainfile(filepath=D + '/piezas_taller.blend'); sc = bpy.context.scene; R = random.Random(5)
 for n in ('Monedas', 'Monedas_fondo'):
     if n in bpy.data.objects: bpy.data.objects.remove(bpy.data.objects[n])
 AX, AY, BORDE = .90 / 2 - .046, .60 / 2 - .046, .50; r, g = .040, .0062      # hueco del cofre, altura del borde; radio de la moneda y medio grosor
@@ -40,4 +40,4 @@ sc.frame_set(1); bpy.ops.rigidbody.world_remove()
 for o in list(col.objects): bpy.data.objects.remove(o)
 bpy.data.collections.remove(col); cofre = bpy.data.objects['Cofre']; mo = m.objeto()
 fo = Malla('Monedas_fondo'); fo.rejilla([[(x * .985, y * .985, cupula(x, y) - .012) for x in X] for y in Y], lambda i, j: (i * .1, j * .1), ORO, .35); fo = fo.objeto(); mo.parent = cofre; fo.parent = mo
-mo.data.calc_loop_triangles(); print('se ven', len(S), 'monedas;', len(mo.data.loop_triangles), 'triangulos'); bpy.data.orphans_purge(do_recursive=True); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=D + '/puerto.blend'); print(f'guardado {time.time() - t0:.0f} s')
+mo.data.calc_loop_triangles(); print('se ven', len(S), 'monedas;', len(mo.data.loop_triangles), 'triangulos'); bpy.data.orphans_purge(do_recursive=True); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=D + '/piezas_taller.blend'); print(f'guardado {time.time() - t0:.0f} s')

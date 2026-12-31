@@ -52,7 +52,7 @@ escena.add(trile.escena);
 trile.escena.updateMatrixWorld(true);
 control.baja = trile.enlaces.suyo.baja ?? control.baja;
 bar.vestir(trile.escena, bar, renderer.capabilities.getMaxAnisotropy());
-control.planoMenu = bar.menu; Object.assign(control.meta, bar.menu); Object.assign(control.ahora, bar.menu);
+control.sentar(bar);
 // Cada vaso con su material, para iluminar solo el que se va a elegir
 for (const v of trile.vasos) v.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive.set(bar.brillo); o.material.emissiveIntensity = 0; } });
 

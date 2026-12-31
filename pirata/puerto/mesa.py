@@ -1,13 +1,13 @@
-# La mesa: a su medida, con las patas más cortas, el tablero plano y lo demás horneado (texturas/mesa*.jpg). La cambia en juego_piezas.blend y crea otra vez juego/assets/puerto.glb.
+# La mesa: a su medida, con las patas más cortas, el tablero plano y lo demás horneado (texturas/mesa*.jpg). La cambia en piezas_juego.blend. Para llevarla al juego: ../completo.py trae puerto Mesa --materiales --exporta.
 # Lo llama juego_piezas.py al acabar; para tocar solo la mesa, basta con ejecutar este:  mesa.py [rapido]      rapido: sin hornear ni guardar, para mirar la forma
 # La malla de Triverse viene partida por las costuras de su textura: hay que soldarla antes de aligerarla. Sin soldar, cada trozo encoge por su lado y quedan grietas por las que se ve el mar.
 import bpy, bmesh, os, sys, math, time
 import numpy as np
 from mathutils import Matrix
 D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D)
-from horno import activa, hornea, guarda, despliega, final, exporta
+from horno import activa, hornea, guarda, despliega, final
 RAPIDO = 'rapido' in sys.argv; t0 = time.time(); dice = lambda *a: print(f'{time.time() - t0:5.1f} s', *a); SUELO, MESA = -1.005, -.3413
-bpy.ops.wm.open_mainfile(filepath=D + '/juego_piezas.blend'); sc = bpy.context.scene; O = bpy.data.objects
+bpy.ops.wm.open_mainfile(filepath=D + '/piezas_juego.blend'); sc = bpy.context.scene; O = bpy.data.objects
 if 'Mesa' in O: O.remove(O['Mesa'])
 for m in list(bpy.data.materials):
     if m.name.split('.')[0] in ('Mesa', 'Tablero'): bpy.data.materials.remove(m)
@@ -78,4 +78,4 @@ if not RAPIDO:
         if p.normal.z > .97 and p.center.z > MESA - .006:
             p.material_index = 1
             for li in p.loop_indices: c = me.vertices[me.loops[li].vertex_index].co; u[li].uv = (1 - (c.x - x0) / (x1 - x0), 1 - (c.y - y0) / (y1 - y0))
-    O.remove(alta); bpy.data.orphans_purge(do_recursive=True); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=D + '/juego_piezas.blend'); exporta(); dice('hecha')
+    O.remove(alta); bpy.data.orphans_purge(do_recursive=True); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=D + '/piezas_juego.blend'); dice('hecha')

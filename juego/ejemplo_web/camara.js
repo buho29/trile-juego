@@ -1,7 +1,7 @@
 // Cámara que mueve el jugador: arrastrar gira alrededor de la mesa; rueda o pellizco acerca y aleja.
 import * as THREE from 'three';
 
-const LEJOS = new THREE.Vector3(0, -0.16, -0.2);   // adónde mira de lejos (Barbabola y la mesa)
+const LEJOS = new THREE.Vector3(0, -0.16, -0.2);   // adónde mira de lejos (Barbabola y la mesa). Este y el siguiente los cambia sentar(), con lo que diga el modelo
 const CERCA = new THREE.Vector3(0, -0.27, -0.43);  // adónde mira de cerca (los vasos)
 const INICIO = { giro: 0, alto: 0.3417, dist: 1.55 };    // el jugador, sentado enfrente de Barbabola
 const MIN = 0.55, MIN_DETRAS = 0.9, MAX = 2.4;     // distancias; por detrás más, para no meterse en Barbabola
@@ -47,6 +47,15 @@ export class Camara {
       this.acercar(Math.exp(THREE.MathUtils.clamp(paso, -300, 300) * (e.ctrlKey ? 0.008 : 0.0012)));
     }, { passive: false });
     this.colocar();
+  }
+
+  // Dónde se sienta el jugador, adónde mira y el plano del menú: vienen de las cámaras de barbabola_completo.blend
+  sentar({ mira, juego, menu }) {
+    LEJOS.copy(mira);
+    Object.assign(INICIO, juego);
+    this.planoMenu = menu;
+    Object.assign(this.meta, menu);
+    Object.assign(this.ahora, menu);
   }
 
   pulsa(e) {

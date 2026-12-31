@@ -22,9 +22,9 @@ Para tener el juego en un solo archivo que se abra con doble clic, sin servidor 
 | [`juego/ejemplo_web/`](juego/ejemplo_web/) | El juego: código, estilos, imágenes ([`arte/`](juego/ejemplo_web/arte/)) y sonidos ([`sonidos/`](juego/ejemplo_web/sonidos/)) |
 | [`juego/assets/`](juego/assets/) | Los modelos que carga: Barbabola (`pirata.glb`) y la terraza (`puerto.glb`), con la vista del puerto en 360° (`puerto.jpg`) |
 | [`juego/fuente/`](juego/fuente/) | Los movimientos de las manos, con los vídeos y las capturas de donde salen ([`captura/`](juego/fuente/captura/)) |
-| [`pirata/`](pirata/) | De dónde sale todo: `pirata.blend`, las texturas, la terraza (`puerto/`), la voz (`voz/`) y los guiones con los que se hizo (`calculo/`) |
+| [`pirata/`](pirata/) | De dónde sale todo: `barbabola_completo.blend`, con el juego entero para cambiarlo en Blender, las texturas, la terraza (`puerto/`), la voz (`voz/`) y los guiones con los que se hizo (`calculo/`) |
 
-[`juego/LEEME.md`](juego/LEEME.md) explica las reglas y cómo funciona por dentro; [`pirata/LEEME.md`](pirata/LEEME.md), cómo cambiar el personaje en Blender.
+[`juego/LEEME.md`](juego/LEEME.md) explica las reglas y cómo funciona por dentro; [`pirata/LEEME.md`](pirata/LEEME.md), cómo cambiar en Blender a Barbabola y todo lo que hay en la terraza.
 
 ## Licencias
 - **Código** (`.js`, `.mjs`, `.py`, `.ps1`, `.html` y `.css`): © 2026 buho29, licencia [MIT](LICENSE). Puedes usarlo, cambiarlo y venderlo si conservas ese aviso. **Cubre solo el código**, no los modelos, las imágenes ni los sonidos; lo de otros lleva su propia licencia:

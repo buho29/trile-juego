@@ -4,8 +4,10 @@ Barbabola, el trilero. Se puede repartir, `.blend` incluido, citando a Triverse 
 
 | Archivo | Para qué |
 |---|---|
-| `pirata.blend` | El modelo, con la mesa, los vasos, la bola, el cajón al que se sube y los 13 movimientos (cada uno es una pista NLA, silenciada). Las texturas van dentro |
-| `exportar.py` | Lo lleva al juego: crea `juego/assets/pirata.glb` a partir de `pirata.blend` |
+| `barbabola_completo.blend` | El juego entero, con cada cosa en su sitio: Barbabola y sus 13 movimientos, la terraza, las luces y las cámaras. **Es el que se edita**: lo que cambies aquí va al juego. Usa las texturas de `texturas/` y `puerto/texturas/`: no lo saques de esta carpeta |
+| `exportar.py` | Lo lleva al juego: crea `juego/assets/pirata.glb` y `puerto.glb`. Si falta algo que el juego necesita, lo dice y no toca nada |
+| `completo.py` | Monta el archivo completo o le trae piezas rehechas con los guiones |
+| `pirata.blend` | Barbabola solo, con una mesa y unos vasos de prueba y las texturas dentro, tal como sale de `calculo/`. Lo que cambies aquí no va al juego |
 | `texturas/` | Las mismas texturas, sueltas. Las que acaban en `_relieve` son mapas de normales; las que acaban en `_orm` dicen qué brilla y qué es metal |
 | `puerto/` | La terraza donde juega, con su mesa, sus cofres y la vista del puerto. Se explica en su [LEEME.md](puerto/LEEME.md) |
 | `voz/` | Su voz: la grabación y los guiones que la llevan al juego. Se explica en su [LEEME.md](voz/LEEME.md) |
@@ -15,11 +17,24 @@ Barbabola, el trilero. Se puede repartir, `.blend` incluido, citando a Triverse 
 Desde `juego/`: `node servidor.js` y abre http://localhost:5173/ejemplo_web/. Con `node empaquetar.js` se crea `pirata.html`, que lleva todo dentro y se abre con doble clic.
 
 ## Cambiar algo a mano
-1. Abre `pirata.blend`, cambia lo que quieras (un color, una textura, la forma) y guárdalo.
-2. Ejecuta `exportar.py` desde la pestaña Scripting.
-3. Recarga la página del juego.
+1. Abre `barbabola_completo.blend`. Se abre por la cámara del jugador, con los colores casi como en el juego.
+2. Cambia lo que quieras y guárdalo: el sitio, el giro o el tamaño de las cosas, su forma, un color o una textura, las luces, las cámaras o un movimiento.
+3. En la pestaña Scripting está ya puesto el texto «Llevar al juego»: ejecútalo con ▶ (tarda unos 10 segundos). También se puede sin abrir Blender: `calculo/bl.ps1 -guion completo.py exporta`, con la ruta entera del guion y un `-log`.
+4. Recarga la página del juego.
 
-No cambies los nombres de los huesos, de los gestos (las «shape keys» de `Cabeza`, `Ojos`, `Dientes` y `Lengua`), de los vasos ni de los movimientos: el juego los busca por su nombre. Si cambias la forma de las manos o de los vasos, los dedos dejarán de encajar: eso hay que recalcularlo.
+| Colección | Qué lleva |
+|---|---|
+| Barbabola | Él, los vasos y la bola. Para ver un movimiento, pulsa su estrella en el editor NLA, en `Pirata` y en los tres `sitio_`; al exportar da igual cómo se queden |
+| Terraza | Todo lo demás. Lo que añadas o dupliques aquí sale en el juego. Los cofres, cajones, barriles y faroles iguales comparten la malla: si cambias la forma de uno, cambian todos |
+| Luces | `Luz_mesa` (la que da sombra a las manos), `Sol` y las dos de los faroles |
+| Camaras | `Camara_juego`, donde se sienta el jugador, y `Camara_menu`. Las dos miran a `Mira` |
+
+- El fondo (World) tiene tres números: `Fondo`, `Reflejos` y `Relleno` (la luz del cielo). La vista es `juego/assets/puerto.jpg`.
+- La propiedad `hasta` de cada cofre dice qué parte de su dinero ha perdido Barbabola cuando ese cofre se queda vacío. `reflejos`, en algunos materiales, cuánto reflejan la vista: solo se nota en el juego.
+- Lo que empieza por `Cofre`, `Cajon`, `Barril` o `Farol` desaparece cuando estorba a la cámara, y en el suelo lleva su sombra. Lo demás, no.
+- Las monedas de la mesa, las copas, la gente, los letreros y los efectos los pone el juego: no están aquí.
+
+No muevas la mesa, los vasos ni a Barbabola, y no cambies los nombres de los objetos, de los huesos, de los gestos (las «shape keys» de `Cabeza`, `Ojos`, `Dientes` y `Lengua`) ni de los movimientos: el juego los busca por su nombre. Si cambias la forma de las manos o de los vasos, los dedos dejarán de encajar: eso hay que recalcularlo.
 
 ## Cómo está hecho
 - La cabeza, el cuello, el pecho y el cuello de la camisa son una sola malla, `Cabeza`, como en el busto del que salen: al girarse, la piel se estira y no hay junta que se vea. El ojo y la boca están abiertos de verdad. Trae 23 gestos: párpados, cejas y bocas. `rie` es la risa entera, sacada de un segundo busto que ríe; `seriaL` y `seriaR`, `triste`, `rabia`, `recelo`, `asombro` y `morros` también son bocas enteras, copiadas de una imagen cada una.
@@ -27,7 +42,7 @@ No cambies los nombres de los huesos, de los gestos (las «shape keys» de `Cabe
 - Las puntas de los rizos se quedan apoyadas en los hombros cuando gira la cabeza, y en la risa y el asombro la camisa se abre para dejar sitio a la barba.
 - Los movimientos son los de `juego/fuente/movimientos.json`, que se captaron con otro personaje, adaptados a sus manos. Tronco y hombros miden lo mismo que los de aquel; los brazos y las manos, no.
 - El codo solo dobla. Los huesos que empiezan por `aux_` reparten el giro de la muñeca por el antebrazo y el del brazo por el hombro, para que la piel no se retuerza y la manga no tire del pecho. No tienen animación: los mueve `juego/ejemplo_web/brazos.js` en cada fotograma. En otro motor hay que copiar lo que hace.
-- Lo que el juego necesita saber de él va en la propiedad `suyo` de la escena, en JSON:
+- Lo que el juego necesita saber de él va en la propiedad `suyo` de la colección `Barbabola` (en `pirata.blend`, de la escena), en JSON:
 
 | Dato | Qué es |
 |---|---|

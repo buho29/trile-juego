@@ -1,4 +1,4 @@
-# Modela las piezas sueltas del puerto y las guarda en puerto.blend: el barril, el cofre (la caja y la tapa, aparte) y el farol (el cristal y el brazo, aparte).
+# Modela las piezas sueltas del puerto y las guarda en piezas_taller.blend: el barril, el cofre (la caja y la tapa, aparte) y el farol (el cristal y el brazo, aparte).
 # Se guían por las imágenes de guia/. La madera es la de la mesa (vetas.png, que hace vetas.py).
 import bpy, sys, os, json, math
 import numpy as np
@@ -138,4 +138,4 @@ def farol():
 b, c, f = barril(), cofre(), farol(); b.location = (-1.15, 0, 0); c.location = (0, 0, 0); f.location = (1.0, 0, .45)
 for o in bpy.data.objects:
     o.data.calc_loop_triangles(); print(f'{o.name:16} {len(o.data.loop_triangles):6} triangulos', [round(x, 3) for x in o.dimensions])
-bpy.context.preferences.filepaths.save_version = 0; bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=D + '/puerto.blend'); print('guardado')
+bpy.context.preferences.filepaths.save_version = 0; bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=D + '/piezas_taller.blend'); print('guardado')

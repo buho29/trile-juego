@@ -1,7 +1,7 @@
 # Todas las piezas juntas, con la mesa de Triverse a su tamaño: grupo.py salida.jpg [ancho alto muestras]. Es solo una foto: no guarda nada.
 import bpy, sys, os, math, numpy as np
 from mathutils import Vector as V
-D = os.path.dirname(os.path.abspath(__file__)); bpy.ops.wm.open_mainfile(filepath=D + '/puerto.blend'); sc = bpy.context.scene; O = bpy.data.objects; a, h, n = [int(x) for x in sys.argv[2:5]] if len(sys.argv) > 4 else (1280, 720, 28)
+D = os.path.dirname(os.path.abspath(__file__)); bpy.ops.wm.open_mainfile(filepath=D + '/piezas_taller.blend'); sc = bpy.context.scene; O = bpy.data.objects; a, h, n = [int(x) for x in sys.argv[2:5]] if len(sys.argv) > 4 else (1280, 720, 28)
 bpy.ops.import_scene.gltf(filepath=D + '/guia/mesa_triverse.glb'); m = next(o for o in O if o.type == 'MESH' and len(o.data.vertices) > 200000); bpy.context.view_layer.update(); B = np.array([m.matrix_world @ V(v) for v in m.bound_box]); e = 1.8 / (B.max(0) - B.min(0))[0]
 r = m
 while r.parent: r = r.parent
