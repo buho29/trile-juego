@@ -21,7 +21,7 @@ Para tener el juego en un solo archivo que se abra con doble clic, sin servidor 
 |---|---|
 | [`juego/ejemplo_web/`](juego/ejemplo_web/) | El juego: código, estilos, imágenes ([`arte/`](juego/ejemplo_web/arte/)) y sonidos ([`sonidos/`](juego/ejemplo_web/sonidos/)) |
 | [`juego/assets/`](juego/assets/) | Los modelos que carga: Barbabola (`pirata.glb`) y la terraza (`puerto.glb`), con la vista del puerto en 360° (`puerto.jpg`) |
-| [`juego/fuente/`](juego/fuente/) | Los movimientos captados de las manos |
+| [`juego/fuente/`](juego/fuente/) | Los movimientos de las manos, con los vídeos y las capturas de donde salen ([`captura/`](juego/fuente/captura/)) |
 | [`pirata/`](pirata/) | De dónde sale todo: `pirata.blend`, las texturas, la terraza (`puerto/`), la voz (`voz/`) y los guiones con los que se hizo (`calculo/`) |
 
 [`juego/LEEME.md`](juego/LEEME.md) explica las reglas y cómo funciona por dentro; [`pirata/LEEME.md`](pirata/LEEME.md), cómo cambiar el personaje en Blender.

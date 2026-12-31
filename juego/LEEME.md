@@ -107,6 +107,7 @@ Los cuatro cofres son el dinero que le queda a Barbabola: el pequeño se vacía 
 | `ejemplo_web/arte/` | Naipe del comodín, los dibujos de los doce logros (`chapas.webp`, cuatro por fila, en el orden de `logros.js`; el borde lo pone `estilo.css`) y la tipografía Cuprum. En `pirata/`, el rótulo, los letreros, los doblones, los retratos de la gente del puerto y las otras dos tipografías; las imágenes salen de los guiones de `../pirata/puerto/`. Para cambiar una, sustitúyela con el mismo nombre |
 | `ejemplo_web/sonidos/` | Las grabaciones, en MP3, y `SOUNDZA-LICENSE.txt`, con sus condiciones y de dónde sale cada una. Para cambiar una, sustitúyela con el mismo nombre. Las cinco que se repiten (`roce`, `bola`, `gafas`, `terraza` y `musica`) llevan 0,1 segundos de más por delante y por detrás, y lo que dura su vuelta va en `VUELTAS`, en `sonido.js`. `moneda1` a `moneda4`, `calderilla` y `monton` son los doblones |
 | `fuente/movimientos.json` | Los movimientos captados, de los que salen los del modelo. El juego no lo necesita |
+| `fuente/captura/` | Los vídeos de las manos y lo que se captó de ellos, para repetir los movimientos o hacer otros. Se explica en su [LEEME.md](fuente/captura/LEEME.md) |
 
 ## Movimientos (velocidad 1, 24 fotogramas por segundo)
 | Nombre | Duración | Qué hace |
@@ -157,4 +158,4 @@ El juego nombra lo que se ha usado en «Créditos», el botón «?» del menú (
 
 Tipografías y Three.js hay que repartirlos con el texto de su licencia: `empaquetar.js` lo mete al principio de `pirata.html`.
 
-Los movimientos de las manos se captaron con RGB MoCap y ViDiHand2 de vídeos generados con Muse Video, de Meta. Los ruidos de `ruidos.js` los calcula el juego.
+Los movimientos de las manos se captaron con RGB MoCap y ViDiHand2 de vídeos generados con Muse Video, de Meta: están en `fuente/captura/`. Los ruidos de `ruidos.js` los calcula el juego.
