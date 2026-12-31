@@ -11,7 +11,7 @@ import { montarPuerto } from './puerto.js';
 import { Sonido } from './sonido.js';
 import { ui } from './interfaz.js';
 import { NOMBRE, enDinero, enCorto } from './tema.js';
-import { INVITACIONES, DEV } from './ajustes.js';
+import { INVITACIONES, IMAGEN, DEV } from './ajustes.js';
 import { AJUSTES, SORPRESAS, GANCHO, MODOS, CLAVES, modo, ponerModo } from './dificultad.js';
 import { CHAPAS, comoSeGana, esNuevo, ganados } from './logros.js';
 import { planear, queSorpresa, cuantoEstorba, donde } from './mezcla.js';
@@ -1041,7 +1041,7 @@ function parar(si) {
   parado = si;
   sonido.dormir(si);
   if (si) { renderer.setAnimationLoop(null); ui.fps(0); }
-  else { reloj.reset(); contados = desde = 0; renderer.setAnimationLoop(fotograma); }
+  else { reloj.reset(); contados = desde = 0; renderer.setAnimationLoop(siToca); }
 }
 async function pausar() {
   if (parado || document.body.dataset.pantalla !== 'juego') return;
@@ -1273,6 +1273,16 @@ function fotograma(t) {
   });
   dibujar(dt);
 }
+// Con límite de fps (IMAGEN, en ajustes.js), los avisos de la pantalla que llegan antes de tiempo se dejan pasar. Se cuenta desde cuándo tocaba y no desde
+// cuándo se dibujó: así la media sale la pedida aunque no encaje con los hercios de la pantalla. El milisegundo es lo que baila el reloj del navegador
+let toca = 0;
+function siToca(t) {
+  if (IMAGEN.fps) {
+    if (t < toca - 1) return;
+    toca = Math.max(toca + 1000 / IMAGEN.fps, t);
+  }
+  fotograma(t);
+}
 pintar();
 vida.estado = 'menu';
 await efectos.primerDibujo(escena, camara, aviso, u => avanza(u, u > 0.5 ? 'Escondiendo la bola…' : undefined));
@@ -1287,6 +1297,6 @@ if (!efectos.enParalelo) {
   preparando = null;
   contados = desde = 0;                       // esta espera no cuenta para los fps
 }
-renderer.setAnimationLoop(fotograma);
+renderer.setAnimationLoop(siToca);
 window.trile = trile;     // para probar cosas desde la consola del navegador
 window.vista = { escena, camara, renderer, control, efectos, copas, fichas, vida, corrillo, puerto: bar.puerto };

@@ -91,3 +91,7 @@ export const GANCHO = { desde: 2, sale: 0.5, acierta: [0.85, 0.8, 0.7], miente: 
 //   hondo      doblones a los que hay que bajar, o menos, para «Remontada»
 //   remonta    y doblones a los que hay que llegar después
 export const LOGROS = { seguidas: 4, todo: 500, golpe: 1000, tragos: 2, nivel: 10, hondo: 25, remonta: 500 };
+
+// Lo que cuesta dibujarlo, igual en los tres modos:
+//   fps        fotogramas por segundo, como mucho (0: sin límite)
+export const IMAGEN = { fps: 0 };

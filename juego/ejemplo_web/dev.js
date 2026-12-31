@@ -1,7 +1,7 @@
 // Panel de pruebas: cambia los números de ajustes.js en marcha y enseña cualquier nivel sin tener que llegar a él.
-// Lo que se toca vale solo para el modo de dificultad elegido arriba, menos las invitaciones, que son iguales en los tres.
+// Lo que se toca vale solo para el modo de dificultad elegido arriba, menos las invitaciones y el límite de fps, que son iguales en los tres.
 // Los cambios duran hasta cerrar la pestaña; para dejarlos fijos, «Copiar configuración» y pegarlo encima de todo ajustes.js.
-import { INVITACIONES } from './ajustes.js';
+import { INVITACIONES, IMAGEN } from './ajustes.js';
 import { AJUSTES, SORPRESAS, GANCHO, LOGROS, POR_MODO, MODOS, CLAVES, modo } from './dificultad.js';
 import { CHAPAS } from './logros.js';
 import { EFECTOS, NADA } from './efectos.js';
@@ -101,6 +101,9 @@ const DE_LOGROS = [
   ['nivel', 'Parroquiano', 2, 30, 1, 'nivel al que hay que llegar para «Parroquiano»', ''],
   ['hondo', 'Remonta desde', 5, 95, 5, 'doblones a los que hay que bajar, o menos, para «Remontada»', ' €'],
   ['remonta', 'Remonta hasta', 100, 5000, 50, 'y doblones a los que hay que llegar después', ' €']];
+// Lo que cuesta dibujarlo. De 10 en 10: con menos de 10 fps, el juego iría a cámara lenta
+const DE_IMAGEN = [
+  ['fps', 'Límite de fps', 0, 240, 10, 'fotogramas por segundo, como mucho (0: sin límite)', '']];
 // Lo que se le puede pedir a Barbabola en su pestaña
 const GESTOS = { hacer: { rie: 'Reír', guino: 'Guiño', susto: 'Susto', niega: 'Negar', asiente: 'Asentir', encoge: 'Encogerse', resopla: 'Resoplar' }, poner: { pillo: 'Pillo', contento: 'Contento', enfadado: 'Enfadado', preocupado: 'Preocupado', desconfiado: 'Desconfiado', sorprendido: 'Sorprendido', hundido: 'Hundido' },
   hablar: { saluda: 'Saluda', todo: 'Te lo juegas todo', mezcla: 'Mezcla', magia: 'Te la ha robado', pillado: 'Lo pillas', teVasRico: 'Te vas rico' } };
@@ -110,7 +113,7 @@ const FICHAS = { dificultad: 'Dificultad', apuestas: 'Apuestas', gancho: 'Gancho
 const TANDAS = { sin: 'Sin marear', resto: 'Bebidas y bar' }, tandaDe = k => k in ESTORBOS ? 'sin' : 'resto';
 const CAMPOS = Object.values(GRUPOS).flat(), MANDOS = Object.values(DE_CADA_UNA).flat(), NIVELES = 20;
 const segundos = (cambios, v) => 0.6 + 4.35 * cambios / v;       // medido: del primer cambio a la pregunta
-const FABRICA = structuredClone(POR_MODO), DE_FABRICA = structuredClone(INVITACIONES);
+const FABRICA = structuredClone(POR_MODO), DE_FABRICA = structuredClone(INVITACIONES), IMAGEN_DE_FABRICA = structuredClone(IMAGEN);
 const escribe = (n, unidad = '') => unidad === '%' ? `${Math.round(n * 100)} %` : unidad === ' €' ? enCorto(n) : String(n).replace('.', ',') + unidad;
 const tocados = (campos, ahora, antes) => Object.fromEntries(campos.map(([k]) => [k, ahora[k]]).filter(([k, n]) => n !== antes[k]));
 // Un número de cada modo, como va en ajustes.js: uno solo si es el mismo en los tres
@@ -144,6 +147,10 @@ export const GANCHO = { ${DE_GANCHO.map(([k]) => `${k}: ${los3(m => m.gancho[k])
 // Lo que hay que hacer para ganar los logros que llevan número (todos están en logros.js):
 ${DE_LOGROS.map(([k, , , , , nota]) => `//   ${k.padEnd(11)}${nota}`).join('\n')}
 export const LOGROS = { ${DE_LOGROS.map(([k]) => `${k}: ${los3(m => m.logros[k])}`).join(', ')} };
+
+// Lo que cuesta dibujarlo, igual en los tres modos:
+${DE_IMAGEN.map(([k, , , , , nota]) => `//   ${k.padEnd(11)}${nota}`).join('\n')}
+export const IMAGEN = { ${DE_IMAGEN.map(([k]) => `${k}: ${IMAGEN[k]}`).join(', ')} };
 ${puestos.length ? `\n// Efectos encendidos en el panel: ${puestos.map(([k, f]) => `${k} ${f}`).join(', ')}\n` : ''}`;
 
 const ESTILO = `
@@ -166,7 +173,7 @@ body:has(#dev:not([hidden])){--derecha:calc(var(--margen) * 1.6 + 326px)}      /
 #dev .fichas button{background:none;border-radius:0;padding:6px 1px;font-size:15px;color:var(--humo);border-bottom:3px solid transparent}#dev .fichas button:hover{background:none;color:var(--marfil)}
 #dev .fichas [aria-selected=true]{color:var(--marfil);border-color:var(--laton)}
 #dev .vasos{margin-top:9px;gap:6px;flex-wrap:wrap}#dev .vasos button{flex:1 0 auto;padding:6px 8px;background:none;box-shadow:inset 0 0 0 1px #2f5960;color:var(--humo)}#dev .vasos [aria-pressed=true]{background:#2f5960;color:#ffd98a}
-#dev .nivel-dev{margin-top:7px}
+#dev .nivel-dev{margin-top:7px}#dev .imagen-dev{margin-top:6px}
 #dev .resumen{margin:7px 0 0}#dev [data-mandos]{margin-top:9px}
 #dev footer{position:sticky;bottom:-11px;margin:10px -16px -11px;padding:9px 16px 11px;background:#12262a;box-shadow:0 -6px 14px #0005}#dev footer .copiar{flex:2}
 #dev .efecto{border:0;background:none;padding:0;text-align:left;font-size:16px}#dev .efecto.puesto{color:#ffd98a;font-weight:700}
@@ -197,6 +204,7 @@ export class Dev {
       for (const [k] of DE_LOGROS) if (Number.isFinite(suyo.logros?.[k])) logros[k] = suyo.logros[k];
     }
     for (const b in INVITACIONES) for (const [k] of MANDOS) if (Number.isFinite(g.bebidas?.[b]?.[k])) INVITACIONES[b][k] = g.bebidas[b][k];
+    for (const [k] of DE_IMAGEN) if (Number.isFinite(g.imagen?.[k])) IMAGEN[k] = g.imagen[k];
     this.cual = g.cual in INVITACIONES ? g.cual : Object.keys(INVITACIONES)[0];
     this.sorpresa = g.sorpresa in SORPRESAS ? g.sorpresa : Object.keys(SORPRESAS)[0];
     document.head.append(Object.assign(document.createElement('style'), { textContent: ESTILO }));
@@ -207,6 +215,7 @@ export class Dev {
       <div class="nivel-dev"></div><p></p>
       <div class="fila"><button class="ver"></button><button class="jugar">Jugar este nivel</button></div>
       <div class="fila otra"><button class="ganar">Simular una victoria</button></div>
+      <div class="imagen-dev"></div>
       <div class="fila fichas" role="tablist">${Object.entries(FICHAS).map(([k, nombre]) => `<button role="tab" data-ficha="${k}">${nombre}</button>`).join('')}</div>
       <section class="dificultad"><div class="fila"><button class="preguntar">Ver la pregunta del principio</button></div></section>
       <section class="apuestas"><p class="resumen"></p></section>
@@ -227,6 +236,7 @@ export class Dev {
     const $ = s => p.querySelector(s);
     this.barras = [];
     $('.nivel-dev').append(this.barra('Nivel', 1, NIVELES, 1, '', () => this.nivel, n => { this.nivel = n; if (this.viendo) juego.nivel(n); }));
+    $('.imagen-dev').append(...DE_IMAGEN.map(([k, nombre, min, max, paso, nota, unidad]) => Object.assign(this.barra(nombre, min, max, paso, unidad, () => IMAGEN[k], n => { IMAGEN[k] = n; }), { title: nota })));
     const grupo = (titulo, barras) => [Object.assign(document.createElement('h3'), { textContent: titulo }), ...barras];
     for (const [titulo, campos] of Object.entries(GRUPOS)) {
       const euros = titulo === 'El dinero', barras = grupo(titulo, campos.map(([k, nombre, min, max, paso]) => this.barra(nombre, min, max, paso, euros ? ['tope', 'pagaTrampa'].includes(k) ? ' ×' : ' €' : max <= 1 ? '%' : '', () => AJUSTES[k], n => { AJUSTES[k] = n; })));
@@ -276,7 +286,7 @@ export class Dev {
     $('.tutorial').onclick = () => juego.tutorial();
     $('.jugar').onclick = () => juego.jugar(this.nivel);
     $('.ganar').onclick = () => juego.ganar(this.nivel);
-    $('.restaurar').onclick = () => { for (const m of CLAVES) { const { ajustes, sorpresas, gancho, logros } = POR_MODO[m], f = FABRICA[m]; Object.assign(ajustes, f.ajustes); for (const s in sorpresas) Object.assign(sorpresas[s], f.sorpresas[s]); Object.assign(gancho, f.gancho); Object.assign(logros, f.logros); } for (const b in INVITACIONES) Object.assign(INVITACIONES[b], DE_FABRICA[b]); if (this.probando) this.probar(true); juego.retocar(); this.pinta(); this.guarda(); };
+    $('.restaurar').onclick = () => { for (const m of CLAVES) { const { ajustes, sorpresas, gancho, logros } = POR_MODO[m], f = FABRICA[m]; Object.assign(ajustes, f.ajustes); for (const s in sorpresas) Object.assign(sorpresas[s], f.sorpresas[s]); Object.assign(gancho, f.gancho); Object.assign(logros, f.logros); } for (const b in INVITACIONES) Object.assign(INVITACIONES[b], DE_FABRICA[b]); Object.assign(IMAGEN, IMAGEN_DE_FABRICA); if (this.probando) this.probar(true); juego.retocar(); this.pinta(); this.guarda(); };
     $('.copiar').onclick = async e => {
       const b = e.currentTarget;
       b.textContent = await this.copia(archivo(Object.entries(juego.efectos.fuerza).filter(([k, f]) => f && !(k in INVITACIONES)))) ? 'Copiada' : 'No se ha podido';
@@ -306,7 +316,7 @@ export class Dev {
   get cambiado() { return [...Object.values(this.deInvitaciones), ...Object.values(this.deModos).flatMap(m => [m.ajustes, m.gancho, m.logros, ...Object.values(m.sorpresas)])].some(o => Object.keys(o).length); }
   lee() { try { return JSON.parse(sessionStorage.getItem('trile.pruebas')) ?? {}; } catch { return {}; } }
   guarda() {                               // solo lo que se ha tocado: lo demás sigue siempre a ajustes.js
-    try { sessionStorage.setItem('trile.pruebas', JSON.stringify({ modos: this.deModos, bebidas: this.deInvitaciones, cual: this.cual, sorpresa: this.sorpresa, efectos: this.juego.efectos.fuerza, ficha: this.ficha, tanda: this.tanda, abierto: !this.panel.hidden })); } catch { /* sin almacenamiento */ }
+    try { sessionStorage.setItem('trile.pruebas', JSON.stringify({ modos: this.deModos, bebidas: this.deInvitaciones, imagen: tocados(DE_IMAGEN, IMAGEN, IMAGEN_DE_FABRICA), cual: this.cual, sorpresa: this.sorpresa, efectos: this.juego.efectos.fuerza, ficha: this.ficha, tanda: this.tanda, abierto: !this.panel.hidden })); } catch { /* sin almacenamiento */ }
   }
 
   // Una barra por efecto. Pulsar el nombre lo pone al 70 % o lo quita; «Ver el siguiente» los va enseñando de uno en uno
