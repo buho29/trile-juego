@@ -139,7 +139,8 @@ export async function premiar(detalle, cuantos = 1) {
 }
 
 // ---------- Quien se acerca a chivarte dónde está ----------
-export const retratos = Object.fromEntries(Object.keys(GENTE).map(g => [g, arte(`pirata/${g}.webp`)]));
+// Cada uno con su imagen, ya cargada: si se cambiara la foto a una sola, se vería un instante la del anterior
+export const retratos = Object.fromEntries(Object.keys(GENTE).map(g => [g, Object.assign(new Image(), { alt: '', decoding: 'sync', src: arte(`pirata/${g}.webp`) })]));
 // En qué lado se ve un vaso desde donde estás: 0, izquierda; 1, centro; 2, derecha
 export const seVeEn = s => { const x = t => trile.casa[t].clone().project(camara).x; return [...SITIOS].sort((a, b) => x(a) - x(b)).indexOf(s); };
 // yaEsta() dice si ya has elegido: entonces no viene, o se calla

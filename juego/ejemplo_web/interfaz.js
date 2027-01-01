@@ -205,12 +205,12 @@ export const ui = {
   },
 
   // ---------- Quien te chiva dónde está ----------
-  // historia: lo que ha dicho antes, true si era verdad
+  // foto: su imagen (un <img>). historia: lo que ha dicho antes, true si era verdad
   gancho({ foto, nombre, texto, historia }, soloTexto = false) {
     const g = $('gancho');
     if (soloTexto) { g.querySelector('p').textContent = texto; cenir(g.querySelector('p')); return; }
     g.classList.remove('verdad', 'mentira', 'fuera');
-    g.querySelector('img').src = foto;
+    g.querySelector('img').replaceWith(foto);
     g.querySelector('small').replaceChildren(nombre, ...historia.map(bien => nuevo('i', { className: bien ? 'bien' : 'mal', title: bien ? 'Acertó' : 'Falló' })));
     g.querySelector('p').textContent = texto;
     g.hidden = false;
