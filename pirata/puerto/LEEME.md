@@ -1,6 +1,6 @@
 # La terraza del puerto
 
-El sitio donde juega Barbabola, y sus letreros y doblones.
+El sitio donde juega Barbabola, con su loro, sus letreros y sus doblones.
 
 | Archivo | Para qué |
 |---|---|
@@ -18,13 +18,14 @@ El sitio donde juega Barbabola, y sus letreros y doblones.
 | `doblones.py` | Dibuja los doblones de la mesa, su color y su relieve |
 | `gente/` | Los retratos de quienes se acercan a chivarte dónde está la bola, tal como salieron de Krea 2, y los mismos cuatro por detrás (`_espalda`), de FLUX.3 Klein: son los mirones que te tapan los vasos. Cada uno, con la máscara de su fondo. En `textos.json`, con qué texto se pidió cada uno |
 | `gente.py` | Les quita el fondo y los deja a su tamaño en `juego/ejemplo_web/arte/pirata/`; las cuatro espaldas van juntas y desenfocadas en `espaldas.webp`. Con nombres detrás, solo hace esos |
-| `catalejo/` | Lo que se ve en la repetición, tal como salió de Krea 2: el aro del catalejo, ya ampliado al doble con SeedVR2, y el loro en sus dos posturas, mirando (`loro_mira`) y contándotelo (`loro_cuenta`). Cada uno, con la máscara de su fondo, y en `textos.json`, con qué texto se pidió |
-| `catalejo.py` | Les quita el fondo, le abre el cristal al aro, le pone su sombra al loro y los deja en `juego/ejemplo_web/arte/pirata/`. Con nombres detrás (`aro`, `mira`, `cuenta`), solo hace esos |
+| `catalejo/` | El aro del catalejo por el que se ve la repetición, tal como salió de Krea 2 y ya ampliado al doble con SeedVR2, con la máscara de su fondo. En `textos.json`, con qué texto se pidió |
+| `catalejo.py` | Le quita el fondo, le abre el cristal y lo deja en `juego/ejemplo_web/arte/pirata/` |
+| `loro/` | El loro. `loro.blend` es el taller: él con sus 27 huesos, el catalejo y la percha de la repetición. `loro_triverse.glb`, tal como salió de Triverse, y en `guia/` las imágenes de las que salió. Los guiones lo rehacen desde ahí (`rehaz.ps1`, unos 4 minutos; con `-monta`, solo los huesos, el catalejo y la percha) |
 | `fotos.py`, `grupo.py` | Fotos de las piezas, sin el juego. Las que hay están en `fotos/` |
 
 ## Cambiar algo
 - **Casi todo** (dónde va cada cosa, la luz, las cámaras, un color, la forma de algo): en `../barbabola_completo.blend`, como se explica en [`../LEEME.md`](../LEEME.md). Los guiones de aquí solo hacen falta para rehacer una pieza desde el principio.
-- **Llevar al juego una pieza rehecha con estos guiones:** `../completo.py trae puerto Mesa --exporta` (o `Vaso`, `Barril`...; sin nombres, todas). Cambia su forma en `barbabola_completo.blend`; el sitio y los materiales se quedan como estén, salvo con `--materiales`.
+- **Llevar al juego una pieza rehecha con estos guiones:** `../completo.py trae puerto Mesa --exporta` (o `Vaso`, `Barril`...; sin nombres, todas), y el loro, con `../completo.py trae loro --exporta`. Cambia su forma en `barbabola_completo.blend`; el sitio y los materiales se quedan como estén, salvo con `--materiales`.
 - **Cómo se vacían los cofres:** `juego/ejemplo_web/puerto.js`.
 - **La forma de una pieza:** `piezas.py`. Después hay que ejecutar `monedas.py` (si es el cofre) y `juego_piezas.py`, y traerla.
 - **Un modelo de Triverse:** viene partido por las costuras de su textura. Hay que soldar los vértices repetidos antes de aligerarlo; si no, cada trozo encoge por su lado y quedan grietas por las que se ve el fondo.
@@ -32,7 +33,8 @@ El sitio donde juega Barbabola, y sus letreros y doblones.
 - **Los letreros:** dónde va cada uno y su tamaño, en `juego/ejemplo_web/pirata.css`. Se estiran como un marco: las puntas, con sus nudos, no se deforman, y en los tableros altos la cuerda se repite. El tablero son dos imágenes: el marco, con el medio transparente, y la tabla de debajo, de una pieza. Para cambiar una pieza, sustituye su imagen en `interfaz/` (sobre un fondo gris claro y liso) y ejecuta `letreros.py`; si sus puntas miden otra cosa, cambia también los cortes en `pirata.css` (`--izq`, `--der` y `border-image`) y, si es el tablero, en `cartel.js`.
 - **Los doblones:** el metal y la figura de cada valor, en `TIPOS`, al final de `doblones.py`; su tamaño en la mesa, en `TALLAS`, en `juego/ejemplo_web/doblones.js`.
 - **La gente:** para cambiar un retrato, sustituye su imagen y su máscara en `gente/` y ejecuta `gente.py`. La figura tiene que llegar hasta abajo y mirar hacia la izquierda, porque sale por la esquina derecha. Su luz en el juego, en `#gancho img`, en `pirata.css`; los nombres y lo que dicen, en `frases.js`. Las espaldas van en imágenes de 1024 × 1024, con la cabeza centrada; cuánto ocupan en la pantalla y su luz están en `estorbos.js` (`ESPALDAS`).
-- **El loro y el catalejo:** sustituye su imagen y su máscara en `catalejo/` y ejecuta `catalejo.py`, que escribe lo que mide cada una. Dónde van y cuánto ocupan, en `juego/ejemplo_web/catalejo.js` (`POSTURAS` y `HUECO`). El aro tiene que verse de frente, redondo y con el cristal en el centro, porque gira al enfocar; el loro que mira, hacia la derecha; el que lo cuenta puede llegar cortado por abajo.
+- **El aro de la repetición:** sustituye su imagen y su máscara en `catalejo/` y ejecuta `catalejo.py`, que escribe lo que mide el hueco (`HUECO`, en `juego/ejemplo_web/catalejo.js`). Tiene que verse de frente, redondo y con el cristal en el centro, porque gira al enfocar.
+- **El loro:** lo que hace, en `juego/ejemplo_web/loro.js`; dónde sale en la repetición y cuánto ocupa, en `POSTURAS`, en `catalejo.js`. Sus colores, en `texturas/loro.jpg`. El catalejo que lleva en la mano y la percha, en `loro/enseres.py`. Si cambias su forma en el `.blend`, deja los huesos donde están.
 - **La vista del puerto:** cambia `arte/placa.png` (y `derecha.png` e `izquierda.png`, que la continúan) y ejecuta `vista.py`. La costa que se ve al girar la cámara hacia la derecha es `arte/lejos.png`: si cambias lo anterior, `vista.py lienzo` prepara la imagen de la que tiene que partir la nueva. Hacia la izquierda no hay nada más que el mar, porque lo tapa el muro.
 
 Los `.py` de Blender se ejecutan sin ventana con `../calculo/bl.ps1`; `texturas.py`, `vista.py`, `letreros.py`, `doblones.py`, `gente.py` y `catalejo.py`, con un Python que tenga numpy, scipy y Pillow (aquí, el de ComfyUI).
@@ -42,12 +44,19 @@ Los `.py` de Blender se ejecutan sin ventana con `../calculo/bl.ps1`; `texturas.
 - Los vasos de madera tienen la misma forma que los rojos: los dedos están calculados para ella.
 - La cámara puede girar entera alrededor de la mesa, hasta 2,4 m. El muro queda más lejos; la barandilla, más baja que la cámara; y los cofres y barriles desaparecen si la cámara va a atravesarlos.
 
+## Cómo está hecho el loro
+- El modelo de Triverse trae un millón de triángulos y cientos de túneles entre las plumas. `forma.py` los cierra engordándolo y adelgazándolo 5 milésimas antes de aligerarlo; si no, al perder malla se hace jirones. Queda en 16.000 triángulos, más 3.500 de los ojos.
+- `prepara.py` le arregla lo que traía mal: una pata con dos dedos delanteros, el de atrás sin uña y la pluma azul del pañuelo solo en un lado. Todo sale de copiar lo que tenía bien. `retoca.py` limpia la textura: lunares, rayas de la cola y pico de abajo.
+- Los ojos del original son esferas casi perfectas: `ojos.py` ajusta una a cada uno y `cuencas.py` corta la cabeza por el borde del párpado. Dentro van el globo y dos casquetes que giran, los párpados.
+- Las puntas de las alas sujetan el catalejo a modo de dedos. Las posturas se dan por puntos (dónde va la muñeca, hacia dónde saca el codo, adónde apunta la punta): `ALAS`, en `loro.js`.
+
 ## De dónde sale
 - La mesa es un modelo creado con [Triverse](https://triverse.ai) (IA) y modificado: con el plan gratis lleva licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), como el pirata. Las tablas de cofres, barriles y vasos salen de ella.
 - Las imágenes de `guia/` están hechas con IA: las de la terraza (`terraza_jugando.png` y `terraza_lejos.png`), con Nano Banana, de Google; las demás, con ChatGPT.
 - La vista del puerto, el muro, el suelo y la fachada se hicieron a partir de ellas en este equipo, con FLUX.3 Klein; las nubes, con Krea 2.
 - Los letreros, el pergamino, el contador, el rótulo y las monedas de los botones los hizo FLUX.3 Klein en este equipo, a partir de `guia/referencia_interfaz.jpeg`, una imagen hecha con ChatGPT.
 - Los retratos de la gente los hizo Krea 2 en este equipo, solo a partir de texto; sus espaldas, FLUX.3 Klein a partir de los retratos. El fondo lo quitó BiRefNet. Son personas inventadas.
-- El loro y el aro del catalejo los hizo Krea 2 en este equipo, solo a partir de texto; SeedVR2 amplió el aro al doble y BiRefNet quitó los fondos.
+- El loro es un modelo creado con [Triverse](https://triverse.ai) (IA) y modificado: con el plan gratis lleva licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Las imágenes que se le dieron las hizo en este equipo FLUX.3 Klein, a partir de una de Krea 2.
+- El aro del catalejo lo hizo Krea 2 en este equipo, solo a partir de texto; SeedVR2 lo amplió al doble y BiRefNet le quitó el fondo.
 - Las letras son [Lilita One](https://fonts.google.com/specimen/Lilita+One), de Juan Montoreano, y [Baloo 2](https://fonts.google.com/specimen/Baloo+2), de Ek Type, las dos con licencia SIL OFL 1.1. De Baloo 2 van solo los signos que hacen falta. Sus licencias están junto a ellas, en `juego/ejemplo_web/arte/pirata/`.
-- El barril, el cofre, el farol, las monedas, la barandilla, la bandera, los vasos y los doblones de la mesa los hacen los guiones.
+- El barril, el cofre, el farol, las monedas, la barandilla, la bandera, los vasos, los doblones de la mesa, el catalejo del loro y su percha los hacen los guiones.

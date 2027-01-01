@@ -199,9 +199,9 @@ class Puerto {
       // Solo hace falta la sombra: la cámara mira a la nada, para no preparar los materiales. Lo que quede en el lienzo se tapa al dibujar este mismo fotograma
       const { modelo, renderer, sol } = this, ciega = new THREE.PerspectiveCamera(1, 1, 0.01, 0.02);
       ciega.position.y = 1000;
-      modelo.visible = false; sol.shadow.needsUpdate = true;
+      modelo.visible = false; sol.shadow.needsUpdate = true; this.loro?.sombra(true);
       renderer.setRenderTarget(null); renderer.render(this.escena, ciega);
-      modelo.visible = true;
+      modelo.visible = true; this.loro?.sombra(false);
     }
   }
 

@@ -26,6 +26,9 @@ export class Repeticion {
   // Cómo sale el loro: mirando por el catalejo, con los textos arriba, o contándotelo en su bocadillo
   loro(toma) { return toma.que === 'despiste' ? 'cuenta' : 'mira'; }
 
+  // Lo que cuenta el loro, en su bocadillo
+  dice(...textos) { this.ui.chivar(...textos); this.catalejo.loro.hablar(textos.join(' ')); }
+
   // Hace la repetición. No devuelve nada a su sitio: de eso se encarga quien la pide, también si se corta a medias
   async hacer({ pasos, sitio }, toma) {
     this.vida.estado = 'quieto';
@@ -59,10 +62,12 @@ export class Repeticion {
     return cambio;
   }
 
+  presumir() { this.ui.anunciar('Míralo otra vez', '¡Rrrk! *¡Lo he visto todo!*'); this.catalejo.loro.hablar('¡Rrrk! ¡Lo he visto todo!'); }
+
   async robo({ pasos, sitio, paso }) {
     const { trile, ui, catalejo, espera } = this, p = pasos[paso], lado = Object.keys(p.trucos).find(l => p.trucos[l] === 'roba');
     trile.ponerBola(donde(pasos, sitio, paso));
-    ui.anunciar('Míralo otra vez', '¡Rrrk! *¡Lo he visto todo!*');
+    this.presumir();
     const cambio = this.truco(p, lado, 'roba', ROBA, () => trile.trampa.robo(`cruce_${p.de}${p.a}`, { [lado]: 'roba' }).bola.at(-1));      // donde acaba la bola
     // el rotulador rodea la bola en cuanto sale del vaso
     const bola = () => trile.bola.getWorldPosition(V());
@@ -92,7 +97,7 @@ export class Repeticion {
   async farol({ pasos, sitio, paso }) {
     const { trile, ui, catalejo, espera } = this, p = pasos[paso], lado = Object.keys(p.trucos).find(l => p.trucos[l] === 'farol');
     trile.ponerBola(donde(pasos, sitio, paso));
-    ui.anunciar('Míralo otra vez', '¡Rrrk! *¡Lo he visto todo!*');
+    this.presumir();
     const { hueso } = trile.enlaces, dedos = () => hueso[lado + 'HandRing2'].getWorldPosition(V()).lerp(hueso[lado + 'HandPinky2'].getWorldPosition(V()), 0.5);
     // los dedos van con el vaso: donde lo suelte, estarán igual de lejos de él
     const [lleva, deja] = lado === 'Right' ? [p.de, p.a] : [p.a, p.de];
@@ -116,20 +121,20 @@ export class Repeticion {
     trile.ponerBola(b);
     const en = s => () => trile.sitios[s].getWorldPosition(V()).add(V(0, 0.05, 0));
     const marcar = dibuja => ui.marcas([{ punto: en(b), radio: 0.062, clase: 'roja', dibuja, letra: 'La bola' }, ...(o ? [{ punto: en(o), radio: 0.062, clase: 'clara', dibuja, letra: 'El que elegiste' }] : [])]);
-    ui.chivar('¡Rrrk! ¡Mira otra vez!', o ? 'Sigue *los dos vasos*' : 'Sigue *la bola*');
+    this.dice('¡Rrrk! ¡Mira otra vez!', o ? 'Sigue *los dos vasos*' : 'Sigue *la bola*');
     await espera(260);                            // con el cristal ya abierto
     marcar(true);
     this.sonido.rotulador();
     await espera(640);
     const lista = [...(antes ? [[antes, 3.8]] : []), [pasos[paso], o ? 2 : 2.4], ...(o ? [] : pasos.slice(paso + 1).map(p => [p, 2.4]))];
     for (const [i, [p, v]] of lista.entries()) {
-      if (o && p === pasos[paso]) { ui.chivar('¡Aquí se te fue!', 'Se cruzan *el uno con el otro*'); catalejo.brincar(); catalejo.enfocar(); control.plano(plano(0.80), 0.10); }
+      if (o && p === pasos[paso]) { this.dice('¡Aquí se te fue!', 'Se cruzan *el uno con el otro*'); catalejo.brincar(); catalejo.enfocar(); control.plano(plano(0.80), 0.10); }
       await trile.cruzar(p.de, p.a, v, {});
       b = vuelve(b, p); o = vuelve(o, p);
       if (i < lista.length - 1) marcar(false);
     }
     // los vasos siguen donde han acabado hasta el siguiente movimiento: las marcas se quedan con ellos
-    ui.chivar(o ? 'Y te quedaste *con el otro*' : '¡Era *este*!');
+    this.dice(o ? 'Y te quedaste *con el otro*' : '¡Era *este*!');
     catalejo.brincar();
     await espera(1200);
   }

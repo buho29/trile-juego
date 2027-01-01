@@ -26,6 +26,7 @@ import { DICHOS, GENTE } from './frases.js';
 import { Corrillo } from './gancho.js';
 import { Repeticion } from './repeticion.js';
 import { Catalejo, CIERRA, PARPADEA, APARTA } from './catalejo.js';
+import { Loro } from './loro.js';
 
 // Lo difícil que es cada nivel: los números están en ajustes.js
 const velocidad = n => Math.min(AJUSTES.velocidad + (n - 1) * AJUSTES.porNivel, AJUSTES.maxima);
@@ -43,14 +44,19 @@ addEventListener('resize', ajustar);
 ajustar();
 
 // La terraza y Barbabola
-const [bar, trile] = await Promise.all([
+const [bar, trile, modeloLoro] = await Promise.all([
   montarPuerto(renderer),
   archivo('pirata.glb').then(m => { avanza(0, 'Despertando a Barbabola…'); return Trile.cargar(m); }),
+  archivo('loro.glb').then(Loro.leer),
 ]);
 const { escena, tono } = bar;
 trile.escena.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
 escena.add(trile.escena);
 trile.escena.updateMatrixWorld(true);
+// El loro, en la barandilla
+const MESA = new THREE.Vector3(0, -0.30, -0.43), loro = new Loro(modeloLoro, escena, { tu: () => camara.position, mesa: () => MESA, el: () => trile.enlaces.hueso.Head.getWorldPosition(new THREE.Vector3()) });
+bar.puerto.loro = loro;
+addEventListener('resize', () => { loro.encajar(innerWidth / innerHeight); bar.puerto.sombrear(); });
 control.baja = trile.enlaces.suyo.baja ?? control.baja;
 bar.vestir(trile.escena, bar, renderer.capabilities.getMaxAnisotropy());
 control.sentar(bar);
@@ -72,6 +78,7 @@ const vida = new Vida({ trile, camara,
   donde: { copa: () => copas.copa?.position, apuesta: () => SITIO.apuesta, gancho: () => new THREE.Vector3(0.55, -0.12, -0.35).applyMatrix4(camara.matrixWorld) },
   alHablar(texto, hecho) {
     ui.bocadillo(texto);
+    if (hecho && !loro.calma) loro.mirar('el', 1.6);
     if (hecho) sonido.decir(hecho, trile.enlaces.hueso.Head.getWorldPosition(new THREE.Vector3()).project(camara).x);
     else if (!texto) sonido.callarVoz();
   } });
@@ -315,6 +322,7 @@ async function jugarse({ n, nombre }) {
   pintar();
   vida.callar();
   vida.mirar('apuesta', 1.1);
+  if (MAXIMO.includes(nombre)) loro.hacer('grazna');
   apuntar();
   comentar(nombre === 'la mitad' && topado() ? 'bastante' : COMENTA[nombre], { siempre: nombre === 'todo' && cuentas.rondas > 0 });
   await fichas.pasar('mio', 'apuesta', n);
@@ -384,12 +392,14 @@ async function ensenar(sitio, titulo, detalle, como) {
   await trile.bajar(sitio, 1.85);
 }
 
-const celebra = () => { sonido.gana(); tono.destello('#ffc65c', 1.2); };
-const lamenta = () => { sonido.pierde(); tono.destello('#ff4a3a', 1.1); };
+// Con lo que hace el loro: se alegra contigo o, si va a haber repetición, echa mano del catalejo
+const celebra = como => { sonido.gana(); tono.destello('#ffc65c', 1.2); loro.hacer(como); };
+const lamenta = () => { sonido.pierde(); tono.destello('#ff4a3a', 1.1); if (AJUSTES.repite > 0) loro.sacar(); };
 
 // Enseña dónde está la bola y la tapa
 async function esconder(sitio = azar(SITIOS)) {
   aturdir(true);
+  loro.calma = true;                            // desde que la enseña hasta que eliges: que no distraiga
   ui.anunciar('Fíjate en la bola');
   vida.estado = 'espera';
   if (!vida.voz) comentar('ensena', { a: 0.5 });
@@ -614,7 +624,7 @@ function juzgar() {
 }
 
 // ---------- Repetición ----------
-const catalejo = new Catalejo(renderer, control), repeticion = new Repeticion({ trile, control, vida, ui, sonido, catalejo, espera });
+const catalejo = new Catalejo(renderer, control, loro), repeticion = new Repeticion({ trile, control, vida, ui, sonido, catalejo, espera });
 let alSaltar = () => {};                       // lo que hace el botón «Saltar»
 // Vuelve a enseñar la jugada, por el catalejo del loro, y lo deja todo como estaba. Se puede saltar
 async function repetir(jugada, toma) {
@@ -725,6 +735,7 @@ async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
   ui.anunciar('');
   vida.estado = 'espera';
   vida.callar();
+  loro.calma = false;
   cuentas.rondas++;
 
   const bien = acusado ? robada : s === trile.sitioBola;
@@ -739,7 +750,7 @@ async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
     await espera(780);
     juzgar();
     if (bien) {
-      celebra();
+      celebra('baila');
       ui.anunciar('¡Lo pillaste!', pronto ? 'En plena faena' : 'La tenía en la mano', 'bien');
       comentar('pillado', { siempre: true });
     } else { lamenta(); ui.anunciar('No tenía nada', 'Esta vez jugaba limpio', 'mal'); comentar('limpio', { siempre: true }); }
@@ -754,7 +765,7 @@ async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
     await trile.levantar(s, 1.5);
     if (bien || !robada) juzgar();
     if (bien) {
-      celebra(); ui.anunciar('¡Acertaste!', '', 'bien');
+      celebra('aletea'); ui.anunciar('¡Acertaste!', '', 'bien');
       comentar(racha >= 3 || apuesta >= dinero ? 'aciertaMucho' : 'acierta');
     } else {
       lamenta(); ui.anunciar('Aquí no está', '', 'mal');
@@ -782,6 +793,7 @@ async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
 
 // Se cobra o se paga la ronda, y se cambia de nivel. por: por cuánto se multiplica lo que ganas
 async function resolver({ bien, por, logros }) {
+  loro.guardar();                               // el catalejo, si al final no había nada que repetir
   await digerir(bien);
   racha = bien ? racha + 1 : 0;
   if (bien) {
@@ -875,6 +887,7 @@ function loQuePerdiste(record) {
 // Has dejado sin nada a Barbabola: confeti y aplausos
 async function festejar() {
   sonido.gana();
+  loro.hacer('aletea');
   efectos.despejar();                          // si llevabas algo bebido, se te pasa
   await listo(efectos.calentarEscena(escena, camara, ['confeti']));
   efectos.sorprender('confeti', { fuerza: 0.35, abierta: true });
@@ -884,14 +897,14 @@ async function festejar() {
 // ---------- Tutorial: la primera vez que se juega, o desde «Cómo se juega» ----------
 let ensenando = false;
 async function ensenarTrucos() {
-  ensenando = true;
+  ensenando = loro.calma = true;
   aturdir(false);
   vida.estado = 'quieto';
   ui.saltar.hidden = false;
   alSaltar = () => { guarda.ver(); cortar(); sentarse(); };
   await tutorial({ trile, control, ui, espera });
   guarda.ver();
-  ensenando = false;
+  ensenando = loro.calma = false;
   ui.saltar.hidden = true;
   sentarse();
 }
@@ -912,7 +925,8 @@ function sentarse() {
 // Deja a medias lo que esté pasando: las esperas pendientes no acaban nunca y con ellas se olvida la ronda
 function cortar() {
   esperas.clear();
-  ensenando = false;
+  ensenando = loro.calma = false;
+  loro.guardar();
   dejarDeElegir();
   trile.parar();
   ui.cruces(0);
@@ -1003,7 +1017,7 @@ const dev = DEV && new Dev({
     terminar('arruinado');
   },
   coleccion: () => vitrina(true),
-  quien: { hacer: m => vida.hacer(m), poner: c => vida.poner(c, 3), hablar: t => comentar(t, { siempre: true }) },
+  quien: { hacer: m => vida.hacer(m), poner: c => vida.poner(c, 3), hablar: t => comentar(t, { siempre: true }), loro: k => { if (k !== 'catalejo') loro.hacer(k); else if (loro.lleva.a) loro.guardar(); else loro.sacar(); } },
   estorba: (clave, n) => cuantoEstorba(SORPRESAS[clave], n),
   // Los números de una sorpresa han cambiado: si se está viendo, que se note ya
   retocar() { const s = efectos.sorpresa; if (s && s.clave in SORPRESAS) Object.assign(s, comoEs(s.clave)); },
@@ -1245,7 +1259,8 @@ let espiando = 0;                              // segundos que llevas asomándot
 function acompanar(dt) {
   if (vida.voz) {
     const { x, y, metro } = proyectar(boca.set(...BOCA.sitio).applyQuaternion(trile.enlaces.hueso.Head.getWorldQuaternion(new THREE.Quaternion())).add(trile.enlaces.hueso.Head.getWorldPosition(q)));
-    ui.situarBocadillo(x, y, metro * BOCA.lado);
+    const l = proyectar(loro.pecho), tope = loro.g.visible && l.x > x ? l.x - l.metro * 0.13 : innerWidth;      // que no tape al loro
+    ui.situarBocadillo(x, y, metro * BOCA.lado, tope);
   }
   if (ui.marcadas.length) ui.situarMarcas(proyectar, catalejo.trazo);
   const c = chivatazo;
@@ -1277,6 +1292,8 @@ function fotograma(t) {
   acompanar(dt);
   tono.update(dt);
   bar.update?.(dt, { parte: document.body.dataset.pantalla === 'menu' ? 1 : banca / AJUSTES.banca, camara, mira: control.mira });
+  loro.update(dt);
+  loro.apartar(camara, control.mira);
   oir(dt);
   for (const v of trile.vasos) v.traverse(o => {
     if (o.isMesh) o.material.emissiveIntensity += ((v.name.endsWith(resaltado) ? 0.42 : 0) - o.material.emissiveIntensity) * Math.min(dt * 14, 1);
@@ -1310,4 +1327,4 @@ if (!efectos.enParalelo) {
 }
 renderer.setAnimationLoop(siToca);
 window.trile = trile;     // para probar cosas desde la consola del navegador
-window.vista = { escena, camara, renderer, control, efectos, copas, fichas, vida, corrillo, puerto: bar.puerto };
+window.vista = { escena, camara, renderer, control, efectos, copas, fichas, vida, corrillo, puerto: bar.puerto, loro };

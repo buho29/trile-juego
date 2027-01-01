@@ -1,0 +1,49 @@
+{
+ "loro_mira": {
+  "modelo": "Krea 2 turbo",
+  "tamaño": [
+   832,
+   1024
+  ],
+  "semilla": 3122,
+  "pasos": 8,
+  "texto": "Stylized 3D animated family movie character, Pixar style, soft sculpted shapes, exaggerated appealing proportions, big head, big expressive eyes, high quality 3D render, clean smooth surfaces, rich detailed feathers. Full body view of one bird perched on a short thick horizontal round wooden pole wrapped with golden rope, claws gripping the pole, long tail feathers hanging down behind it, body turned to the right, looking through a small antique brass spyglass held with one wing, the other eye wide open looking at the viewer. Warm golden late-afternoon sunlight from the upper left, soft light-blue sky fill in the shadows, warm rim light. The whole bird, tail and pole fully inside the frame with an even margin. Isolated on a completely plain flat medium grey studio background, everything in sharp focus, no text. The character is a scarlet macaw parrot, the gossiping ship parrot of an old Caribbean pirate harbour: big curved cream and black beak slightly open as if telling a secret, huge expressive eyes with heavy eyelids and one raised eyebrow, sly know-it-all look, bright red, yellow and turquoise blue feathers a bit ruffled, a tiny worn red bandana with small white dots tied on the head."
+ },
+ "frente": {
+  "modelo": "FLUX.3 Klein",
+  "tamaño": [
+   816,
+   1008
+  ],
+  "semilla": 4101,
+  "pasos": 16,
+  "parte de": "loro_mira.png",
+  "ampliada": "al doble, con SeedVR2 3B, antes de dársela a Triverse",
+  "texto": "The same parrot character as in the reference image, same face, same big curved cream and black beak, same brown eyes, same red, yellow, green and blue feathers, same small red bandana with white dots, same Pixar style 3D render. Redraw it as a clean character model sheet pose for 3D modelling: full body, seen exactly from the front, facing the viewer, standing upright and symmetrical. Both wings are held out to the sides away from the body like relaxed arms, pointing diagonally down, with a clear empty gap of background between each wing and the body. Beak slightly open in a friendly smile, both eyes open looking straight at the viewer. Two short separate legs with simple thick grey claws, feet flat and apart. The long tail hangs straight down behind, between the legs, short and compact. No spyglass, no perch, no wooden pole, no rope, nothing in the wings. Even soft neutral studio light without strong shadows. The whole parrot inside the frame with an even margin, on a completely plain flat light grey background, sharp focus, no text."
+ },
+ "lado": {
+  "modelo": "FLUX.3 Klein",
+  "tamaño": [
+   816,
+   1008
+  ],
+  "semilla": 4120,
+  "pasos": 16,
+  "parte de": "frente.jpg",
+  "ampliada": "al doble, con SeedVR2 3B, antes de dársela a Triverse",
+  "texto": "The same parrot character as in the reference image, same size, same proportions, same pose, same colours, same small red bandana with white dots, same Pixar style 3D render, same even soft neutral studio light, same completely plain flat light grey background. It is a character turnaround sheet for 3D modelling: now show the parrot from its exact side, a strict 90 degree profile view facing to the left, camera at chest height, no perspective. The big curved beak in profile, slightly open, one eye visible, the back of the head with the knot of the bandana and a few small blue feathers behind, the near wing held slightly away from the body pointing diagonally down, chest to the left, both feet flat at the same height, the long red tail hanging straight down behind. Full body inside the frame with an even margin, sharp focus, no text, no spyglass, no perch.",
+  "otro lado": "la misma imagen, en espejo"
+ },
+ "espalda": {
+  "modelo": "FLUX.3 Klein",
+  "tamaño": [
+   816,
+   1008
+  ],
+  "semilla": 4121,
+  "pasos": 16,
+  "parte de": "frente.jpg",
+  "ampliada": "al doble, con SeedVR2 3B, antes de dársela a Triverse",
+  "texto": "The same parrot character as in the reference image, same size, same proportions, same pose, same colours, same small red bandana with white dots, same Pixar style 3D render, same even soft neutral studio light, same completely plain flat light grey background. It is a character turnaround sheet for 3D modelling: now show the parrot seen exactly from behind, a strict back view, camera at chest height, no perspective. We see the back of the head covered by the red bandana with white dots and its small knot, no face, no beak, no eyes, the red feathered back, both wings held out to the sides pointing diagonally down with red, yellow, green and blue feathers, the two feet and the long red tail hanging straight down in front of the legs. Full body inside the frame with an even margin, sharp focus, no text, no spyglass, no perch."
+ }
+}

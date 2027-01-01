@@ -1,4 +1,4 @@
-# Lleva al juego lo que hayas cambiado en barbabola_completo.blend: crea juego/assets/pirata.glb (Barbabola, los vasos y la bola) y puerto.glb (la terraza, con cada cosa en su sitio, las luces y las cámaras).
+# Lleva al juego lo que hayas cambiado en barbabola_completo.blend: crea juego/assets/pirata.glb (Barbabola, los vasos y la bola), puerto.glb (la terraza, con cada cosa en su sitio, las luces y las cámaras) y loro.glb (el loro en su sitio, el catalejo y la percha).
 # En Blender, con barbabola_completo.blend abierto: pestaña Scripting, el texto «Llevar al juego», y el botón de ejecutar (▶). Sin abrirlo: blender --background barbabola_completo.blend --python exportar.py
 # Antes de escribir nada comprueba que está todo lo que el juego busca. Si falta algo, lo dice y no toca los archivos del juego.
 import bpy, json, math, os
@@ -7,6 +7,7 @@ from mathutils import Vector
 AQUI = os.path.dirname(bpy.data.filepath)
 JUEGO = os.path.normpath(os.path.join(AQUI, '..', 'juego', 'assets'))
 O = bpy.data.objects
+HUESOS_LORO = ['raiz', 'cuerpo', 'pecho', 'cuello', 'cabeza', 'pico', 'lengua', 'nudo', 'cola1', 'cola2', 'cola3', *(f'{h}.{l}' for h in ('ala1', 'ala2', 'ala3', 'pie', 'dedos', 'ojo', 'parpado', 'bajo') for l in 'LR')]
 MOVIMIENTOS = ['reposo'] + [f'cruce_{c}' for c in ('AB', 'BA', 'BC', 'CB', 'AC', 'CA')] + [f'{q}_{s}' for s in 'ABC' for q in ('levantar', 'bajar')]
 VATIOS = 4 * math.pi * 1.27                  # de la fuerza de una luz en el juego a los vatios de Blender: allí la luz se pierde algo menos con la distancia
 
@@ -34,8 +35,8 @@ def luz(o):
 def revisa():
     if 'Terraza' not in bpy.data.collections:
         return ['este no es el archivo que va al juego: abre barbabola_completo.blend']
-    mal = [f'falta «{n}»' for n in ('Pirata', 'Cabeza', 'bola', 'Obra', 'Mesa', 'Incrustado', 'Luz_mesa', 'Sol', 'Camara_juego', 'Camara_menu', 'Mira', *(f'{q}_{s}' for q in ('sitio', 'vaso') for s in 'ABC')) if n not in O]
-    mal += [f'falta la colección «{n}»' for n in ('Barbabola', 'Terraza', 'Luces') if n not in bpy.data.collections]
+    mal = [f'falta «{n}»' for n in ('Pirata', 'Cabeza', 'bola', 'Obra', 'Mesa', 'Incrustado', 'Luz_mesa', 'Sol', 'Camara_juego', 'Camara_menu', 'Mira', 'Loro_esqueleto', 'Loro', 'Loro_ojos', 'Catalejo', 'Percha', *(f'{q}_{s}' for q in ('sitio', 'vaso') for s in 'ABC')) if n not in O]
+    mal += [f'falta la colección «{n}»' for n in ('Barbabola', 'Terraza', 'Luces', 'Loro') if n not in bpy.data.collections]
     if mal:
         return mal
     if 'suyo' not in bpy.data.collections['Barbabola']:
@@ -52,10 +53,13 @@ def revisa():
     hasta = sorted(o.get('hasta', 0) for o in cofres)
     if not cofres or hasta[-1] != 1 or len(set(hasta)) != len(hasta) or hasta[0] <= 0:
         mal.append(f'la propiedad «hasta» de los cofres tiene que ser distinta en cada uno, mayor que 0, y 1 en el último en vaciarse; ahora es {[round(h, 3) for h in hasta]}')
-    for o in bpy.data.collections['Terraza'].all_objects:
+    mal += [f'al loro le falta el hueso «{h}»' for h in HUESOS_LORO if h not in O['Loro_esqueleto'].data.bones]
+    if 'parpados' not in O['Loro_esqueleto']:
+        mal.append('a «Loro_esqueleto» le falta la propiedad «parpados», con lo que se abre cada ojo')
+    for o in (*bpy.data.collections['Terraza'].all_objects, O['Loro_esqueleto']):
         if min(o.scale) <= 0:
             mal.append(f'«{o.name}» tiene un tamaño negativo o cero')
-    for i in {n.image for o in (*bpy.data.collections['Barbabola'].all_objects, *bpy.data.collections['Terraza'].all_objects) for s in o.material_slots if s.material and s.material.node_tree for n in s.material.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image}:
+    for i in {n.image for c in ('Barbabola', 'Terraza', 'Loro') for o in bpy.data.collections[c].all_objects for s in o.material_slots if s.material and s.material.node_tree for n in s.material.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image}:
         if not i.has_data and not i.size[0]:
             mal.append(f'no se encuentra la imagen «{i.name}» ({i.filepath})')
     return mal
@@ -128,6 +132,7 @@ def exporta():
          export_optimize_animation_size=True, export_skins=True, export_all_influences=False, export_morph=True, export_morph_normal=True, export_try_sparse_sk=True)
     bpy.data.collections['Terraza']['sala'] = json.dumps(sala, separators=(',', ':'))
     crea('puerto.glb', 'Terraza', export_animations=False, export_vertex_color='ACTIVE')      # todas las piezas llevan su sombra en los vértices
+    crea('loro.glb', 'Loro', export_animations=False, export_skins=True)
     sc.frame_set(foto)
     di('Llevado al juego', ['Recarga la página del juego para verlo.', *(['Acuérdate de guardar el .blend.'] if bpy.data.is_dirty and not bpy.app.background else [])])
 

@@ -2,6 +2,7 @@
 #   completo.py monta [--forzar]                  lo monta desde el principio con pirata.blend y puerto/piezas_juego.blend. Si ya existe se para: con --forzar lo sustituye, y se pierde lo que se haya cambiado a mano
 #   completo.py trae puerto [Mesa Vaso ...]       cambia la forma de esas piezas (o de todas) por la de piezas_juego.blend; el sitio, el tamaño y los materiales se quedan como estén
 #   completo.py trae pirata                       cambia a Barbabola, con sus movimientos, por el de pirata.blend; los materiales se quedan como estén
+#   completo.py trae loro                         cambia el loro, con el catalejo y la percha, por el de puerto/loro/loro.blend; el sitio, el tamaño y los materiales se quedan como estén
 #   completo.py exporta                           lo lleva al juego tal como esté guardado, sin abrir Blender (es lo mismo que exportar.py)
 #   Con --materiales, «trae» cambia también los materiales. Con --exporta, al acabar lo lleva al juego. El archivo anterior queda siempre en barbabola_completo.blend1
 # Se ejecuta con calculo/bl.ps1. En el juego: x a la derecha del pirata, y arriba, z hacia su espalda. Aquí: x igual, y = -z, z = y.
@@ -9,7 +10,7 @@ import bpy, json, math, os, runpy, sys
 from mathutils import Color, Matrix, Vector
 
 D = os.path.dirname(os.path.abspath(__file__))
-SALIDA, PIRATA, PIEZAS = D + '/barbabola_completo.blend', D + '/pirata.blend', D + '/puerto/piezas_juego.blend'
+SALIDA, PIRATA, PIEZAS, LORO = D + '/barbabola_completo.blend', D + '/pirata.blend', D + '/puerto/piezas_juego.blend', D + '/puerto/loro/loro.blend'
 SUELO, MESA, RAD = -1.005, -.3413, math.pi / 180
 MIRA, SOL = (0, -.16, -.2), (-2.9, 2.15, .35)                          # adónde miran las cámaras, y de dónde viene el sol
 VATIOS = 4 * math.pi * 1.27                                             # como en exportar.py
@@ -35,6 +36,7 @@ COSAS = [
     ('Farol', dict(x=-2.55, z=-1.25, y=.87, giro=10, esc=.72)),
     ('Farol', dict(x=1.267, z=1.954, y=1.62, mira=(-.618, .786), cuelga=True)),     # colgado, junto a la columna
 ]
+POSADO = dict(x=-.993, z=1.175, y=.674, giro=143.5, esc=.326)                       # el loro, en la barandilla y de cara a la mesa. y es la altura de sus huesos: las patas quedan un palmo más abajo
 PARTES = ('Obra', 'Mesa', 'Vaso', 'Cofre', 'Cofre_tapa', 'Monedas', 'Cajon', 'Barril', 'Farol', 'Farol_cristal', 'Farol_brazo', 'Farol_remate', 'Bandera')      # las piezas de piezas_juego.blend
 LEEME = '''BARBABOLA COMPLETO: lo que cambies aquí va al juego
 
@@ -47,6 +49,8 @@ DÓNDE ESTÁ CADA COSA (colecciones)
 - Barbabola: él, los vasos y la bola. Sus 13 movimientos son pistas NLA silenciadas: para ver uno, pulsa su estrella en Pirata y en los tres sitio_.
 - Terraza: todo lo demás. Los cofres, cajones, barriles y faroles iguales comparten la malla: si cambias la forma de uno, cambian todos.
   Puedes duplicar cosas o añadir otras: salen en el juego si están en esta colección.
+- Loro: el loro, con sus huesos. Para moverlo, girarlo o cambiarle el tamaño, usa Loro_esqueleto. La postura que le pongas aquí no sale: en el juego lo mueve loro.js.
+  El catalejo y la percha están a su lado para poder cambiarlos; el juego los pone donde tocan.
 - Luces: Luz_mesa (la que da sombra a las manos), Sol y las dos de los faroles.
 - Camaras: Camara_juego es donde se sienta el jugador; Camara_menu, el plano del menú. Las dos miran a «Mira».
 - El fondo (World) tiene tres números: Fondo, Reflejos y Relleno (la luz del cielo).
@@ -241,6 +245,27 @@ def barbabola(vaso, conserva=True):
     materiales([o.data for o in c.objects if o.type == 'MESH' and o.data is not vaso], conserva)
 
 
+# ---------- El loro ----------
+def loro(conserva=True):
+    c, antes = coleccion('Loro'), O.get('Loro_esqueleto')
+    sitio = antes.matrix_world.copy() if antes else None
+    sujeta(*bpy.data.materials)
+    for o in list(c.all_objects):
+        O.remove(o)
+    bpy.data.orphans_purge(do_recursive=True)
+    for n, o in trae_de(LORO, ('Loro_esqueleto', 'Loro', 'Loro_ojos', 'Catalejo', 'Percha')).items():
+        c.objects.link(o)
+        o.name = o.data.name = n
+    if sitio:
+        O['Loro_esqueleto'].matrix_world = sitio
+    else:
+        coloca(O['Loro_esqueleto'], **POSADO)
+    materiales([o.data for o in c.objects if o.type == 'MESH'], conserva)
+    t = bpy.data.texts.get('LÉEME')
+    if t:
+        t.from_string(LEEME)
+
+
 # ---------- Montarlo ----------
 def coloca(o, x=0., z=0., y=0., giro=0., mira=None, esc=1.):
     e = esc if isinstance(esc, tuple) else (esc,) * 3
@@ -406,6 +431,7 @@ def monta():
     barbabola(P['Vaso'], False)
     bpy.context.view_layer.update()
     terraza(P)
+    loro(False)
     luces()
     camaras(json.loads(coleccion('Barbabola')['suyo']).get('baja', .06))
     fondo()
@@ -429,8 +455,10 @@ def trae(que, cuales):
         piezas(cuales or PARTES, conserva)
     elif que == 'pirata':
         barbabola(bpy.data.meshes['Vaso'], conserva)
+    elif que == 'loro':
+        loro(conserva)
     else:
-        raise SystemExit('trae pirata, o trae puerto')
+        raise SystemExit('trae pirata, trae loro o trae puerto')
     texturas()
     cierra()
 
@@ -445,6 +473,6 @@ if __name__ == '__main__':
     elif a == ['exporta']:
         bpy.ops.wm.open_mainfile(filepath=SALIDA)
     else:
-        raise SystemExit('completo.py monta [--forzar], completo.py trae pirata|puerto [piezas] [--materiales], o completo.py exporta')
+        raise SystemExit('completo.py monta [--forzar], completo.py trae pirata|loro|puerto [piezas] [--materiales], o completo.py exporta')
     if a == ['exporta'] or '--exporta' in sys.argv:
         runpy.run_path(D + '/exportar.py')

@@ -5,7 +5,7 @@ Barbabola, el trilero. Se puede repartir, `.blend` incluido, citando a Triverse 
 | Archivo | Para qué |
 |---|---|
 | `barbabola_completo.blend` | El juego entero, con cada cosa en su sitio: Barbabola y sus 13 movimientos, la terraza, las luces y las cámaras. **Es el que se edita**: lo que cambies aquí va al juego. Usa las texturas de `texturas/` y `puerto/texturas/`: no lo saques de esta carpeta |
-| `exportar.py` | Lo lleva al juego: crea `juego/assets/pirata.glb` y `puerto.glb`. Si falta algo que el juego necesita, lo dice y no toca nada |
+| `exportar.py` | Lo lleva al juego: crea `juego/assets/pirata.glb`, `puerto.glb` y `loro.glb`. Si falta algo que el juego necesita, lo dice y no toca nada |
 | `completo.py` | Monta el archivo completo o le trae piezas rehechas con los guiones |
 | `pirata.blend` | Barbabola solo, con una mesa y unos vasos de prueba y las texturas dentro, tal como sale de `calculo/`. Lo que cambies aquí no va al juego |
 | `texturas/` | Las mismas texturas, sueltas. Las que acaban en `_relieve` son mapas de normales; las que acaban en `_orm` dicen qué brilla y qué es metal |
@@ -26,6 +26,7 @@ Desde `juego/`: `node servidor.js` y abre http://localhost:5173/ejemplo_web/. Co
 |---|---|
 | Barbabola | Él, los vasos y la bola. Para ver un movimiento, pulsa su estrella en el editor NLA, en `Pirata` y en los tres `sitio_`; al exportar da igual cómo se queden |
 | Terraza | Todo lo demás. Lo que añadas o dupliques aquí sale en el juego. Los cofres, cajones, barriles y faroles iguales comparten la malla: si cambias la forma de uno, cambian todos |
+| Loro | El loro, posado en la barandilla. Para moverlo, girarlo o cambiarle el tamaño, `Loro_esqueleto`. La postura que le pongas a sus huesos no sale: en el juego lo mueve `juego/ejemplo_web/loro.js`. El catalejo y la percha están a su lado para poder cambiarlos; el juego los pone donde tocan |
 | Luces | `Luz_mesa` (la que da sombra a las manos), `Sol` y las dos de los faroles |
 | Camaras | `Camara_juego`, donde se sienta el jugador, y `Camara_menu`. Las dos miran a `Mira` |
 
@@ -60,6 +61,8 @@ No muevas la mesa, los vasos ni a Barbabola, y no cambies los nombres de los obj
 - Manos y antebrazos: [MakeHuman](https://static.makehumancommunity.org/about/license.html), con licencia CC0, muy cambiados.
 - El globo del ojo, el interior de la boca, los dientes, los cordones de las sisas, la correa por encima del hombro (con la textura de la de la espalda), la vuelta de la camisa por detrás del cuello, la mesa, los vasos, la bola y el cajón los hacen los guiones.
 - Las imágenes que se le dieron a Triverse se hicieron en este equipo con [Krea 2](https://www.krea.ai/krea-2-licensing) (la del cuerpo) y [FLUX.3 Klein](https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy) (los dos bustos). Con FLUX.3 Klein se hicieron también las nueve caras que sirvieron de guía para los gestos. Las dos licencias dejan usarlas, también en un juego que se venda, por debajo de unos ingresos al año: 1 millón de dólares la primera y 5 millones la segunda (consultado el 29-12-2026).
+
+El loro y la mesa también salieron de Triverse: se cuenta en [puerto/LEEME.md](puerto/LEEME.md).
 
 ## Al publicarlo
 Las [condiciones de Triverse](https://triverse.ai/terms-of-service) (16-12-2026) dicen que lo hecho con el plan gratis lleva licencia CC BY 4.0: se puede modificar, repartir y vender, citándolos junto al modelo y enlazando la licencia. Vale así, y ya está en los créditos del juego:

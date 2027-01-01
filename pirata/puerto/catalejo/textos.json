@@ -9,25 +9,5 @@
   "pasos": 8,
   "ampliada": "al doble, con SeedVR2 3B (semilla 4242, 1 paso, color de la original con «lab»)",
   "texto": "Stylized 3D cartoon game asset, Pixar style, sharp clean high detail. The front opening of an antique pirate spyglass seen exactly from the front: a perfectly circular thick ring of polished golden brass with small engraved compass marks and round rivets, an outer band of worn dark brown leather with stitches, and a thin golden twisted rope around it. The inside of the ring is one flat plain pure black circle, very big, taking up three quarters of the ring diameter. Perfectly centered and symmetrical, straight front view, the whole ring visible with an even margin. Isolated on a completely plain flat medium grey background, soft warm light, no text, no letters."
- },
- "loro_mira": {
-  "modelo": "Krea 2 turbo",
-  "tamaño": [
-   832,
-   1024
-  ],
-  "semilla": 3122,
-  "pasos": 8,
-  "texto": "Stylized 3D animated family movie character, Pixar style, soft sculpted shapes, exaggerated appealing proportions, big head, big expressive eyes, high quality 3D render, clean smooth surfaces, rich detailed feathers. Full body view of one bird perched on a short thick horizontal round wooden pole wrapped with golden rope, claws gripping the pole, long tail feathers hanging down behind it, body turned to the right, looking through a small antique brass spyglass held with one wing, the other eye wide open looking at the viewer. Warm golden late-afternoon sunlight from the upper left, soft light-blue sky fill in the shadows, warm rim light. The whole bird, tail and pole fully inside the frame with an even margin. Isolated on a completely plain flat medium grey studio background, everything in sharp focus, no text. The character is a scarlet macaw parrot, the gossiping ship parrot of an old Caribbean pirate harbour: big curved cream and black beak slightly open as if telling a secret, huge expressive eyes with heavy eyelids and one raised eyebrow, sly know-it-all look, bright red, yellow and turquoise blue feathers a bit ruffled, a tiny worn red bandana with small white dots tied on the head."
- },
- "loro_cuenta": {
-  "modelo": "Krea 2 turbo",
-  "tamaño": [
-   832,
-   1024
-  ],
-  "semilla": 3111,
-  "pasos": 8,
-  "texto": "Stylized 3D animated family movie character, Pixar style, soft sculpted shapes, exaggerated appealing proportions, big head, big expressive eyes, high quality 3D render, clean smooth surfaces, rich detailed feathers. Chest-up portrait of one bird leaning in towards the camera as if whispering a secret to the viewer, body turned slightly to the right, one wing raised and cupped beside the beak, the other wing holding a small antique brass spyglass, eyes looking straight at the viewer. Warm golden late-afternoon sunlight from the upper left, soft light-blue sky fill in the shadows, warm rim light. The whole head fully inside the frame with empty space above. Isolated on a completely plain flat medium grey studio background, everything in sharp focus, no text. The character is a scarlet macaw parrot, the gossiping ship parrot of an old Caribbean pirate harbour: big curved cream and black beak slightly open as if telling a secret, huge expressive eyes with heavy eyelids and one raised eyebrow, sly know-it-all look, bright red, yellow and turquoise blue feathers a bit ruffled, a tiny worn red bandana with small white dots tied on the head."
  }
 }

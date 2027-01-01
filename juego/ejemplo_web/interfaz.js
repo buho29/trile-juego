@@ -184,11 +184,11 @@ export const ui = {
     this.lado = this.tope = 0;
     b.style.visibility = 'hidden';                 // no se ve hasta que está en su sitio
   },
-  // x, y: la boca en la pantalla; medio: media cabeza. Se pone al lado donde haya más sitio
-  situarBocadillo(x, y, medio) {
+  // x, y: la boca en la pantalla; medio: media cabeza; loro: dónde empieza, si está a su derecha. Se pone al lado donde haya más sitio
+  situarBocadillo(x, y, medio, loro = innerWidth) {
     const b = $('bocadillo');
     if (b.hidden) return;
-    const a = $('apostar'), borde = a.offsetLeft > innerWidth / 2 ? a.offsetLeft : innerWidth;      // sin pisar las fichas, si están a la derecha
+    const a = $('apostar'), borde = Math.min(a.offsetLeft > innerWidth / 2 ? a.offsetLeft : innerWidth, loro);      // sin pisar las fichas, si están a la derecha, ni al loro
     const hueco = medio * 1.15 + 16, derecha = borde - x - hueco, izquierda = x - hueco;
     this.lado ||= derecha >= 230 || derecha > izquierda ? 1 : -1;
     if (b.dataset.lado !== String(this.lado)) b.dataset.lado = this.lado;

@@ -104,9 +104,10 @@ const DE_LOGROS = [
 // Lo que cuesta dibujarlo. De 10 en 10: con menos de 10 fps, el juego iría a cámara lenta
 const DE_IMAGEN = [
   ['fps', 'Límite de fps', 0, 240, 10, 'fotogramas por segundo, como mucho (0: sin límite)', '']];
-// Lo que se le puede pedir a Barbabola en su pestaña
+// Lo que se le puede pedir a Barbabola en su pestaña, y al loro
 const GESTOS = { hacer: { rie: 'Reír', guino: 'Guiño', susto: 'Susto', niega: 'Negar', asiente: 'Asentir', encoge: 'Encogerse', resopla: 'Resoplar' }, poner: { pillo: 'Pillo', contento: 'Contento', enfadado: 'Enfadado', preocupado: 'Preocupado', desconfiado: 'Desconfiado', sorprendido: 'Sorprendido', hundido: 'Hundido' },
-  hablar: { saluda: 'Saluda', todo: 'Te lo juegas todo', mezcla: 'Mezcla', magia: 'Te la ha robado', pillado: 'Lo pillas', teVasRico: 'Te vas rico' } };
+  hablar: { saluda: 'Saluda', todo: 'Te lo juegas todo', mezcla: 'Mezcla', magia: 'Te la ha robado', pillado: 'Lo pillas', teVasRico: 'Te vas rico' },
+  loro: { ladea: 'Ladea la cabeza', acicala: 'Se acicala', pasito: 'Da un pasito', sacude: 'Se sacude', aletea: 'Aletea', grazna: 'Grazna', baila: 'Baila', catalejo: 'El catalejo' } };
 const JUGADAS = { Right: 'Roba con la derecha', Left: 'Roba con la izquierda', despiste: 'Cambio de vaso', farol: 'Solo finge' };
 const FICHAS = { dificultad: 'Dificultad', apuestas: 'Apuestas', gancho: 'Gancho', quien: NOMBRE, invitaciones: 'Invitaciones', sorpresas: 'Sorpresas', efectos: 'Efectos', logros: 'Logros' };
 // La pestaña «Efectos», en dos tandas
@@ -189,7 +190,7 @@ body:has(#dev:not([hidden])){--derecha:calc(var(--margen) * 1.6 + 326px)}      /
 // juego: { efectos, efecto(clave, fuerza), velocidad(nivel), cambios(nivel), robo(nivel), minima(nivel), tope(nivel), ver(nivel, sorpresa), parar(), jugar(nivel), invitar(nivel, cual),
 //          sorprender(nivel, clave), estorba(clave, nivel), retocar(), repetir(clave), tutorial(), nivel(n), jugada(nivel, cual), chivar(nivel), compinches(),
 //          tapar({ abajo, lado }), modo(clave), preguntar(), logro(nivel, clave), coleccion(), ganar(nivel),
-//          quien: { hacer(movimiento), poner(cara), hablar(tema) } }
+//          quien: { hacer(movimiento), poner(cara), hablar(tema), loro(gesto) } }
 export class Dev {
   constructor(juego) {
     this.juego = juego;
@@ -220,7 +221,7 @@ export class Dev {
       <section class="dificultad"><div class="fila"><button class="preguntar">Ver la pregunta del principio</button></div></section>
       <section class="apuestas"><p class="resumen"></p></section>
       <section class="gancho"><p class="resumen"></p><div class="fila"><button class="viene">Que venga alguien</button></div></section>
-      <section class="quien">${Object.entries({ 'Que haga': 'hacer', 'Que ponga cara de': 'poner', 'Que diga algo': 'hablar' }).map(([t, que]) => `<h3>${t}</h3><div class="fila vasos">${Object.entries(GESTOS[que]).map(([k, nombre]) => `<button data-quien="${que}" data-que="${k}">${nombre}</button>`).join('')}</div>`).join('')}
+      <section class="quien">${Object.entries({ 'Que haga': 'hacer', 'Que ponga cara de': 'poner', 'Que diga algo': 'hablar', 'El loro': 'loro' }).map(([t, que]) => `<h3>${t}</h3><div class="fila vasos">${Object.entries(GESTOS[que]).map(([k, nombre]) => `<button data-quien="${que}" data-que="${k}">${nombre}</button>`).join('')}</div>`).join('')}
         <h3>Ver una repetición</h3><div class="fila vasos">${Object.entries(JUGADAS).map(([k, nombre]) => `<button data-jugada="${k}">${nombre}</button>`).join('')}</div></section>
       <section class="invitaciones"><div class="fila vasos">${Object.keys(INVITACIONES).map(k => `<button data-cual="${k}">${EFECTOS[k].nombre}</button>`).join('')}</div><p class="resumen"></p>
         <div class="fila"><button class="probar"></button><button class="invita">Que me invite</button></div></section>

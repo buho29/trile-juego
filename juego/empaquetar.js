@@ -30,7 +30,7 @@ const lee = ruta => fs.readFileSync(path.join(WEB, ruta), 'utf8');
 const lista = datos => JSON.stringify(Object.fromEntries(datos));
 const estilo = ['estilo.css', 'pirata.css'].map(lee).join('\n').replace(/url\((\.\/arte\/[^)]+)\)/g, (_, ruta) => `url(${dato(ruta)})`);
 // Las imágenes que carga el código; las demás ya van en los estilos o en index.html
-const ARTE = ['tablero', 'tabla', 'monedas', 'monedas_relieve', 'paco', 'juani', 'rizos', 'anselmo', 'espaldas', 'aro', 'loro-mira', 'loro-cuenta'].map(n => `pirata/${n}.webp`);
+const ARTE = ['tablero', 'tabla', 'monedas', 'monedas_relieve', 'paco', 'juani', 'rizos', 'anselmo', 'espaldas', 'aro'].map(n => `pirata/${n}.webp`);
 
 let html = lee('index.html');
 const letras = ['Cuprum-OFL.txt', 'pirata/LilitaOne-OFL.txt', 'pirata/Baloo2-OFL.txt'].map(f => lee('arte/' + f)).join('\n\n');
@@ -41,7 +41,7 @@ html = poner(html, /<script type="importmap">[\s\S]*?<\/script>/, `<script type=
 html = poner(html, /<script type="module" src="\.\/carga\.js"><\/script>\n/, '');      // va dentro de main.js
 html = poner(html, /<script type="module" src="\.\/main\.js"><\/script>/, `<script>window.TRILE_GLB = '${dato('../assets/pirata.glb')}';
 window.TRILE_ARTE = ${lista(ARTE.map(f => [f, dato('arte/' + f)]))};
-window.TRILE_SALA = ${lista(['puerto.glb', 'puerto.jpg'].map(f => [f, dato('../assets/' + f)]))};
+window.TRILE_SALA = ${lista(['puerto.glb', 'loro.glb', 'puerto.jpg'].map(f => [f, dato('../assets/' + f)]))};
 window.TRILE_SONIDOS = ${lista(fs.readdirSync(path.join(WEB, 'sonidos')).filter(f => f.endsWith('.mp3')).map(f => [f, dato('sonidos/' + f)]))};</script>
 <script type="module">import '${entrada}';</script>`);
 fs.writeFileSync(SALIDA, html);
