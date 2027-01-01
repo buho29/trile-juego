@@ -11,6 +11,7 @@ Barbabola, el trilero. Se puede repartir, `.blend` incluido, citando a Triverse 
 | `texturas/` | Las mismas texturas, sueltas. Las que acaban en `_relieve` son mapas de normales; las que acaban en `_orm` dicen qué brilla y qué es metal |
 | `puerto/` | La terraza donde juega, con su mesa, sus cofres y la vista del puerto. Se explica en su [LEEME.md](puerto/LEEME.md) |
 | `voz/` | Su voz y la del loro: las grabaciones y los guiones que las llevan al juego. Se explica en su [LEEME.md](voz/LEEME.md) |
+| `loro-triverse/` | Los pasos intermedios del loro, para consultarlos: el juego no los usa. Se explica en su [LEEME.md](loro-triverse/LEEME.md) |
 | `calculo/` | Los guiones con los que se ha hecho, y de qué parten. Solo hacen falta para rehacerlo; se explican en su [LEEME.md](calculo/LEEME.md) |
 
 ## Verlo en el juego
