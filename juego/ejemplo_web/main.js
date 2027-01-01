@@ -721,6 +721,7 @@ async function lucir(claves) {
   ui.anunciar(varios ? `{Has ganado} ${cuantos(claves.length)}` : `{Logro} ${CHAPAS[claves[0]].nombre}`, [varios ? enFila(claves) : comoSeGana(claves[0]), banca ? `Se guarda${varios ? 'n' : ''} si te *plantas*` : `Te ${varios ? 'los' : 'lo'} *llevas*`], 'bien');
   ui.lucir(claves, modo); sonido.chapa(claves.length);
   await espera(2050);
+  ui.anunciar('');                              // se va con la chapa: si no, el letrero seguiría ahí mientras apuestas
   cuentas.logros.push(...claves);
 }
 // Sus nombres, en una frase
