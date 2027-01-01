@@ -21,6 +21,7 @@ export const AJUSTES = {
   tope: [20, 20, 15],                 // lo máximo que puedes jugarte en una ronda: tantas veces la mínima de ese nivel (0: sin tope)
   pagaTrampa: 2,                      // por cuánto te paga lo apostado si le pillas la trampa (acertar el vaso paga 1)
   habla: 0.6,                         // cuánto habla Barbabola (0: nada; 1: siempre que puede)
+  loro: 0.35,                         // cuánto habla el loro (0: nada, salvo en la repetición; 1: siempre que puede)
   delata: [0.6, 0.4, 0.2],            // probabilidad de que, al robar la bola, se le vayan los ojos a esa mano
   despista: [0.3, 0.4, 0.5],          // probabilidad de que se mire una mano sin tener nada, en cada mezcla
   repite: 1,                          // probabilidad de que se repita la jugada al perder (0: nunca)

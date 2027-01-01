@@ -38,6 +38,16 @@ export const DICHOS = {
   arruinado: ['No me queda ni para el loro.@hundido', '¿Y ahora qué le digo a mi madre?@hundido', 'Quédate los vasos, si quieres.@hundido'],
 };
 
+// Lo que remata el loro cuando acaba Barbabola. Sin bocadillo: solo se oye. Están grabadas en voz_loro.js, con lo que cuenta en la repetición
+export const DEL_LORO = {
+  todo: ['¡Todo, todo!'],
+  acierta: ['¡Qué ojo, qué ojo!'], aciertaMucho: ['¡Qué ruina, qué ruina!'],
+  falla: ['¡Ha picado, ha picado!'], fallaMucho: ['¡A la saca, a la saca!'], magia: ['¡Ha picado, ha picado!'],
+  pillado: ['¡Ladrón, ladrón!'],
+  teVas: ['¡Adiós, adiós!'], teVasRico: ['¡Qué ruina, qué ruina!'], pelado: ['¡A la saca, a la saca!'], arruinado: ['¡Qué ruina, qué ruina!'],
+  suelto: ['¡Doblones, doblones!'],      // a su aire, mientras apuestas
+};
+
 // Los que se acercan a chivarte dónde está. {donde}: izquierda, derecha o centro. Cada uno habla a su manera
 export const GENTE = {
   paco: { nombre: 'Paco', vaso: ['La de la {donde}. Fijo.', 'Hazme caso: la {donde}.', 'Llevo cuarenta años viniendo. Está en la {donde}.'], centro: ['La del centro. Fijo.', 'Hazme caso: la del medio.', 'Ni lo pienses. En el centro.'],

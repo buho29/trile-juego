@@ -22,7 +22,7 @@ import { Efectos } from './efectos.js';
 import { Copas, COPAS } from './copas.js';
 import { Fichas, SITIO } from './fichas.js';
 import { Vida, CARAS } from './vida.js';
-import { DICHOS, GENTE } from './frases.js';
+import { DICHOS, DEL_LORO, GENTE } from './frases.js';
 import { Corrillo } from './gancho.js';
 import { Repeticion } from './repeticion.js';
 import { Catalejo, CIERRA, PARPADEA, APARTA } from './catalejo.js';
@@ -77,11 +77,18 @@ Object.assign(fichas.dibujo.material, { color: bar.puerto.laton.color, metalness
 const vida = new Vida({ trile, camara,
   donde: { copa: () => copas.copa?.position, apuesta: () => SITIO.apuesta, gancho: () => new THREE.Vector3(0.55, -0.12, -0.35).applyMatrix4(camara.matrixWorld) },
   alHablar(texto, hecho) {
+    if (hecho) loro.callar();                   // si habla él, el loro se calla
     ui.bocadillo(texto);
     if (hecho && !loro.calma) loro.mirar('el', 1.6);
     if (hecho) sonido.decir(hecho, trile.enlaces.hueso.Head.getWorldPosition(new THREE.Vector3()).project(camara).x);
     else if (!texto) sonido.callarVoz();
   } });
+
+// Lo que se le oye al loro, desde donde esté: la barandilla o, en la repetición, al lado del catalejo
+const ladoLoro = () => catalejo.puesto && catalejo.sitio ? catalejo.sitio.loro.x / innerWidth * 2 - 1 : loro.pecho.project(camara).x;
+loro.alDecir = frase => frase ? sonido.decir(frase, ladoLoro(), 'loro') : sonido.callarVoz('loro');
+loro.alSonar = (que, f) => sonido.loro(que, f, ladoLoro());
+loro.ocupado = () => !!vida.voz;
 
 // ---------- Tiempo del juego: se para con la pausa ----------
 let parado = false, ahora = 0;
@@ -255,6 +262,26 @@ function comentar(tema, { a = 1, siempre = false } = {}) {
   return vida.hablar(texto);
 }
 
+// Cuando acaba Barbabola (tras, la promesa de comentar), a veces el loro lo remata. Nunca le pisa, y con los vasos en marcha no abre el pico. Devuelve si lo ha dicho
+let turno = 0;                                 // si entretanto pasa otra cosa, se queda con las ganas
+async function rematar(tema, tras, { siempre = false } = {}) {
+  const mio = ++turno;
+  if (!AJUSTES.loro || !siempre && Math.random() >= AJUSTES.loro) return false;
+  await tras;
+  if (mio !== turno) return false;
+  await espera(180);
+  if (mio !== turno || vida.voz || ['mezcla', 'pregunta'].includes(vida.estado)) return false;
+  loro.hablar(azar(DEL_LORO[tema]));
+  return true;
+}
+function callarLoro() { turno++; loro.callar(); }
+// A su aire, en vez de graznar, mientras apuestas
+loro.alGraznar = () => {
+  if (document.body.dataset.pantalla !== 'juego' || !cuentas || Math.random() >= AJUSTES.loro) return false;
+  loro.hablar(azar(DEL_LORO.suelto));
+  return true;
+};
+
 // ---------- Guardar la partida ----------
 // Se apunta cada vez que cambia algo que cuenta: al ir a apostar, al poner la ficha, al beber y en cuanto se sabe quién ha ganado la ronda. Así da igual cómo salgas,
 // y salir a medias no sirve para librarse: la apuesta sigue en la mesa y, si ya habías fallado, has fallado
@@ -322,9 +349,12 @@ async function jugarse({ n, nombre }) {
   pintar();
   vida.callar();
   vida.mirar('apuesta', 1.1);
-  if (MAXIMO.includes(nombre)) loro.hacer('grazna');
   apuntar();
-  comentar(nombre === 'la mitad' && topado() ? 'bastante' : COMENTA[nombre], { siempre: nombre === 'todo' && cuentas.rondas > 0 });
+  const dicho = comentar(nombre === 'la mitad' && topado() ? 'bastante' : COMENTA[nombre], { siempre: nombre === 'todo' && cuentas.rondas > 0 });
+  if (MAXIMO.includes(nombre)) {                // lo máximo: el loro también tiene algo que decir, cuando acabe él
+    if (nombre === 'todo') rematar('todo', dicho).then(si => { if (!si && !loro.calma) loro.hacer('grazna'); });
+    else dicho.then(() => { if (!loro.calma) loro.hacer('grazna'); });
+  }
   await fichas.pasar('mio', 'apuesta', n);
 }
 
@@ -402,7 +432,7 @@ async function esconder(sitio = azar(SITIOS)) {
   loro.calma = true;                            // desde que la enseña hasta que eliges: que no distraiga
   ui.anunciar('Fíjate en la bola');
   vida.estado = 'espera';
-  if (!vida.voz) comentar('ensena', { a: 0.5 });
+  if (!vida.voz && !loro.voz) comentar('ensena', { a: 0.5 });
   vida.mirar('vasos', 1.6);
   if (!trile.fuera) trile.ponerBola(sitio);
   await trile.levantar(sitio, 1.5);
@@ -437,6 +467,7 @@ async function mezclar(sitio, puedeRobar, basta = () => false, sorpresa = null) 
   }
   ui.cruces(pasos.length);
   vida.estado = 'mezcla';
+  callarLoro();
   if (!vida.voz) comentar('mezcla', { a: 0.5 });
   const hechos = [], seLeVan = Math.random() < AJUSTES.despista ? Math.floor(Math.random() * pasos.length) : -1;      // en qué cambio se mira una mano sin tener nada
   for (const [i, paso] of pasos.entries()) {
@@ -634,6 +665,7 @@ async function repetir(jugada, toma) {
   await espera(250);
   ui.anunciar('');
   vida.callar();
+  callarLoro();
   catalejo.acercar(repeticion.loro(toma));
   await espera(CIERRA);
   repeticion.espera = pausa;
@@ -644,6 +676,7 @@ async function repetir(jugada, toma) {
   sigue = false;                                // si se ha saltado, que no siga por su cuenta
   for (const e of suyas) esperas.delete(e);
   ui.saltar.hidden = true;
+  callarLoro();
   ui.anunciar('');
   ui.chivar('');
   ui.marcas([]);
@@ -752,7 +785,7 @@ async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
     if (bien) {
       celebra('baila');
       ui.anunciar('¡Lo pillaste!', pronto ? 'En plena faena' : 'La tenía en la mano', 'bien');
-      comentar('pillado', { siempre: true });
+      rematar('pillado', comentar('pillado', { siempre: true }));
     } else { lamenta(); ui.anunciar('No tenía nada', 'Esta vez jugaba limpio', 'mal'); comentar('limpio', { siempre: true }); }
     await fin;
     if (bien && pronto) {                       // premio por pillarle mientras mezclaba
@@ -766,10 +799,11 @@ async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
     if (bien || !robada) juzgar();
     if (bien) {
       celebra('aletea'); ui.anunciar('¡Acertaste!', '', 'bien');
-      comentar(racha >= 3 || apuesta >= dinero ? 'aciertaMucho' : 'acierta');
+      const tema = racha >= 3 || apuesta >= dinero ? 'aciertaMucho' : 'acierta';
+      rematar(tema, comentar(tema));
     } else {
       lamenta(); ui.anunciar('Aquí no está', '', 'mal');
-      if (!robada) comentar(apuesta >= dinero ? 'fallaMucho' : 'falla');
+      if (!robada) { const tema = apuesta >= dinero ? 'fallaMucho' : 'falla'; rematar(tema, comentar(tema)); }
     }
     await espera(1100);
     await trile.bajar(s, 1.85);
@@ -779,7 +813,7 @@ async function ronda(copa = queCopa(), sorpresa = queSorpresa(nivel)) {
       await espera(780);
       juzgar();
       ui.anunciar('¡La tenía en la mano!', 'Si dudas, pulsa «¡Trampa!»', 'mal');
-      comentar('magia', { siempre: true });
+      rematar('magia', comentar('magia', { siempre: true }));
       await fin;
     } else if (!bien) await ensenar(trile.sitioBola, 'Estaba aquí', '', 'mal');
   }
@@ -862,7 +896,8 @@ async function terminar(como) {
   ui.pantalla('fin');
   control.acabar();
   vida.animo = { planta: gana > 0 ? 'enfadado' : 'pillo', pelado: 'contento', arruinado: 'hundido' }[como];
-  comentar(como === 'planta' ? gana > 0 ? 'teVasRico' : 'teVas' : como, { siempre: true });
+  const tema = como === 'planta' ? gana > 0 ? 'teVasRico' : 'teVas' : como;
+  rematar(tema, comentar(tema, { siempre: true }), { siempre: true });
   if (como === 'arruinado') festejar();
   await espera(500);
   sonido.imprime();
@@ -925,6 +960,7 @@ function sentarse() {
 // Deja a medias lo que esté pasando: las esperas pendientes no acaban nunca y con ellas se olvida la ronda
 function cortar() {
   esperas.clear();
+  callarLoro();
   ensenando = loro.calma = false;
   loro.guardar();
   dejarDeElegir();
@@ -1017,7 +1053,7 @@ const dev = DEV && new Dev({
     terminar('arruinado');
   },
   coleccion: () => vitrina(true),
-  quien: { hacer: m => vida.hacer(m), poner: c => vida.poner(c, 3), hablar: t => comentar(t, { siempre: true }), loro: k => { if (k !== 'catalejo') loro.hacer(k); else if (loro.lleva.a) loro.guardar(); else loro.sacar(); } },
+  quien: { hacer: m => vida.hacer(m), poner: c => vida.poner(c, 3), hablar: t => comentar(t, { siempre: true }), loro: k => { if (k === 'habla') loro.hablar(azar(Object.values(DEL_LORO).flat())); else if (k !== 'catalejo') loro.hacer(k); else if (loro.lleva.a) loro.guardar(); else loro.sacar(); } },
   estorba: (clave, n) => cuantoEstorba(SORPRESAS[clave], n),
   // Los números de una sorpresa han cambiado: si se está viendo, que se note ya
   retocar() { const s = efectos.sorpresa; if (s && s.clave in SORPRESAS) Object.assign(s, comoEs(s.clave)); },

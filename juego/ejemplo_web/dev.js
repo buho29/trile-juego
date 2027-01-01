@@ -34,6 +34,7 @@ const GRUPOS = {
     ['pagaTrampa', 'Pillarlo paga', 1, 5, 1, 'por cuánto te paga lo apostado si le pillas la trampa (acertar el vaso paga 1)']],
   'Lo que se le nota': [
     ['habla', 'Habla', 0, 1, 0.05, `cuánto habla ${NOMBRE} (0: nada; 1: siempre que puede)`],
+    ['loro', 'El loro', 0, 1, 0.05, 'cuánto habla el loro (0: nada, salvo en la repetición; 1: siempre que puede)'],
     ['delata', 'Mira la bola', 0, 1, 0.05, 'probabilidad de que, al robar la bola, se le vayan los ojos a esa mano'],
     ['despista', 'Mira por mirar', 0, 1, 0.05, 'probabilidad de que se mire una mano sin tener nada, en cada mezcla']],
   'Repetición al perder': [
@@ -107,7 +108,7 @@ const DE_IMAGEN = [
 // Lo que se le puede pedir a Barbabola en su pestaña, y al loro
 const GESTOS = { hacer: { rie: 'Reír', guino: 'Guiño', susto: 'Susto', niega: 'Negar', asiente: 'Asentir', encoge: 'Encogerse', resopla: 'Resoplar' }, poner: { pillo: 'Pillo', contento: 'Contento', enfadado: 'Enfadado', preocupado: 'Preocupado', desconfiado: 'Desconfiado', sorprendido: 'Sorprendido', hundido: 'Hundido' },
   hablar: { saluda: 'Saluda', todo: 'Te lo juegas todo', mezcla: 'Mezcla', magia: 'Te la ha robado', pillado: 'Lo pillas', teVasRico: 'Te vas rico' },
-  loro: { ladea: 'Ladea la cabeza', acicala: 'Se acicala', pasito: 'Da un pasito', sacude: 'Se sacude', aletea: 'Aletea', grazna: 'Grazna', baila: 'Baila', catalejo: 'El catalejo' } };
+  loro: { ladea: 'Ladea la cabeza', acicala: 'Se acicala', pasito: 'Da un pasito', sacude: 'Se sacude', aletea: 'Aletea', grazna: 'Grazna', baila: 'Baila', habla: 'Habla', catalejo: 'El catalejo' } };
 const JUGADAS = { Right: 'Roba con la derecha', Left: 'Roba con la izquierda', despiste: 'Cambio de vaso', farol: 'Solo finge' };
 const FICHAS = { dificultad: 'Dificultad', apuestas: 'Apuestas', gancho: 'Gancho', quien: NOMBRE, invitaciones: 'Invitaciones', sorpresas: 'Sorpresas', efectos: 'Efectos', logros: 'Logros' };
 // La pestaña «Efectos», en dos tandas

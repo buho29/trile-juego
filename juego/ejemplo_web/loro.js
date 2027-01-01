@@ -3,6 +3,7 @@
 // El modelo, assets/loro.glb, sale de pirata/barbabola_completo.blend. No trae movimientos: se calculan todos aquí, hueso a hueso.
 import * as THREE from 'three';
 import { GLTFLoader } from './lib/loaders/GLTFLoader.js';
+import { FRASES_LORO } from './voz_loro.js';
 
 const { clamp, smoothstep, lerp } = THREE.MathUtils, { sin, cos, exp, max, min, abs, PI } = Math;
 const V = (...a) => new THREE.Vector3(...a), Q = () => new THREE.Quaternion(), RAD = PI / 180;
@@ -36,6 +37,7 @@ const rato = (t, dura, sube = 0.16, baja = 0.25) => smoothstep(t, 0, sube) * (1 
 // ---------- Lo que hace de vez en cuando ----------
 // Cada uno suma lo suyo a o: yaw (gira la cabeza a su izquierda), pitch (la agacha) y roll (la ladea); inclina, tuerce, peso y alto, del cuerpo; ojoH y ojoV; entorna; pico y lengua;
 // ala (1, plegada; 0, caída; -1, arriba) y punta; cola y colaH; hueca las plumas; sac, la sacudida, de la cabeza a la cola; dedos
+// suena: [segundo, ruido, cuánto], con los nombres de sonido.js
 const grita = (o, t, g) => { o.pico += g * (31 + 5 * sin(2 * PI * 9 * t)); o.lengua += g * (10 + 14 * sin(2 * PI * 9 * t + 1.2)); };
 const GESTOS = {
   ladea: { dura: 1.5, hace(t, o) {
@@ -43,12 +45,12 @@ const GESTOS = {
     o.roll -= 24 * k * o.lado; o.entorna += 0.30 * k; o.peso -= 1.2 * k * o.lado; o.colaH += 8 * k * o.lado; o.cola += 5 * k;
     for (const a of [0.30, 0.46, 0.62]) o.dedos += max(1 - abs(t - a) / 0.08, 0);
   } },
-  grazna: { dura: 1.3, hace(t, o) {
-    grita(o, t, curva(t, [0.15, 0], [0.23, 1, 'r'], [0.39, 0.85], [0.47, 0.12], [0.55, 1, 'r'], [0.79, 0.8], [0.89, 0]));
-    o.inclina += curva(t, [0, 0], [0.12, 8], [0.29, -11, 'r'], [0.85, -9], [1.15, 0]); o.pitch += curva(t, [0, 0], [0.17, 7], [0.29, -10, 'r'], [0.45, -3], [0.55, -11, 'r'], [0.85, -4], [1.15, 0]);
-    o.ala -= curva(t, [0, 0], [0.25, 0.50, 'r'], [0.80, 0.38], [1.15, 0]); o.cola += curva(t, [0, 0], [0.29, 13, 'r'], [0.85, 7], [1.2, 0]); o.alto += curva(t, [0, 0], [0.12, 0.012], [0.29, -0.030, 'r'], [0.85, -0.020], [1.1, 0]); o.hueca += 0.30 * rato(t, 1.1);
+  grazna: { dura: 1.4, suena: [[0.15, 'graznido1', 1]], hace(t, o) {
+    grita(o, t, curva(t, [0.13, 0], [0.19, 1, 'r'], [0.47, 0.85], [0.57, 0.12], [0.80, 0.12], [0.86, 1, 'r'], [1.02, 0.8], [1.13, 0]));
+    o.inclina += curva(t, [0, 0], [0.12, 8], [0.29, -11, 'r'], [1.02, -9], [1.32, 0]); o.pitch += curva(t, [0, 0], [0.13, 7], [0.25, -10, 'r'], [0.60, -3], [0.78, 2], [0.90, -11, 'r'], [1.08, -4], [1.32, 0]);
+    o.ala -= curva(t, [0, 0], [0.25, 0.50, 'r'], [1.02, 0.38], [1.32, 0]); o.cola += curva(t, [0, 0], [0.29, 13, 'r'], [1.02, 7], [1.35, 0]); o.alto += curva(t, [0, 0], [0.12, 0.012], [0.29, -0.030, 'r'], [1.02, -0.020], [1.28, 0]); o.hueca += 0.30 * rato(t, 1.3);
   } },
-  aletea: { dura: 1.95, hace(t, o) {
+  aletea: { dura: 1.95, suena: [[0.18, 'graznido2', 1], [0.24, 'alas', 1]], hace(t, o) {
     const ab = curva(t, [0, 0], [0.22, 1], [1.15, 1], [1.40, 0]), x = 2 * PI * 2.55 * (t - 0.32), ola = cos(x);
     o.ala = lerp(o.ala - curva(t, [0, 0], [0.20, 0.9], [1.40, 0.8], [1.72, -0.04], [1.90, 0]), -0.44 - 0.84 * ola, ab); o.punta -= ab * 30 * sin(x - 0.55);
     o.alto += curva(t, [0, 0], [0.12, -0.055], [0.30, 0.040, 'r'], [1.32, 0.018], [1.58, -0.045], [1.90, 0]) + ab * 0.020 * sin(x + 0.6);
@@ -61,7 +63,7 @@ const GESTOS = {
     o.hueca += curva(t, [0, 0], [0.20, 1], [0.75, 0.8], [1.10, 0]); o.entorna += curva(t, [0, 0], [0.13, 0.95], [0.75, 0.95], [0.95, 0]); o.ala -= 0.13 * rato(t, 0.95); o.pitch += 6 * rato(t, 1.0);
   } },
   // Se arregla las plumas del hombro
-  acicala: { dura: 2.6, hace(t, o) {
+  acicala: { dura: 2.6, suena: [[0.35, 'gorjeo', 0.7]], hace(t, o) {
     const k = curva(t, [0, 0], [0.40, 1], [2.15, 1], [2.55, 0]), m = rato(t, 2.25, 0.5, 0.2) * sin(2 * PI * 5.5 * t);
     o.yaw += 74 * k * o.lado; o.pitch += (22 + 3 * m) * k; o.roll += 16 * k * o.lado; o.tuerce += 10 * k * o.lado; o.entorna += 0.55 * k; o.pico += 7 * abs(m) * k; o.hueca += 0.35 * k; o.mira *= 1 - k; o['ala' + (o.lado > 0 ? 'L' : 'R')] -= 0.16 * k;
   } },
@@ -70,11 +72,11 @@ const GESTOS = {
     const k = rato(t, 1.3), x = 2 * PI * 1.7 * t; o.peso += 3.2 * k * sin(x) * o.lado; o.pieL += 0.085 * k * max(-sin(x) * o.lado, 0); o.pieR += 0.085 * k * max(sin(x) * o.lado, 0); o.roll += 7 * k * sin(x - 0.5) * o.lado; o.alto += 0.016 * k * abs(sin(x));
   } },
   // Da cabezadas: así se ríe y así baila
-  baila: { dura: 1.9, hace(t, o) {
+  baila: { dura: 1.9, suena: [[0.1, 'gorjeo', 1.4]], hace(t, o) {
     const k = rato(t, 1.9, 0.2, 0.3), x = abs(sin(PI * 2.6 * t)); o.alto += (0.035 - 0.125 * x) * k; o.pitch += (24 * x - 12) * k; o.inclina += (12 * x - 4) * k; o.cola += 12 * x * k; o.ala -= 0.28 * k; grita(o, t, 0.5 * k * (1 - x)); o.entorna += 0.25 * k;
   } },
   // Un brinco: hay algo que ver
-  brinca: { dura: 0.85, hace(t, o) {
+  brinca: { dura: 0.85, suena: [[0.12, 'graznido2', 1]], hace(t, o) {
     o.alto += curva(t, [0, 0], [0.10, -0.050], [0.28, 0.105, 'r'], [0.46, 0.010, 'a'], [0.55, -0.045], [0.80, 0]); o.ala -= curva(t, [0.06, 0], [0.24, 0.95, 'r'], [0.44, 0.6], [0.80, 0]); o.cola += curva(t, [0.05, 0], [0.26, -12], [0.50, 14], [0.80, 0]);
     o.pitch += curva(t, [0, 0], [0.10, 5], [0.26, -6], [0.55, 5], [0.80, 0]); o.inclina += curva(t, [0, 0], [0.26, -5], [0.55, 6], [0.80, 0]); grita(o, t, curva(t, [0.10, 0], [0.20, 0.9, 'r'], [0.50, 0.6], [0.66, 0])); o.hueca += 0.3 * rato(t, 0.7, 0.1);
   } },
@@ -101,7 +103,9 @@ export class Loro {
 
   // donde: a qué puede mirar, { nombre: () => punto de la sala }: tu (la cámara), mesa y el (la cara de Barbabola)
   constructor(modelo, escena, donde) {
-    Object.assign(this, { escena, donde, t: 0, semilla: 1 + Math.floor(Date.now() % 1e6), calma: false, haciendo: [], pose: null, hablando: 0, aqui: true });
+    Object.assign(this, { escena, donde, t: 0, semilla: 1 + Math.floor(Date.now() % 1e6), calma: false, haciendo: [], pose: null, voz: null, aqui: true });
+    // Lo que se oye lo pone main.js: alDecir(frase, o null si se calla), alSonar(ruido, cuánto) y ocupado(), si hay alguien hablando
+    Object.assign(this, { alDecir() {}, alSonar() {}, ocupado: () => false, alGraznar: () => false });
     const es = modelo.getObjectByName('Loro_esqueleto'), g = this.g = new THREE.Group();
     g.position.copy(es.position); g.quaternion.copy(es.quaternion); g.scale.copy(es.scale);      // su sitio en la barandilla, tal como está en el .blend
     es.position.set(0, 0, 0); es.quaternion.identity(); es.scale.setScalar(1);
@@ -179,12 +183,17 @@ export class Loro {
   sacar(segundos = 0.75) { this.llevar(2, segundos); this.mirar('mesa', 9); }
   guardar(segundos = 0.9) { if (this.lleva.a) this.llevar(0, segundos); }
   llevar(a, dura) { const l = this.lleva; if (l.a !== a) Object.assign(l, { de: l.va, a, t: 0, dura: max(dura, 1e-3) }); }
-  // Mueve el pico lo que se tarda en decir ese texto. No suena
-  hablar(texto) { this.hablando = clamp(0.045 * texto.length, 0.7, 1.9); }
+  // Dice una de sus frases (voz_loro.js), y mueve el pico con ella
+  hablar(texto) {
+    const [de, dura, abre] = FRASES_LORO[texto];
+    this.voz = { de, dura, abre, t: 0 };
+    this.alDecir(this.voz);
+  }
+  callar() { if (this.voz) { this.voz = null; this.alDecir(null); } }
 
   // ---------- En la repetición, delante de todo ----------
   ponerse(pose) {
-    Object.assign(this, { pose, haciendo: [], hablando: 0, cubre: pose === 'cuenta' ? 1 : 0, aqui: false });
+    Object.assign(this, { pose, haciendo: [], cubre: pose === 'cuenta' ? 1 : 0, aqui: false });
     Object.assign(this.lleva, { va: 2, a: 2, t: 1, fin: pose === 'cuenta' ? 'barriga' : 'ojo' });
     this.g.traverse(o => o.layers.set(DELANTE));
     this.g.position.set(0, 40, 0); this.g.quaternion.setFromAxisAngle(ARRIBA, SOL * RAD);      // lejos de los faroles
@@ -194,7 +203,8 @@ export class Loro {
   // A la barandilla otra vez
   volver() {
     if (this.aqui) return;
-    Object.assign(this, { pose: null, haciendo: [], hablando: 0, cubre: 0, aqui: true });
+    this.callar();
+    Object.assign(this, { pose: null, haciendo: [], cubre: 0, aqui: true });
     this.g.traverse(o => o.layers.set(0));
     this.g.position.copy(this.sitio.p); this.g.quaternion.copy(this.sitio.q);
     this.lleva.fin = 'ojo';
@@ -226,9 +236,18 @@ export class Loro {
     const { t } = this, aire = 0.5 - 0.5 * cos(2 * PI * 0.5 * t);
     o.respira = aire; o.pico += 1.2 * aire; o.peso += 0.35 * sin(0.37 * t); o.cola += 1.5 * sin(0.61 * t); o.colaH += 1.5 * sin(0.43 * t + 1);
     if (this.pose) POSES[this.pose](o, t); else this.decidir(dt, o);
-    for (const h of this.haciendo) { h.t += this.calma ? 1.7 * dt : dt; o.lado = h.lado; GESTOS[h.cual].hace(h.t, o); }      // si la calma le pilla a medias, lo acaba antes
+    for (const h of this.haciendo) {
+      const g = GESTOS[h.cual], antes = h.t;
+      h.t += this.calma ? 1.7 * dt : dt; o.lado = h.lado; g.hace(h.t, o);      // si la calma le pilla a medias, lo acaba antes
+      for (const [cuando, que, f] of g.suena ?? []) if (antes < cuando && h.t >= cuando && !this.calma && (que === 'alas' || !this.voz && !this.ocupado())) this.alSonar(que, f);
+    }
     this.haciendo = this.haciendo.filter(h => h.t < GESTOS[h.cual].dura);
-    if (this.hablando > 0) { this.hablando -= dt; const k = min(this.hablando * 6, 1); o.pico += k * (9 + 11 * sin(2 * PI * 5.1 * t) * sin(2 * PI * 1.9 * t + 1)); o.lengua += 8 * k * sin(2 * PI * 5.1 * t + 1); o.pitch += 2.5 * k * sin(2 * PI * 2.4 * t); }
+    const { voz } = this;
+    if (voz) {
+      const x = clamp(voz.t * 25 - 0.5, 0, voz.abre.length - 1), i = Math.floor(x), a = lerp(+voz.abre[i], +(voz.abre[i + 1] ?? 0), x - i);      // se lee el volumen de lo que está diciendo
+      o.pico += min(7 * a, 36); o.lengua += 2.2 * a; o.pitch -= 1.1 * a;
+      if ((voz.t += dt) >= voz.dura) this.voz = null;
+    }
     this.atender(dt, o);
     this.cargar(dt);
     this.mover(o, dt);
@@ -245,10 +264,12 @@ export class Loro {
     }
     if (con) { o.inclina += 6 * min(this.lleva.va / 2, 1); return; }      // mirando por el catalejo no hace otra cosa
     if (this.calma) { this.ocurrencia = max(this.ocurrencia, 1.2); return; }
+    if (this.voz || this.ocupado()) this.ocurrencia = max(this.ocurrencia, 0.8);      // mientras habla Barbabola, escucha
     if ((this.ocurrencia -= dt) > 0 || this.haciendo.length) return;
     this.ocurrencia = this.entre(2.5, 6.5);
     let x = this.azar() * Object.values(OCURRE).reduce((s, v) => s + v);
-    this.hacer(Object.keys(OCURRE).find(k => (x -= OCURRE[k]) < 0));
+    const cual = Object.keys(OCURRE).find(k => (x -= OCURRE[k]) < 0);
+    if (cual !== 'grazna' || !this.alGraznar()) this.hacer(cual);      // a veces, en vez de graznar, dice algo
   }
 
   // Adónde mira: la cabeza casi del todo, y los ojos ponen lo que falta

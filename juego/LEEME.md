@@ -55,7 +55,7 @@ A veces Barbabola hace trampas: al acabar un cruce inclina el vaso, saca la bola
 - A veces los ojos se le van a la mano en la que tiene la bola. Otras veces se la mira sin tener nada.
 - Si pierdes (fallas el vaso, la tenía él o le acusas sin razón), un comodín te devuelve la apuesta. El juego pregunta si lo gastas o lo guardas; si te has quedado sin nada, se gasta solo.
 
-El loro del puerto está posado en la barandilla. Mientras no hay nada en juego se entretiene: ladea la cabeza, se acicala, aletea, baila. Desde que Barbabola enseña la bola hasta que eliges se queda casi quieto, y no da pistas, porque no sabe dónde está. Si aciertas, lo celebra; si pierdes, saca el catalejo.
+El loro del puerto está posado en la barandilla. Mientras no hay nada en juego se entretiene: ladea la cabeza, se acicala, aletea, baila. Desde que Barbabola enseña la bola hasta que eliges se queda casi quieto, y no da pistas, porque no sabe dónde está. Si aciertas, lo celebra; si pierdes, saca el catalejo. Grazna, gorjea y se le oyen las alas. Cuando Barbabola acaba de hablar, a veces le remata la frase (`DEL_LORO`, en `frases.js`; cuántas veces, `loro`, en `ajustes.js`), y en la repetición dice lo que pone en su bocadillo. Nunca habla encima de él ni con los vasos en marcha.
 
 Al perder se repite la jugada, tal como la ha visto él por ese catalejo: cómo te robó la bola, en qué cambio se te fue el vaso (el último en que se cruzaron el bueno y el que elegiste) o que solo fingía. Dura entre cinco y nueve segundos y se puede saltar. Con la derecha, la bola se ve muy poco: ahí se para un momento, para que dé tiempo a verla. Va sin el roce de los vasos: solo suena el rotulador, con la música y el puerto de fondo.
 

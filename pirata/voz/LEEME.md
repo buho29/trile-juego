@@ -16,3 +16,11 @@ Hecha con el generador de voz de [Soundza](https://soundza.com) (IA), con la voz
 2. Pedirlas a Soundza con la voz `battle-commander`, una por párrafo y en el mismo orden, y guardar lo que salga aquí como `toma3.wav`.
 3. `node corta.mjs`, `./oye.ps1 -d trabajo/pad` para comprobarlo, `node tira.mjs`, y `mp3.py` con un Python que tenga av y numpy (aquí, el de ComfyUI).
 4. Volver a empaquetar.
+
+# La voz del loro
+
+En `loro/`. Son 13 frases, también del generador de voz de Soundza, pero con una voz descrita con palabras: «Old grumpy pirate's parrot, croaky, gravelly and scratchy falsetto, rolling its Rs, mocking, like a cartoon bird. Castilian Spanish from Spain». Cambia un poco de una toma a otra, así que cada frase lleva apuntado cuánto hay que subirla para que todas parezcan del mismo loro.
+
+`haz.py` corta las frases de `muestra.wav`, `toma1.wav` y `toma2.wav`, les pone el efecto de loro y las junta. También prepara los dos graznidos, el gorjeo y las alas. Deja los cinco `.mp3` en `juego/ejemplo_web/sonidos/` y escribe `juego/ejemplo_web/voz_loro.js`.
+
+Para añadir una frase: guardar la toma nueva en `loro/`, apuntarla en `FRASES` (toma, desde qué segundo y hasta cuál), lanzar `haz.py` con el Python de ComfyUI, ponerla en `DEL_LORO`, en `juego/ejemplo_web/frases.js`, y volver a empaquetar.

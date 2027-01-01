@@ -10,7 +10,7 @@ Barbabola, el trilero. Se puede repartir, `.blend` incluido, citando a Triverse 
 | `pirata.blend` | Barbabola solo, con una mesa y unos vasos de prueba y las texturas dentro, tal como sale de `calculo/`. Lo que cambies aquí no va al juego |
 | `texturas/` | Las mismas texturas, sueltas. Las que acaban en `_relieve` son mapas de normales; las que acaban en `_orm` dicen qué brilla y qué es metal |
 | `puerto/` | La terraza donde juega, con su mesa, sus cofres y la vista del puerto. Se explica en su [LEEME.md](puerto/LEEME.md) |
-| `voz/` | Su voz: la grabación y los guiones que la llevan al juego. Se explica en su [LEEME.md](voz/LEEME.md) |
+| `voz/` | Su voz y la del loro: las grabaciones y los guiones que las llevan al juego. Se explica en su [LEEME.md](voz/LEEME.md) |
 | `calculo/` | Los guiones con los que se ha hecho, y de qué parten. Solo hacen falta para rehacerlo; se explican en su [LEEME.md](calculo/LEEME.md) |
 
 ## Verlo en el juego

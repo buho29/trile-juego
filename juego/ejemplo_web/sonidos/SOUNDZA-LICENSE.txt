@@ -1,10 +1,10 @@
 ESTOS SONIDOS NO VAN CON LA LICENCIA DE ESTE REPOSITORIO / THESE SOUNDS ARE NOT UNDER THIS REPOSITORY'S LICENSE
 
-Los sonidos de esta carpeta (y pirata/voz/toma1.wav y toma2.wav) son de Soundza y conservan su propia licencia: https://soundza.com/license
+Los sonidos de esta carpeta (y los .wav de pirata/voz/ y pirata/voz/loro/) son de Soundza y conservan su propia licencia: https://soundza.com/license
 Quien los reciba con este repositorio solo puede usarlos como parte de este juego, incluidas sus copias, forks y versiones modificadas. No se pueden usar por su cuenta ni en otros proyectos, ni repartir sueltos, ni usar para entrenar modelos de IA.
 Los marcados [AI-generated] están hechos con la IA de Soundza y siguen el apartado 3.1 de sus condiciones: https://soundza.com/terms
 
-The sounds in this folder (and pirata/voz/toma1.wav and toma2.wav) come from Soundza and keep their own license: https://soundza.com/license
+The sounds in this folder (and the .wav files in pirata/voz/ and pirata/voz/loro/) come from Soundza and keep their own license: https://soundza.com/license
 Anyone who gets them from this repository may use them only as part of this game, including builds, forks and mods of it. They may not be used on their own or in other projects, redistributed as standalone files, or used to train AI models.
 Those marked [AI-generated] were made with Soundza's AI tools and follow Section 3.1 of its terms: https://soundza.com/terms
 
@@ -14,7 +14,9 @@ If this project is shared publicly, a link to soundza.com is appreciated, e.g. '
 Cada archivo es el sonido de Soundza que se indica, recortado, con el volumen igualado y pasado a MP3. Los continuos (roce, bola, gafas, terraza y musica) están preparados para repetirse sin corte.
 
 - pirata.mp3 — voz de Barbabola, hecha con el generador de voz de Soundza (voz «Battle Commander») [AI-generated]
+- loro.mp3 — voz del loro, hecha con el generador de voz de Soundza y pasada por el efecto de pirata/voz/loro/haz.py [AI-generated]
 - acierto.mp3 — "Win Sting (Nylon)" — https://soundza.com/sound/win-sting-nylon
+- alas.mp3 — "Pigeon Flapping Wings 6" — https://soundza.com/sound/pigeon-flapping-wings-6
 - aliento.mp3 — "Breath Blow Whoosh" — https://soundza.com/sound/breath-blow-whoosh
 - bocado1.mp3 — "comedy bite chew 01" — https://soundza.com/sound/comedy-bite-chew-01
 - bocado2.mp3 — "comedy bite chew 02" — https://soundza.com/sound/comedy-bite-chew-02
@@ -53,3 +55,8 @@ Generados para este juego con la IA de Soundza (los enlaces caducan el 26-04-202
 - vaso1.mp3 — https://soundza.com/g/cmy65n2rr003908l6fguh5hlk [AI-generated]
 - vaso2.mp3 — https://soundza.com/g/cmy65n2rr003808l6paeuxxop [AI-generated]
 - vaso3.mp3 — https://soundza.com/g/cmy65n2rr003708l63sdaj5vf [AI-generated]
+
+Y estos, para el loro (los enlaces caducan el 01-05-2027):
+- gorjeo.mp3 — https://soundza.com/g/cmycz85az001502qc8rfx4ibz [AI-generated]
+- graznido1.mp3 — https://soundza.com/g/cmycz82at000u02qcwj607y4t [AI-generated]
+- graznido2.mp3 — https://soundza.com/g/cmycz8acx001h02qcdjgf543j [AI-generated]

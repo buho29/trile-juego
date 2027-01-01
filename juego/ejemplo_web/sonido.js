@@ -9,10 +9,11 @@ const GOLPES = {
   copa: -0.7, trago: -2.8, bocado1: -1.8, bocado2: -1.8, bocado3: -1.8, frasco1: -7.2, frasco2: -7.2, tragar: -7.2,
   aliento: -4.1, ropa: -12.1, latido: -6, hipo: 4.2, fantasma: -5.3, bostezo: -4.3,
   chapa: -12, arrastra: -22, rotulador: -29, sello: -15,
+  graznido1: -7.5, graznido2: -8, gorjeo: -17.5, alas: -15,      // el loro
   moneda1: -13.5, moneda2: -13.5, moneda3: -13.5, moneda4: -13.5, calderilla: -17, monton: -11,      // los doblones
 };
 const CAE = ['moneda1', 'moneda2', 'moneda3', 'moneda4'];      // una moneda que cae
-const VOZ = -9, HABLA = 'pirata';      // la voz: sus decibelios y su grabación
+const VOCES = { pirata: -9, loro: -5.5 };      // quién habla: su grabación y sus decibelios
 // Lo que suena sin parar mientras algo se mueve. claro: lo agudo que suena despacio, en hercios (más deprisa, más agudo)
 const ROCES = {
   A: { de: 'roce', db: -10.6 }, B: { de: 'roce', db: -10.6 }, C: { de: 'roce', db: -10.6 },
@@ -43,6 +44,7 @@ export class Sonido {
       }
     } catch { /* sin almacenamiento */ }
     this.grabado = {};
+    this.hablando = {};                    // lo que está diciendo cada uno
     this.entra = {};                       // segundos de silencio que hay que saltarse en cada grabación
     this.roces = {};
     for (const n in RUIDOS) { this.grabado[n] = grabar(RUIDOS[n]()); this.entra[n] = 0; }
@@ -51,7 +53,7 @@ export class Sonido {
 
   // Se abren al cargar la página, sin esperar al primer clic. Si falta alguna, el juego sigue sin ella
   async cargar() {
-    this.cargarVoz();
+    for (const quien in VOCES) this.cargarVoz(quien);
     const c = new OfflineAudioContext(1, 1, 48000);
     await Promise.all([...Object.keys(GOLPES), ...Object.keys(VUELTAS)].filter(n => !(n in RUIDOS)).map(async n => {
       try {
@@ -63,10 +65,10 @@ export class Sonido {
     this.rodar();
   }
 
-  // Todo lo que dice quien reparte, en una sola grabación. Va aparte: es la más larga y no tiene que retrasar a las demás
-  async cargarVoz() {
-    try { this.grabado[HABLA] = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(await (await fetch(archivo(HABLA))).arrayBuffer()); }
-    catch (e) { console.warn('Sin la voz de ' + HABLA, e); }
+  // Todo lo que dice uno, en una sola grabación. Van aparte: son las más largas y no tienen que retrasar a las demás
+  async cargarVoz(quien) {
+    try { this.grabado[quien] = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(await (await fetch(archivo(quien))).arrayBuffer()); }
+    catch (e) { console.warn('Sin la voz de ' + quien, e); }
   }
 
   // Los navegadores solo dejan sonar después de un clic
@@ -158,30 +160,33 @@ export class Sonido {
     r.pan.pan.setTargetAtTime(Math.max(-0.7, Math.min(0.7, lado)), t, 0.03);
   }
 
-  // Suena una grabación. cuando: dentro de cuántos segundos; f: 1 es su volumen; tono: 1 es el suyo
-  toca(n, { cuando = 0, f = 1, tono = 1, canal = 'efectos' } = {}) {
+  // Suena una grabación. cuando: dentro de cuántos segundos; f: 1 es su volumen; tono: 1 es el suyo; lado: de -1 (izquierda) a 1
+  toca(n, { cuando = 0, f = 1, tono = 1, canal = 'efectos', lado = 0 } = {}) {
     if (!this.ctx || !this.grabado[n]) return;
     const s = this.ctx.createBufferSource(), g = this.ctx.createGain();
     s.buffer = this.grabado[n];
     s.playbackRate.value = tono;
     g.gain.value = f * fuerza(GOLPES[n]);
-    s.connect(g).connect(this.canales[canal]);
+    s.connect(g);
+    (lado ? g.connect(this.al(lado)) : g).connect(this.canales[canal]);
     s.start(this.ctx.currentTime + cuando, this.entra[n]);
   }
 
-  // Una frase de Barbabola: de qué segundo de su grabación, y cuánto dura (voz.js). lado, de -1 a 1. Si estaba diciendo otra, la deja
-  decir({ de, dura }, lado = 0) {
-    this.callarVoz();
-    if (!this.ctx || de === null || !this.grabado[HABLA]) return;
-    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), pan = c.createStereoPanner();
-    s.buffer = this.grabado[HABLA]; g.gain.value = fuerza(VOZ); pan.pan.value = Math.max(-0.7, Math.min(0.7, lado));
-    s.connect(g).connect(pan).connect(this.boca);
+  al(lado) { const pan = this.ctx.createStereoPanner(); pan.pan.value = Math.max(-0.7, Math.min(0.7, lado)); return pan; }
+
+  // Una frase: de qué segundo de su grabación, y cuánto dura (voz.js y voz_loro.js). lado, de -1 a 1. Si estaba diciendo otra, la deja
+  decir({ de, dura }, lado = 0, quien = 'pirata') {
+    this.callarVoz(quien);
+    if (!this.ctx || de === null || !this.grabado[quien]) return;
+    const s = this.ctx.createBufferSource(), g = this.ctx.createGain();
+    s.buffer = this.grabado[quien]; g.gain.value = fuerza(VOCES[quien]);
+    s.connect(g).connect(this.al(lado)).connect(this.boca);
     s.start(0, de, dura);
-    this.hablando = { s, g };
+    this.hablando[quien] = { s, g };
   }
-  callarVoz() {
-    const h = this.hablando;
-    this.hablando = null;
+  callarVoz(quien = 'pirata') {
+    const h = this.hablando[quien];
+    this.hablando[quien] = null;
     if (!h) return;
     h.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
     h.s.stop(this.ctx.currentTime + 0.12);
@@ -210,6 +215,9 @@ export class Sonido {
   hipo(f) { this.toca('hipo', { f, tono: 0.96 + 0.08 * Math.random() }); }
   fantasma(f) { this.toca('fantasma', { f }); }
   bostezo(f) { this.toca('bostezo', { f }); }
+
+  // Los ruidos del loro (loro.js). Los del pico van con las voces
+  loro(que, f, lado) { this.toca(que, { f, lado, tono: 0.95 + 0.1 * Math.random(), canal: que === 'alas' ? 'efectos' : 'voces' }); }
 
   // El dinero: una moneda que cae, un montón que se posa o que se arrastra
   ficha() { this.toca(uno(...CAE), { f: 0.7 + 0.5 * Math.random(), tono: 0.94 + 0.12 * Math.random() }); }
