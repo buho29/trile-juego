@@ -36,16 +36,49 @@ if toca('tablero'):                                   # el tablero de la mesa: l
 if toca('piedra'):                                    # piedra lisa, para la barandilla y la columna
     n = 512; g = ruido(n, 26) * .035 + ruido(n, 7) * .022 + ruido(n, 1.6) * .020 + ruido(n, .6) * .012; c = np.array([.74, .635, .515], np.float32) * (1 + g)[..., None]; poros = nd.gaussian_filter((az.random((n, n)) > .9985).astype(np.float32), 1.3, mode='wrap'); c *= (1 - np.clip(poros * 3.5, 0, .28))[..., None]; c[..., 2] *= 1 - ruido(n, 40) * .03; guarda(c, 'piedra.jpg', 88)
 
-if toca('bandera'):                                   # tela roja con dos huesos cruzados y el bajo roto
-    W, H, k = 512, 690, 3; M = Image.new('L', (W * k, H * k), 0); d = ImageDraw.Draw(M)
-    def hueso(a, b, g):
-        ax, ay, bx, by = [v * k for v in (*a, *b)]; g *= k; d.line([(ax, ay), (bx, by)], fill=255, width=int(g)); t = math.atan2(by - ay, bx - ax)
-        for x, y, s in ((ax, ay, -1), (bx, by, 1)):
-            for l in (-1, 1): cx, cy = x + math.cos(t) * s * g * .25 + math.cos(t + PI2) * l * g * .52, y + math.sin(t) * s * g * .25 + math.sin(t + PI2) * l * g * .52; r = g * .62; d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255)
-    PI2 = math.pi / 2; hueso((138, 215), (374, 395), 40); hueso((374, 215), (138, 395), 40); M = np.asarray(M.resize((W, H), Image.LANCZOS), np.float32) / 255
-    yy, xx = np.mgrid[:H, :W].astype(np.float32); pl = .5 + .5 * np.sin(xx / W * 21 + yy / H * 2.2 + .6 * np.sin(yy / 90)); C = np.array([.60, .062, .055], np.float32) * (.70 + .42 * pl[..., None]) * (1 + ruido(W, 1.1, H) * .035)[..., None]; hu = np.array([.89, .80, .62], np.float32) * (.80 + .26 * pl[..., None]) * (1 + ruido(W, 5, H) * .03)[..., None]; C = C * (1 - M[..., None]) + hu * M[..., None]; C *= (1 - .25 * nd.gaussian_filter(M, 6) * (1 - M))[..., None]
-    x = np.arange(W); bajo = H - 26 - np.abs(((x / 58.) % 2) - 1) * 88 - np.abs(((x / 23. + .4) % 2) - 1) * 26 - ruido(W, 5, 1)[0] * 5; a = np.clip(bajo[None] - yy, 0, 1); a *= np.clip(xx - 3, 0, 1) * np.clip(W - 4 - xx, 0, 1); C *= (.72 + .28 * np.clip((bajo[None] - yy) / 9, 0, 1))[..., None]; Image.fromarray((np.clip(np.dstack([C, a]), 0, 1) * 255).astype(np.uint8)).save(T + 'bandera.png', optimize=True); print('bandera.png')
+if toca('bandera') and os.path.exists(A + 'bandera.png'):                                   # la bandera, de arte/bandera.png (sobre un fondo gris liso): se le quita el fondo y se le endereza el borde de arriba, que va envuelto en el palo
+    I = lee(A + 'bandera.png'); H, W = I.shape[:2]; yy, xx = np.mgrid[:H, :W].astype(np.float32); u, v = xx / W, yy / H
+    borde = np.zeros((H, W), bool); borde[:14] = borde[-14:] = True; borde[:, :14] = borde[:, -14:] = True; B = np.stack([u, v, u * u, v * v, u * v, np.ones_like(u)], -1); F = np.stack([B @ np.linalg.lstsq(B[borde], I[borde][:, c], rcond=None)[0] for c in range(3)], -1)      # el fondo tiene un degradado: se calcula con los bordes
+    hay = nd.binary_fill_holes(nd.binary_closing(nd.gaussian_filter(np.abs(I - F).max(-1), 1) > .07, iterations=3)); l, n = nd.label(hay); hay = nd.binary_erosion(l == np.argmax(nd.sum(hay, l, range(1, n + 1))) + 1, iterations=3)
+    xs, ys = np.where(hay.any(0))[0], np.where(hay.any(1))[0]; x0, x1, y0, y1 = xs[0], xs[-1] + 1, ys[0], ys[-1] + 1; i = nd.distance_transform_edt(~hay, return_distances=False, return_indices=True); C = np.dstack([I[i[0], i[1]], hay.astype(np.float32)])
+    lado = lambda y: (np.where(hay[y])[0][[0, -1]] if hay[y].any() else np.array([x0, x1])); k = np.arange(y0, y1); iz, de = (nd.gaussian_filter1d(np.array([lado(y)[q] for y in k], np.float32), 30, mode='nearest') for q in (0, 1)); iz[int(.72 * len(k)):], de[int(.72 * len(k)):] = iz[int(.72 * len(k))], de[int(.72 * len(k))]      # los lados, también derechos; por abajo mandan los jirones
+    h, w = y1 - y0, int(np.median(de - iz)); Y, X = np.mgrid[:h, :w].astype(np.float32); SX = iz[:, None] + 2 + X / (w - 1) * (de - iz - 4)[:, None]; arriba = np.array([hay[:, int(c)].argmax() for c in np.linspace(iz[0] + 4, de[0] - 4, w)], np.float32); arriba = nd.gaussian_filter1d(arriba, 8, mode='nearest') - y0 + 3; baja = np.clip(1 - Y / (.34 * h), 0, 1); SY = y0 + Y + arriba[None] * baja * baja * (3 - 2 * baja)
+    S = np.stack([nd.map_coordinates(C[..., c], [SY, SX], order=1, mode='nearest') for c in range(4)], -1); S[..., 3] = np.clip((nd.gaussian_filter(S[..., 3], .8) - .25) * 2, 0, 1); S[:4, :, 3] = 1
+    S = Image.fromarray((np.clip(S, 0, 1) * 255).astype(np.uint8)); S.save(T + 'bandera.webp', quality=88, method=6); print('bandera.webp', S.size, 'proporción', round(w / h, 3), round(os.path.getsize(T + 'bandera.webp') / 1024), 'KB')
 
 if toca('muro') and os.path.exists(A + 'muro.png'): piedras('muro.png', 'muro', 1024)
 if toca('losas') and os.path.exists(A + 'losas.png'): piedras('losas.png', 'losas', 1024)
 if toca('fachada') and os.path.exists(A + 'fachada.png'): I = lee(A + 'fachada.png'); guarda(np.asarray(Image.fromarray((I * 255).astype(np.uint8)).resize((1536, 768), Image.LANCZOS), np.float32) / 255, 'fachada.jpg', 86)
+
+if toca('botellas'):                                  # todo lo que llevan las botellas del cajón, en una lámina: etiquetas, barro, cobre, corcho, lacre, lo de dentro... Cada cosa, en su sitio de SITIO, en botellas.py
+    from PIL import ImageFont
+    L = Image.new('RGB', (1024, 1024), (40, 28, 20)); pon = lambda I, x, y: L.paste(Image.fromarray((np.clip(I, 0, 1) * 255).astype(np.uint8)) if isinstance(I, np.ndarray) else I, (x, y)); letra = lambda n: ImageFont.truetype(D + '../../juego/ejemplo_web/arte/pirata/LilitaOne.ttf', n)
+    def liso(c, w, h, grano=.04, k=2.): n = max(w, h); g = ruido(n, k)[:h, :w] * grano + ruido(n, .6)[:h, :w] * grano * .6; return np.array([int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32) * (1 + g)[..., None]
+    def papel(f, w, h):                               # una etiqueta generada, sin el fondo gris de alrededor
+        I = Image.open(A + f).convert('RGB'); a = np.asarray(I, np.float32) / 255; fondo = np.median(np.concatenate([a[:12].reshape(-1, 3), a[-12:].reshape(-1, 3)]), 0); hay = nd.binary_opening(np.abs(a - fondo).max(-1) > .10, iterations=4); ys, xs = np.where(hay); q = 10; return I.crop((xs.min() + q, ys.min() + q, xs.max() - q, ys.max() - q)).resize((w, h), Image.LANCZOS)
+    pon(papel('etiqueta_ron.png', 400, 320), 0, 0); pon(papel('etiqueta_absenta.png', 400, 320), 400, 0)
+    S = Image.new('RGB', (640 * 2, 160 * 2), '#f3e9d2'); d = ImageDraw.Draw(S); d.rectangle((0, 24, 1280, 296), fill='#22305f'); cx = 470; d.ellipse((cx - 92, 68, cx + 92, 252), fill='#ffe9a8'); d.ellipse((cx - 40, 52, cx + 128, 220), fill='#22305f')      # la del somnífero, como la del frasco que sirve (copas.js)
+    for t, x, y, n in (('Z', 610, 70, 150), ('z', 715, 50, 124), ('z', 795, 34, 96)): d.text((x, y), t, font=letra(n), fill='#ffe9a8')
+    pon(S.resize((640, 160), Image.LANCZOS), 0, 320)
+    w, h = 384, 320; yy, xx = np.mgrid[:h, :w].astype(np.float32); u = xx / w * 2 * np.pi; cae = 112 + 16 * np.sin(u * 3 + .6) + 12 * np.sin(u * 7 + 2) + 7 * np.sin(u * 13); k = np.clip((cae - yy) / 2.5, 0, 1)[..., None]      # la garrafa: barro claro, bañado en marrón por arriba
+    B = liso('#d9b98a', w, h, .05) * (1 - k) + liso('#5a2c12', w, h, .05) * k; B *= (1 + .55 * np.exp(-((yy - cae + 6) / 4) ** 2))[..., None]; X = Image.new('L', (w * 2, h * 2), 0); d = ImageDraw.Draw(X); f = letra(132); q = d.textlength('XXX', font=f); d.text((w - q / 2, 290), 'XXX', font=f, fill=255); X = np.asarray(X.resize((w, h), Image.LANCZOS), np.float32)[..., None] / 255 * .92; pon(B * (1 - X) + np.array([.10, .05, .03]) * X, 640, 320)
+    w, h = 320, 160; M = np.zeros((h, w), np.float32); yy, xx = np.mgrid[:h, :w].astype(np.float32); v = 1 - yy / h; C = liso('#8a35c8', w, h, .03) * (.62 + .62 * (1 - v))[..., None]      # el sombrero de las setas: morado con lunares, estirados cerca de la punta para que salgan redondos
+    for a, b, r in ((.08, .34, 12), (.30, .40, 14), (.55, .33, 11), (.80, .40, 13), (.18, .62, 11), (.43, .66, 12), (.68, .61, 10), (.92, .66, 11)):
+        for o in (-1, 0, 1): M = np.maximum(M, np.clip((1 - np.hypot((xx / w - a - o) * w / (r * 1.0 / math.sin(.15 + (1 - b) * 1.6)), (v - b) * h / r)) * 6, 0, 1))
+    pon(C * (1 - M[..., None]) + np.array([1, .94, .82]) * M[..., None], 0, 480)
+    g = np.zeros((h, w), np.float32); c = az.random((150, 2)) * (w, h); dist = np.min([np.hypot(xx - x - o, yy - y) for x, y in c for o in (0,)], 0); pon(liso('#c56a34', w, h, .03, 9) * (.93 + .12 * np.clip(dist / 11, 0, 1))[..., None], 320, 480)      # cobre batido a martillo
+    co = liso('#c69a63', 112, 112, .07); po = nd.gaussian_filter((az.random((112, 112)) > .985).astype(np.float32), 1.1); pon(co * (1 - np.clip(po * 2.2, 0, .28))[..., None], 800, 0); pon(liso('#9c1a14', 112, 112, .05, 5), 912, 0); pon(liso('#2f5a1c', 112, 96, .05, 5), 912, 224); pon(liso('#efe0c4', 112, 96, .02), 800, 224)
+    yy, xx = np.mgrid[:112, :112].astype(np.float32); pon(liso('#b8894e', 112, 112, .06) * (.62 + .42 * np.abs(np.sin((xx * 1.0 + yy * .6) / 112 * np.pi * 7)))[..., None], 800, 112); pon(liso('#6b3a1c', 112, 112, .04) * (.86 + .2 * np.sin(yy / 5 + ruido(112, 6) * 1.2))[..., None], 912, 112)
+    for x, a, b in ((0, '#200902', '#8a420a'), (64, '#2f6a0a', '#8fc045')):      # el ron y la absenta: más oscuros por el fondo
+        t = np.linspace(1, 0, 384)[:, None, None] ** 1.3; c = lambda s: np.array([int(s[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32); pon(np.repeat(c(a) * (1 - t) + c(b) * t, 64, 1), x, 640)
+    for x, c in ((128, '#ff5fa2'), (224, '#35c9c0'), (320, '#ffc53d'), (416, '#2f6be0'), (512, '#f6f1e4')):      # las pastillas, con su carita, y los dos colores de las cápsulas
+        I = Image.fromarray((np.clip(liso(c, 96, 96, .012), 0, 1) * 255).astype(np.uint8)).resize((384, 384))
+        if x < 400: d = ImageDraw.Draw(I); o = tuple(int(v * .55) for v in I.getpixel((5, 5))); d.ellipse((130, 110, 162, 166), fill=o); d.ellipse((222, 110, 254, 166), fill=o); d.arc((104, 110, 280, 286), 25, 155, fill=o, width=20)
+        pon(I.resize((96, 96), Image.LANCZOS), x, 640)
+    L.save(T + 'botellas.jpg', quality=90); print('botellas.jpg', round(os.path.getsize(T + 'botellas.jpg') / 1024), 'KB')
+
+if toca('farol'):                                     # lo que se ve por los cristales de un farol encendido: la llama y su resplandor
+    w, h = 256, 384; yy, xx = np.mgrid[:h, :w].astype(np.float32); x = (xx - w / 2) / (w / 2); y = (yy - h * .60) / (h / 2)
+    lejos = np.hypot(x * .95, y * .80); I = np.array([.96, .36, .05], np.float32) * (1 - .52 * np.clip(lejos, 0, 1.3) ** 1.4)[..., None]; I += np.array([.34, .36, .10], np.float32) * np.exp(-(lejos / .55) ** 2)[..., None]
+    t = (yy - h * .36) / (h * .33); an = .30 * np.clip(np.sin(np.clip(t, 0, 1) ** .62 * np.pi), 0, 1) ** .9; ll = np.clip((an - np.abs(x)) / .07, 0, 1) * ((t > 0) & (t < 1)); ll = nd.gaussian_filter(ll, 3.); I = I * (1 - ll[..., None]) + np.array([1, .80, .36], np.float32) * ll[..., None]; nu = nd.gaussian_filter(np.clip((an * .55 - np.abs(x)) / .06, 0, 1) * (t > .3) * (t < .97), 4); I += np.array([.15, .25, .42], np.float32) * nu[..., None]
+    guarda(I * (1 + ruido(h, 9)[:, :w] * .03)[..., None], 'farol_luz.jpg', 90)

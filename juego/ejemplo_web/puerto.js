@@ -1,6 +1,6 @@
 // La terraza de la taberna, en alto sobre el puerto: el sitio donde se juega.
 // Todo viene de pirata/barbabola_completo.blend, en assets/puerto.glb: las piezas, ya en su sitio, y las medidas de las luces y las cámaras (userData.sala). La vista es assets/puerto.jpg.
-// Aquí van las sombras, lo que se aparta si estorba a la cámara, y cómo se vacían los cofres.
+// Aquí van las sombras, el cristal de las botellas, el resplandor de los faroles, lo que se aparta si estorba a la cámara, y cómo se vacían los cofres.
 import * as THREE from 'three';
 import { GLTFLoader } from './lib/loaders/GLTFLoader.js';
 import { archivo } from './carga.js';
@@ -13,7 +13,7 @@ const { lerp, clamp } = THREE.MathUtils;
 const LEJOS_SOL = 3.63;                    // a cuántos metros se pone el sol: solo cuenta de dónde viene
 const PIEZA = /^(Cofre|Cajon|Barril|Farol)/;       // las piezas sueltas, por cómo empieza su nombre
 const VACIO = -0.27;                       // a qué altura quedan las monedas de un cofre vacío, debajo del fondo
-const SIN_SOMBRA = ['Losas', 'Cristal farol', 'Oro', 'Laton'];
+const SIN_SOMBRA = ['Losas', 'Cristal farol', 'Cristal botellas', 'Oro', 'Laton'];
 
 async function abrirVista(imagen) {
   const url = URL.createObjectURL(imagen);
@@ -57,7 +57,7 @@ export async function montarPuerto(renderer) {
   escena.add(lampara, lampara.target, contra, contra.target, relleno);
   for (const f of sala.faroles) { const p = new THREE.PointLight(color(f.color), f.fuerza, 2.6, 1.8); p.position.set(...f.sitio); escena.add(p); }
 
-  const puerto = new Puerto(escena, piezas, contra, renderer);
+  const puerto = new Puerto(escena, piezas, contra, renderer, sala.faroles);
   return { escena, lampara, contra, relleno, tono: new Tono(lampara), puerto, vestir: (modelo, sala, anisotropia) => puerto.vestir(modelo, anisotropia), brillo: '#ff8a1e',
     menu: { ...sala.menu, mece: 0.6 }, juego: sala.juego, mira: V(...sala.mira), update: (dt, como) => puerto.update(dt, como) };
 }
@@ -66,6 +66,50 @@ export async function montarPuerto(renderer) {
 function retocar(m) {
   if (m.userData.reflejos !== undefined) m.envMapIntensity = m.userData.reflejos;
   if (m.userData.aclara) m.color.setRGB(...m.userData.aclara);
+}
+
+// El cristal de las botellas: se ve en los cantos y donde refleja la luz, como el de las copas; y cuanto más oscuro es, menos se transparenta
+function verCristal(s) {
+  s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
+    float canto = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 2.5);
+    vec3 N = normalize(normal);
+    float raya = smoothstep(.13, .02, abs(N.x + .50)) * smoothstep(.55, .25, abs(N.y - .08));      // el reflejo alargado de un lado, de dibujo
+    outgoingLight += raya * .55;
+    diffuseColor.a = clamp(.05 + .42 * (1. - min(vColor.r, min(vColor.g, vColor.b))) + .38 * raya + .40 * canto + 1.3 * max(totalSpecular.r, max(totalSpecular.g, totalSpecular.b)), 0., .94);
+    #include <opaque_fragment>`);
+}
+
+// La sombra blanda de debajo de cada botella. lista: x, y (hacia el jugador) y radio de cada una, desde el centro del cajón
+function huellas(lista) {
+  const L = 256, LADO = 0.62, c = Object.assign(document.createElement('canvas'), { width: L, height: L }), g = c.getContext('2d'), k = L / LADO;
+  for (let i = 0; i < lista.length; i += 3) for (const [r, fuerza] of [[1.25, 0.75], [1.9, 0.45]]) {
+    const x = L / 2 + lista[i] * k, y = L / 2 - lista[i + 1] * k, R = lista[i + 2] * r * k, d = g.createRadialGradient(x, y, R * 0.45, x, y, R);
+    d.addColorStop(0, `rgba(20,8,3,${fuerza})`); d.addColorStop(1, 'rgba(20,8,3,0)');
+    g.fillStyle = d; g.fillRect(0, 0, L, L);
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(LADO, LADO).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  m.position.y = 0.0008; m.renderOrder = -1;
+  return m;
+}
+
+// La luz que se ve alrededor de un farol encendido
+let velo;
+function halo(tam) {
+  if (!velo) {
+    const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), g = c.getContext('2d'), d = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+    for (const [u, a] of [[0, 1], [0.12, 0.62], [0.3, 0.26], [0.6, 0.07], [1, 0]]) d.addColorStop(u, `rgba(255,255,255,${a})`);
+    g.fillStyle = d; g.fillRect(0, 0, 128, 128);
+    velo = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: '#ff9a35', opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+  }
+  const s = new THREE.Sprite(velo);
+  s.scale.setScalar(tam); s.position.y = 0.15;
+  return s;
+}
+// Y lo que alumbra la pared de la que cuelga, si no tiene cerca una luz de verdad: cada una de esas le cuesta a la gráfica en toda la imagen
+function enLaPared() {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3).rotateY(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: velo.map, color: '#ff8a2a', opacity: 0.5, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.position.set(0.325, 0.1, 0);
+  return m;
 }
 
 // La polilla que sale del último cofre cuando ya no queda nada, como en la chapa de «Banca rota»
@@ -102,7 +146,7 @@ class Polilla {
 }
 
 class Puerto {
-  constructor(escena, piezas, sol, renderer) {
+  constructor(escena, piezas, sol, renderer, luces) {      // luces: las de los faroles
     Object.assign(this, { escena, piezas, sol, renderer, estorba: [], cofres: [], polilla: null });
     this.alCaer = this.alCerrar = null;                    // se llaman cuando se mueven las monedas de un cofre y cuando se cierra una tapa: es para que suenen
     escena.add(piezas);
@@ -113,13 +157,17 @@ class Puerto {
       o.castShadow = !SIN_SOMBRA.includes(m.name);
       if (m.name === 'Losas') this.losas = o;
       if (m.name === 'Laton') this.laton = Object.assign(m, { polygonOffset: true, polygonOffsetFactor: -2 });      // va incrustado en el tablero
+      if (m.name === 'Cristal botellas') Object.assign(m, { onBeforeCompile: verCristal, envMapIntensity: 2 });
       retocar(m);
     });
+    this.botellas = piezas.getObjectByName('Botellas');      // las del cajón por el que llegan las copas
+    if (this.botellas) { piezas.updateMatrixWorld(true); this.botellas.centro = this.botellas.localToWorld(V(0, 0.12, 0.20)); this.botellas.add(huellas(this.botellas.userData.huellas ?? [])); }
     for (const g of [...piezas.children]) {
       if (!PIEZA.test(g.name)) continue;
       g.rotation.reorder('YXZ');                           // para leer en rotation.y hacia dónde mira
       g.traverse(o => { if (o.isMesh) o.material.shadowSide = THREE.FrontSide; });      // las tablas son finas: que la sombra la dé su cara de fuera
       if (g.name.startsWith('Cofre')) this.cofre(g);
+      if (g.name.startsWith('Farol')) { g.add(halo(0.95)); if (g.children.some(o => o.name.includes('brazo')) && !luces.some(f => g.position.distanceTo(V(...f.sitio)) < 1)) g.add(enLaPared()); }
       if (!g.children.some(o => o.name.includes('brazo'))) this.estorba.push(g);        // los faroles colgados no estorban
     }
     this.cofres.sort((a, b) => a.hasta - b.hasta).forEach((c, i, t) => { c.desde = t[i - 1]?.hasta ?? 0; });
@@ -208,11 +256,14 @@ class Puerto {
   // Lo que se quede entre la cámara y la mesa, o lo que la cámara vaya a atravesar, desaparece mientras tanto
   apartar(camara, mira) {
     const a = camara.position, b = mira, ab = b.clone().sub(a), L = ab.lengthSq(), c = V(), p = V();
-    for (const o of this.estorba) {
-      const alto = (o.tapa ? 0.62 : 0.42) * o.scale.x, radio = (o.tapa ? 0.66 : 0.46) * o.scale.x;
-      c.copy(o.position).setY(o.position.y + alto);
+    const quita = (o, radio) => {                          // c: su centro
       const t = clamp(p.copy(c).sub(a).dot(ab) / L, 0, 0.75), d = p.copy(a).addScaledVector(ab, t).distanceTo(c);
       o.visible = d > radio * (o.visible ? 0.92 : 1.05);
+    };
+    for (const o of this.estorba) {
+      c.copy(o.position).setY(o.position.y + (o.tapa ? 0.62 : 0.42) * o.scale.x);
+      quita(o, (o.tapa ? 0.66 : 0.46) * o.scale.x);
     }
+    if (this.botellas) { c.copy(this.botellas.centro); quita(this.botellas, 0.30); }
   }
 }

@@ -26,14 +26,14 @@ Desde `juego/`: `node servidor.js` y abre http://localhost:5173/ejemplo_web/. Co
 | Colección | Qué lleva |
 |---|---|
 | Barbabola | Él, los vasos y la bola. Para ver un movimiento, pulsa su estrella en el editor NLA, en `Pirata` y en los tres `sitio_`; al exportar da igual cómo se queden |
-| Terraza | Todo lo demás. Lo que añadas o dupliques aquí sale en el juego. Los cofres, cajones, barriles y faroles iguales comparten la malla: si cambias la forma de uno, cambian todos |
+| Terraza | Todo lo demás. Lo que añadas o dupliques aquí sale en el juego. Los cofres, cajones, barriles y faroles iguales comparten la malla: si cambias la forma de uno, cambian todos. Las botellas van encima de `Cajon_5`, sujetas a él; por el centro de su tapa pasan las copas: ahí no pongas nada |
 | Loro | El loro, posado en la barandilla. Para moverlo, girarlo o cambiarle el tamaño, `Loro_esqueleto`. La postura que le pongas a sus huesos no sale: en el juego lo mueve `juego/ejemplo_web/loro.js`. El catalejo y la percha están a su lado para poder cambiarlos; el juego los pone donde tocan |
-| Luces | `Luz_mesa` (la que da sombra a las manos), `Sol` y las dos de los faroles |
+| Luces | `Luz_mesa` (la que da sombra a las manos), `Sol` y las de dos de los faroles. Los otros faroles no llevan: a los que cuelgan lejos de una, el juego les pinta el resplandor en la pared, que gasta mucho menos |
 | Camaras | `Camara_juego`, donde se sienta el jugador, y `Camara_menu`. Las dos miran a `Mira` |
 
 - El fondo (World) tiene tres números: `Fondo`, `Reflejos` y `Relleno` (la luz del cielo). La vista es `juego/assets/puerto.jpg`.
 - La propiedad `hasta` de cada cofre dice qué parte de su dinero ha perdido Barbabola cuando ese cofre se queda vacío. `reflejos`, en algunos materiales, cuánto reflejan la vista: solo se nota en el juego.
-- Lo que empieza por `Cofre`, `Cajon`, `Barril` o `Farol` desaparece cuando estorba a la cámara, y en el suelo lleva su sombra. Lo demás, no.
+- Lo que empieza por `Cofre`, `Cajon`, `Barril` o `Farol` desaparece cuando estorba a la cámara, y en el suelo lleva su sombra. Las botellas también se apartan, si tapan la mesa. Lo demás, no.
 - Las monedas de la mesa, las copas, la gente, los letreros y los efectos los pone el juego: no están aquí.
 
 No muevas la mesa, los vasos ni a Barbabola, y no cambies los nombres de los objetos, de los huesos, de los gestos (las «shape keys» de `Cabeza`, `Ojos`, `Dientes` y `Lengua`) ni de los movimientos: el juego los busca por su nombre. Si cambias la forma de las manos o de los vasos, los dedos dejarán de encajar: eso hay que recalcularlo.

@@ -1,5 +1,5 @@
 # Prepara las piezas de piezas_taller.blend para el juego y las deja en piezas_juego.blend: quita las caras que no se ven, hornea su color en una sola textura (piezas.jpg),
-# aligera las monedas y levanta la obra: suelo, muro, columna, barandilla y fachada. Al acabar llama a mesa.py y a vaso.py, que hacen la mesa y los vasos. Para llevarlas al juego: ../completo.py trae puerto --exporta.
+# aligera las monedas y levanta la obra: suelo, muro, columna, barandilla y fachada. Al acabar llama a mesa.py, vaso.py, bandera.py y botellas.py, que hacen lo que dice su nombre. Para llevarlas al juego: ../completo.py trae puerto --exporta.
 #   juego_piezas.py [rapido]      rapido: sin hornear ni texturas, para mirar las formas
 # En el juego: x a la derecha del pirata, y arriba, z hacia su espalda. Aquí: x igual, y = -z, z = y. Las piezas miran a -y, y el jugador está en +y.
 import bpy, bmesh, sys, os, math, random, time, json
@@ -63,7 +63,8 @@ if not RAPIDO:
     for o in piezas: o.location.x = 0
     M = {MADERA: final('Madera piezas', 'piezas.jpg', rug=.68, uv='horno'), HIERRO: final('Hierro piezas', 'piezas.jpg', rug=.52, metal=.45, uv='horno')}; M[NEGRO] = M[MADERA]
     for o in piezas: viste(o, M)
-c = final('Cristal farol', base=(.95, .62, .28), rug=.4, brillo=(1, .42, .10, 1.6)); cristal.data.materials.clear(); cristal.data.materials.append(c)
+c = final('Cristal farol', 'farol_luz.jpg', rug=.3); N, L = c.node_tree.nodes, c.node_tree.links; p = N['Principled BSDF']; L.new(p.inputs['Base Color'].links[0].from_socket, p.inputs['Emission Color']); L.remove(p.inputs['Base Color'].links[0]); p.inputs['Base Color'].default_value = (.02, .01, .005, 1); p.inputs['Emission Strength'].default_value = 1.      # la llama se ve sola, sin que le dé la luz
+cristal.data.materials.clear(); cristal.data.materials.append(c)
 
 # ---------- Las monedas, con menos caras y su sombra en los vértices ----------
 mo, fo = O['Monedas'], O['Monedas_fondo']; suelta(mo); suelta(fo); n1 = 22 if False else 20; me = mo.data; k = len(malla.V((0, 0, 0)))  # (cada moneda de monedas.py son 20 lados por 10 aros)
@@ -129,17 +130,11 @@ if all(os.path.exists(T + f + '.jpg') for f in ('losas', 'muro', 'fachada', 'pie
     M = {LOSA: final('Losas', 'losas.jpg', 'losas_relieve.jpg', rug=.86, fuerza=.9), SILLAR: final('Muro', 'muro.jpg', 'muro_relieve.jpg', rug=.88, fuerza=1.), PIEDRA: final('Piedra', 'piedra.jpg', rug=.85), FACHADA: final('Fachada', 'fachada.jpg', rug=.9)}
     for s in obra.material_slots: s.material = M[s.material.name.split(' (')[0]]
 
-# ---------- La bandera, con el vuelo hecho ----------
-f = Malla('Bandera'); an, al = .78, 1.05; onda = lambda u, v: .035 * math.sin(u * 9 + v * 2.2) * (.25 + v) + .02 * math.sin(u * 17 - v * 5) * v
-f.rejilla([[V(((u - .5) * an, onda(u, v) - .03, -v * al)) for u in np.linspace(0, 1, 15)][::1] for v in np.linspace(1, 0, 13)], lambda i, j: (j / 14, i / 12), 'Tela', 1.); f.tubo([(-an / 2 - .10, 0, .012), (an / 2 + .10, 0, .012)], .020, 8, MADERA); tela = f.objeto(liso=80)
-if True:
-    t = final('Tela', 'bandera.png', rug=.85); t.use_backface_culling = False; p = t.node_tree.nodes['Principled BSDF']; i = next(x for x in t.node_tree.nodes if x.type == 'TEX_IMAGE'); t.node_tree.links.new(i.outputs[1], p.inputs['Alpha'])
-    for s in tela.material_slots: s.material = t if s.material.name.startswith('Tela') else final('Palo', base=(.12, .06, .028), rug=.7)
-
 # ---------- Al juego ----------
 for o in list(O):
     if o.type != 'MESH': O.remove(o)
 tapa.location = EJE; bpy.data.orphans_purge(do_recursive=True); total = 0
 for o in O: total += tri(o); dice(f'{o.name:14} {tri(o):6} triangulos')
 dice('total', total); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=D + '/piezas_juego.blend')
-import runpy; runpy.run_path(D + '/mesa.py'); runpy.run_path(D + '/vaso.py')          # la mesa y los vasos
+import runpy
+for g in ('mesa', 'vaso', 'bandera', 'botellas'): runpy.run_path(f'{D}/{g}.py')

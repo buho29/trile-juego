@@ -34,5 +34,35 @@
   "semilla": 9,
   "pasos": 12,
   "texto": "The upper part (the sky) and the left part of this image are finished; the flat gray area is empty. Fill the gray area by continuing the scene seamlessly to the right and downwards, without changing the finished parts: the rocky green headland with palm trees ends soon in a few rocks in the water; the sandy beach with palm trees curves away and ends in a small rocky cape with low green bushes; after the cape, only open calm turquoise sea with soft small waves up to the horizon, with one tiny sailing boat far away. Along the bottom on the left, a few terracotta roofs, palm trees and gardens seen from above that give way to rocks, foam and turquoise water towards the right. The horizon is one straight level line across the whole image, exactly where the sky ends now. Same golden evening light, same turquoise water, same stylized 3D animated film look, no people, no text, no gray areas left."
+ },
+ "bandera": {
+  "modelo": "Krea 2 turbo",
+  "tamaño": [
+   896,
+   1216
+  ],
+  "semilla": 7,
+  "pasos": 8,
+  "texto": "A tall vertical hanging pirate banner made of thick deep crimson red cloth with visible coarse woven linen texture, with a worn golden embroidered border along both sides and a ragged torn bottom edge with long pointed tatters. In the middle, one big cartoon skull wearing a black eye patch on one eye and a red bandana, with two crossed bones below it, embroidered in cream ivory thread with a thin golden outline, a wide cheeky toothy grin. Flat front view, perfectly straight on, orthographic, the whole banner visible and centered with an even margin around it, top edge perfectly straight and horizontal, sides vertical. Only soft gentle vertical folds in the cloth, evenly lit, no strong shadows. Isolated on a completely plain flat medium grey background, no pole, no rope, no wall, no text, no letters. Stylized 3D animated family movie prop, Pixar style, soft sculpted shapes, rich detailed woven fabric, high quality 3D render, sharp focus."
+ },
+ "etiqueta_ron": {
+  "modelo": "Krea 2 turbo",
+  "tamaño": [
+   1024,
+   832
+  ],
+  "semilla": 11,
+  "pasos": 8,
+  "texto": "An old rectangular paper bottle label with slightly worn and burnt edges and a thick dark brown double border. In the center the single word \"RON\" in very big bold chunky hand painted dark red letters with a thin gold outline. Above the word, a small cartoon skull with crossed bones. Below the word, a small anchor between two little stars. Nothing else written. Flat front view, perfectly straight on, the whole label visible and centered with a small even margin, isolated on a completely plain flat medium grey background, no bottle. Stylized hand painted prop from a 3D animated family pirate movie, bold simple shapes that read well from far away, warm aged paper, clean ink, sharp focus."
+ },
+ "etiqueta_absenta": {
+  "modelo": "Krea 2 turbo",
+  "tamaño": [
+   1024,
+   832
+  ],
+  "semilla": 12,
+  "pasos": 8,
+  "texto": "An old rectangular pale green paper bottle label with slightly worn edges and a thin dark green ornamental border. In the center the single word \"ABSENTA\" in big bold dark green hand painted letters. Above the word, a small cute green fairy with wings. Below the word, a small sprig of wormwood leaves. Nothing else written. Flat front view, perfectly straight on, the whole label visible and centered with a small even margin, isolated on a completely plain flat medium grey background, no bottle. Stylized hand painted prop from a 3D animated family pirate movie, bold simple shapes that read well from far away, warm aged paper, clean ink, sharp focus."
  }
 }

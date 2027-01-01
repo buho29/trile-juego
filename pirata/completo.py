@@ -35,9 +35,11 @@ COSAS = [
     ('Farol', dict(x=.44, z=2.125, y=.565, giro=25, esc=.72)),                      # encima de la barandilla
     ('Farol', dict(x=-2.55, z=-1.25, y=.87, giro=10, esc=.72)),
     ('Farol', dict(x=1.267, z=1.954, y=1.62, mira=(-.618, .786), cuelga=True)),     # colgado, junto a la columna
+    ('Farol', dict(x=2.515, z=.365, y=1.62, mira=(-.618, .786), cuelga=True)),       # en el muro, al otro lado de la bandera
+    ('Farol', dict(x=3.012, z=-1.75, y=1.62, mira=(0, 1), cuelga=True)),           # en la pared de la izquierda del jugador: se ve al girar la cámara
 ]
 POSADO = dict(x=-.993, z=1.175, y=.674, giro=143.5, esc=.326)                       # el loro, en la barandilla y de cara a la mesa. y es la altura de sus huesos: las patas quedan un palmo más abajo
-PARTES = ('Obra', 'Mesa', 'Vaso', 'Cofre', 'Cofre_tapa', 'Monedas', 'Cajon', 'Barril', 'Farol', 'Farol_cristal', 'Farol_brazo', 'Farol_remate', 'Bandera')      # las piezas de piezas_juego.blend
+PARTES = ('Obra', 'Mesa', 'Vaso', 'Cofre', 'Cofre_tapa', 'Monedas', 'Cajon', 'Barril', 'Farol', 'Farol_cristal', 'Farol_brazo', 'Farol_remate', 'Bandera', 'Botellas', 'Botellas_cobre', 'Botellas_cristal')      # las piezas de piezas_juego.blend
 LEEME = '''BARBABOLA COMPLETO: lo que cambies aquí va al juego
 
 1. Cambia lo que quieras: mover, girar o agrandar una cosa, su forma, sus materiales, las luces, las cámaras o un movimiento.
@@ -49,6 +51,7 @@ DÓNDE ESTÁ CADA COSA (colecciones)
 - Barbabola: él, los vasos y la bola. Sus 13 movimientos son pistas NLA silenciadas: para ver uno, pulsa su estrella en Pirata y en los tres sitio_.
 - Terraza: todo lo demás. Los cofres, cajones, barriles y faroles iguales comparten la malla: si cambias la forma de uno, cambian todos.
   Puedes duplicar cosas o añadir otras: salen en el juego si están en esta colección.
+  Las botellas van encima de Cajon_5, sujetas a él: por el centro de su tapa pasan las copas, así que ahí no pongas nada.
 - Loro: el loro, con sus huesos. Para moverlo, girarlo o cambiarle el tamaño, usa Loro_esqueleto. La postura que le pongas aquí no sale: en el juego lo mueve loro.js.
   El catalejo y la percha están a su lado para poder cambiarlos; el juego los pone donde tocan.
 - Luces: Luz_mesa (la que da sombra a las manos), Sol y las dos de los faroles.
@@ -267,6 +270,12 @@ def loro(conserva=True):
 
 
 # ---------- Montarlo ----------
+def botellas(P, c):                                                     # encima del cajón por el que llegan las copas. Van con él: si el cajón se aparta de la cámara, ellas también
+    o = pon('Botellas', P['Botellas'], c, O['Cajon_5'])
+    o.location.z = MESA - SUELO                                         # sus huellas, para la sombra de debajo, van en la malla
+    for n in ('Botellas_cobre', 'Botellas_cristal'):
+        pon(n, P[n], c, o)
+
 def coloca(o, x=0., z=0., y=0., giro=0., mira=None, esc=1.):
     e = esc if isinstance(esc, tuple) else (esc,) * 3
     o.location, o.rotation_euler, o.scale = punto(x, SUELO + y, z), (0, 0, math.atan2(*mira) if mira else giro * RAD), (e[0], e[2], e[1])
@@ -277,7 +286,7 @@ def terraza(P):
     pon('Obra', P['Obra'], c)
     pon('Mesa', P['Mesa'], c)
     b = pon('Bandera', P['Bandera'], c)                                 # en el muro, de cara a la mesa
-    coloca(b, 2.10, 1.37, 2.50, mira=(-.786, -.618))
+    coloca(b, 2.08, 1.355, 2.62, mira=(-.786, -.618))
     for i, k in enumerate(COFRES, 1):
         o = pon(f'Cofre_{i}', P['Cofre'], c)
         o['hasta'] = k['hasta']
@@ -294,6 +303,7 @@ def terraza(P):
         coloca(o, **k)
         for q in ('cristal', *(('brazo', 'remate') if cuelga else ())) if n == 'Farol' else ():
             pon(f'{n}_{i}_{q}', P[f'Farol_{q}'], c, o)
+    botellas(P, c)
     # incrustado en el tablero, en latón: dos aros por vaso
     V, F, L = [], [], 96
     for s in 'ABC':
@@ -336,7 +346,7 @@ def camaras(baja):
     c, sc = coleccion('Camaras'), bpy.context.scene
     m = pon('Mira', None, c)
     m.location, m.empty_display_type, m.empty_display_size = punto(*MIRA), 'SPHERE', .04
-    for n, giro, alto, dist, dx, dy in (('Camara_juego', 0, .3417, 1.55, 0, baja), ('Camara_menu', .04, .19, 3.2, -.21 * 16 / 9, .04)):
+    for n, giro, alto, dist, dx, dy in (('Camara_juego', 0, .3417, 1.55, 0, baja), ('Camara_menu', .04, .19, 3.2, -.11 * 16 / 9, .04)):
         k = bpy.data.cameras.new(n)
         k.sensor_fit, k.angle, k.clip_start, k.clip_end, k.shift_x, k.shift_y = 'VERTICAL', 38 * RAD, .05, 100, dx, dy      # el juego corre un poco la imagen, para los letreros
         o, p = pon(n, k, c), dist * math.cos(alto)
@@ -452,7 +462,9 @@ def trae(que, cuales):
         mal = [c for c in cuales if c not in PARTES]
         if mal:
             raise SystemExit('no conozco: ' + ', '.join(mal) + '. Hay: ' + ', '.join(PARTES))
-        piezas(cuales or PARTES, conserva)
+        P = piezas(cuales or PARTES, conserva)
+        if 'Botellas' in P and 'Botellas' not in bpy.data.objects:
+            botellas(P, coleccion('Terraza'))
     elif que == 'pirata':
         barbabola(bpy.data.meshes['Vaso'], conserva)
     elif que == 'loro':

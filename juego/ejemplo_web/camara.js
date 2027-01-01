@@ -225,7 +225,7 @@ export class Camara {
       return c.setViewOffset(this.ancho, this.altura, this.ancho / 2 - l.x / z, this.altura / 2 - l.y / z, this.ancho / z, this.altura / z);
     }
     const estrecha = this.ancho / this.altura < 0.95;
-    c.setViewOffset(this.ancho, this.altura, (estrecha ? 0 : -0.21 * x * this.ancho) + this.corrida.lado, -(estrecha ? 0.10 : 0.04) * x * this.altura - this.baja * (1 - x) * this.altura + this.corrida.abajo, this.ancho, this.altura);
+    c.setViewOffset(this.ancho, this.altura, (estrecha ? 0 : -0.11 * x * this.ancho) + this.corrida.lado, -(estrecha ? 0.10 : 0.04) * x * this.altura - this.baja * (1 - x) * this.altura + this.corrida.abajo, this.ancho, this.altura);
   }
 
   colocar() {
