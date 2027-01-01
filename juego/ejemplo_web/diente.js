@@ -1,8 +1,8 @@
-// El diente de oro de Barbabola, y el destello que suelta al guiñar el ojo. Es uno de los dientes del modelo, pintado aquí: en el .blend es blanco, como los demás.
+// El diente de oro de Barbabola, y el destello que suelta al guiñar el ojo, al reírse y al ponerse contento (lo decide vida.js). Es uno de los dientes del modelo, pintado aquí: en el .blend es blanco, como los demás.
 import * as THREE from 'three';
 
 const PUNTOS = 114, CUAL = 2;                      // los puntos de cada diente, que en «Dientes» van uno detrás de otro, y cuál es: el colmillo de arriba, del lado del ojo que guiña
-const EMPIEZA = 0.20, DURA = 0.62;                 // segundos del guiño: el destello espera a que se vea la sonrisa
+const EMPIEZA = 0.20, DURA = 0.62;                 // segundos: el destello espera a que se vea la sonrisa
 const TAMANO = 0.06;                               // metros del centro de la estrella a sus puntas
 const DELANTE = 0.13;                              // metros que se acerca a la cámara, para que no la corten el bigote ni la nariz
 const BRILLO = 0.34;                               // la luz propia del diente, como la de los demás: a la sombra del bigote se quedaba gris
@@ -68,8 +68,8 @@ export class Diente {
     cabeza.add(this.luz);
   }
 
-  // t: segundos que lleva guiñando, o nada si no guiña. morros: cuánto junta los labios, que entonces tapan el diente
-  update(t = 0, morros = 0) {
+  // t: segundos desde que empezó el guiño, o desde que abrió la boca para reírse. morros: cuánto junta los labios, que entonces tapan el diente
+  update(t, morros) {
     const x = clamp((t - EMPIEZA) / DURA, 0, 1), k = smoothstep(x, 0, 0.22) * (1 - smoothstep(x, 0.42, 1));      // crece de golpe y se apaga más despacio
     this.u.k.value = k * (1 - smoothstep(morros, 0.12, 0.45));
     this.u.giro.value = 0.7 * x - 0.35;

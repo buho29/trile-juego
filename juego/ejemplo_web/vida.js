@@ -28,6 +28,8 @@ export const CARAS = {
   hundido: { triste: 1, pena: 1, cae: 1 },
 };
 
+// Lo que hace destellar el diente de oro: cuántos segundos se espera a que lo enseñe. Al guiñar, enseguida
+const DESTELLA = { guinoTuerto: 0, rie: 1.4, contento: 2 };
 const onda = (t, dura, sube = 0.14) => smoothstep(t, 0, dura * sube) * (1 - smoothstep(t, dura * 0.62, dura));
 // Movimientos cortos. o: lo que se suma (radianes): giro, baja y ladea, de la cabeza; pecho (hacia delante) y hombros; cara, gestos de más. Devuelve cuánto va
 // de la cara, de 0 a 1; cara: la que pone en vez de esa
@@ -52,8 +54,8 @@ const MOVIMIENTOS = {
     return k;
   } },
   guino: { dura: 0.55, hace(t, o) { const k = smoothstep(t, 0, 0.07) * (1 - smoothstep(t, 0.26, 0.42)), s = onda(t, 0.55); o.baja += 0.06 * s; o.ladea += 0.05 * s; Object.assign(o.cara, { cierraR: k, guina: 0.3 * k, sonrieR: 0.9 * s, cejaL: 0.35 * s }); } },
-  // Con un parche en el otro ojo, cerrar el que se le ve parece un parpadeo: lo acompaña de media sonrisa. Está escrito para el ojo derecho; si es el que lleva tapado, suma() le da la vuelta
-  guinoTuerto: { dura: 1.0, hace(t, o) { const k = smoothstep(t, 0.08, 0.16) * (1 - smoothstep(t, 0.42, 0.56)), s = onda(t, 1.0); o.baja += 0.04 * s; o.ladea += 0.12 * s; Object.assign(o.cara, { cierraR: k, guina: 0.35 * k, sonrieR: 1.1 * s, sonrieL: 0.3 * s, dientes: 0.55 * s, cejaL: 0.8 * s }); } },
+  // Con un parche en el otro ojo, cerrar el que se le ve parece un parpadeo: lo acompaña de media sonrisa, y levanta la barbilla para que el bigote no tape el diente de oro. Está escrito para el ojo derecho; si es el que lleva tapado, suma() le da la vuelta
+  guinoTuerto: { dura: 1.0, hace(t, o) { const k = smoothstep(t, 0.08, 0.16) * (1 - smoothstep(t, 0.42, 0.56)), s = onda(t, 1.0); o.baja -= 0.10 * s; o.ladea += 0.12 * s; Object.assign(o.cara, { cierraR: k, guina: 0.35 * k, sonrieR: 1.1 * s, sonrieL: 0.3 * s, dientes: 0.55 * s, cejaL: 0.8 * s }); } },
   resopla: { dura: 1.5, cara: { morros: 0.9, infla: 1, cejaL: 0.5, cejaR: 0.5, cierraL: 0.35 }, hace(t, o) { const k = onda(t, 1.5, 0.25); o.pecho += 0.05 * k; o.hombros -= 0.06 * k; o.baja += 0.10 * k; Object.assign(o.cara, { morros: 0.9 * k, abre: 0.12 * k, cejaL: 0.5 * k, cejaR: 0.5 * k, cierraL: 0.35 * k, cierraR: 0.35 * k }); return k; } },
   avisa: { dura: 0.8, cara: { cejaL: 1, cejaR: 1, ojazo: 0.5 }, hace(t, o) { const k = onda(t, 0.8); o.pecho += 0.05 * k; o.baja -= 0.05 * k; o.cara.cejaL = 0.7 * k; o.cara.cejaR = 0.7 * k; return k; } },
 };
@@ -76,6 +78,7 @@ export class Vida {
     this.puesta = null;                             // cara de ahora: { cual, queda }
     this.fuerza = Object.fromEntries(GESTOS.map(g => [g, 0]));
     this.haciendo = [];                             // movimientos en marcha: { cual, t }
+    this.brillo = { falta: 0, t: 9 };                // el destello del diente: lo que aún puede tardar en enseñarlo, y cuánto hace que empezó
     this.mirada = { a: 'tu', queda: 1.5, manda: false };
     this.cuello = { giro: 0, baja: 0, vg: 0, vb: 0 };      // lo que ha girado la cabeza, y a qué velocidad
     this.ojos = { giro: 0, baja: 0 };
@@ -97,8 +100,17 @@ export class Vida {
   }
 
   // ---------- Lo que se le puede pedir ----------
-  poner(cual, segundos = 2) { this.puesta = { cual, queda: segundos }; }
-  hacer(cual) { if (cual === 'guino' && this.e.suyo.tuerto) cual = 'guinoTuerto'; this.haciendo = this.haciendo.filter(h => h.cual !== cual).concat({ cual, t: 0 }); }
+  poner(cual, segundos = 2) { this.puesta = { cual, queda: segundos }; this.destellar(cual); }
+  hacer(cual) {
+    if (cual === 'guino' && this.e.suyo.tuerto) cual = 'guinoTuerto';
+    this.haciendo = this.haciendo.filter(h => h.cual !== cual).concat({ cual, t: 0 });
+    this.destellar(cual);
+  }
+  destellar(cual) {
+    if (!(cual in DESTELLA)) return;
+    this.brillo = { falta: DESTELLA[cual], t: DESTELLA[cual] ? 9 : 0 };
+    if (cual !== 'rie' && this.mirada.a !== 'gancho') this.mirar('tu', 1.2);      // si mira a la mesa, el bigote tapa el diente. Al reírse ya levanta la cabeza, y al compinche le guiña a él
+  }
   mirar(a, segundos = 1) { this.mirada = { a, queda: segundos, manda: true }; }
   // Dice algo. La promesa se cumple al acabar; si dice otra cosa antes, la primera se corta
   hablar(texto) {
@@ -109,7 +121,7 @@ export class Vida {
   }
   callar() { const v = this.voz; this.voz = null; if (v) { this.alHablar(''); v.ok(); } }
   // Vuelve a su ser
-  calmar() { this.callar(); this.puesta = null; this.haciendo = []; this.mirada = { a: 'tu', queda: 0.5, manda: false }; }
+  calmar() { this.callar(); this.puesta = null; this.haciendo = []; this.brillo = { falta: 0, t: 9 }; this.mirada = { a: 'tu', queda: 0.5, manda: false }; }
 
   // ---------- En cada fotograma ----------
   deshacer() {
@@ -182,6 +194,7 @@ export class Vida {
     if (m.queda > 0) return;
     const x = random(), otra = { mezcla: ['vasos', 0.80, 'tu', 0.45], pregunta: ['tu', 0.74, 'vasos', 0.9], copa: ['copa', 0.6, 'tu', 1.2], quieto: ['vasos', 1, 'vasos', 1], espera: ['tu', 0.80, 'lejos', 0.9], menu: ['tu', 0.72, 'lejos', 1.2] }[this.estado];
     if (this.estado === 'menu' && random() < 0.30) this.hacer(['guino', 'guino', 'resopla', 'asiente'][Math.floor(random() * 4)]);      // que no se aburra esperándote
+    if (this.mirada !== m) return;                   // ha guiñado, y te mira a ti
     const a = x < otra[1] ? otra[0] : otra[2];
     if (a === 'lejos') this.lejos = V(entre(-1.5, 1.5), entre(-0.35, 0.35), -1.4);
     this.mirada = { a, queda: a === otra[0] ? entre(1.1, 3.2) : otra[3] * entre(0.8, 1.5), manda: false };
@@ -252,10 +265,11 @@ export class Vida {
     if (this.puesta && (this.puesta.queda -= dt) <= 0) this.puesta = null;
     for (const g in o.cara) meta[g] = max(abs(meta[g] ?? 0), abs(o.cara[g])) === abs(o.cara[g]) ? o.cara[g] : meta[g];
     if (this.trile.soplo) Object.assign(meta, { morros: 1, infla: 1 });
-    const guino = this.haciendo.find(h => h.cual === 'guinoTuerto')?.t;      // segundos que lleva guiñando
+    const b = this.brillo;
+    b.t += dt;
     if (this.voz) {
       const [abre, morros, estira] = this.voz.boca(this.voz.t);
-      meta.abre = abre * 1.05 + 0.25 * (meta.abre ?? 0); meta.morros = morros * (1 - 0.8 * onda(guino ?? 0, 1)); meta.dientes = max(meta.dientes ?? 0, 0.30 * estira);
+      meta.abre = abre * 1.05 + 0.25 * (meta.abre ?? 0); meta.morros = morros * (1 - 0.8 * onda(b.t, 1)); meta.dientes = max(meta.dientes ?? 0, 0.30 * estira);
       for (const l of ['sonrieL', 'sonrieR']) meta[l] = (meta[l] ?? 0) * 0.7 + 0.28 * estira;
     }
     // los párpados siguen a los ojos: al mirar abajo, bajan
@@ -271,7 +285,8 @@ export class Vida {
     for (const l of ['cierraL', 'cierraR']) sale[l] = clamp(max(this.fuerza[l] + entorna, cierra), -0.2, 1);
     this.repartir(sale);
     this.cara.poner(sale);
-    this.diente.update(guino, sale.morros);
+    if (b.falta > 0 && (b.falta -= dt, sale.rie > 0.25 && sale.morros < 0.12 && abs(this.cuello.vb) < 0.3)) Object.assign(b, { falta: 0, t: 0.1 });      // ya ha abierto la boca y levantado la cabeza
+    this.diente.update(b.t, sale.morros);
   }
 
   // Las bocas enteras llevan ya dentro la sonrisa, los dientes y lo que se abren: donde manda una, las demás le dejan sitio
