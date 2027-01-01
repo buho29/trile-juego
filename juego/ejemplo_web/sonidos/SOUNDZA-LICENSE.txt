@@ -1,10 +1,10 @@
 ESTOS SONIDOS NO VAN CON LA LICENCIA DE ESTE REPOSITORIO / THESE SOUNDS ARE NOT UNDER THIS REPOSITORY'S LICENSE
 
-Los sonidos de esta carpeta (y los .wav de pirata/voz/, pirata/voz/loro/ y pirata/loro-triverse/voces/) son de Soundza y conservan su propia licencia: https://soundza.com/license
+Los sonidos de esta carpeta (y los de pirata/voz/, pirata/voz/loro/ y pirata/loro-triverse/voces/) son de Soundza y conservan su propia licencia: https://soundza.com/license
 Quien los reciba con este repositorio solo puede usarlos como parte de este juego, incluidas sus copias, forks y versiones modificadas. No se pueden usar por su cuenta ni en otros proyectos, ni repartir sueltos, ni usar para entrenar modelos de IA.
 Los marcados [AI-generated] están hechos con la IA de Soundza y siguen el apartado 3.1 de sus condiciones: https://soundza.com/terms
 
-The sounds in this folder (and the .wav files in pirata/voz/, pirata/voz/loro/ and pirata/loro-triverse/voces/) come from Soundza and keep their own license: https://soundza.com/license
+The sounds in this folder (and those in pirata/voz/, pirata/voz/loro/ and pirata/loro-triverse/voces/) come from Soundza and keep their own license: https://soundza.com/license
 Anyone who gets them from this repository may use them only as part of this game, including builds, forks and mods of it. They may not be used on their own or in other projects, redistributed as standalone files, or used to train AI models.
 Those marked [AI-generated] were made with Soundza's AI tools and follow Section 3.1 of its terms: https://soundza.com/terms
 
@@ -60,3 +60,9 @@ Y estos, para el loro (los enlaces caducan el 01-05-2027):
 - gorjeo.mp3 — https://soundza.com/g/cmycz85az001502qc8rfx4ibz [AI-generated]
 - graznido1.mp3 — https://soundza.com/g/cmycz82at000u02qcwj607y4t [AI-generated]
 - graznido2.mp3 — https://soundza.com/g/cmycz8acx001h02qcdjgf543j [AI-generated]
+
+Muestras de pirata/loro-triverse/voces/in/ que son del catálogo (las demás de esa carpeta están generadas con la IA de Soundza [AI-generated]):
+- a3.mp3 — "Pigeon Flapping Wings 6" — https://soundza.com/sound/pigeon-flapping-wings-6
+- a4.mp3 — "Pigeon Flapping Wings 12" — https://soundza.com/sound/pigeon-flapping-wings-12
+- g7.mp3 — "Short Startled Parrot Squawk" — https://soundza.com/sound/short-startled-parrot-squawk [AI-generated]
+- g8.mp3 — "Sun Conure Loud Piercing Screech" — https://soundza.com/sound/sun-conure-loud-piercing-screech [AI-generated]

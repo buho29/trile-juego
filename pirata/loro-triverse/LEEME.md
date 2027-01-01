@@ -12,4 +12,4 @@ Los pasos intermedios del loro, desde el modelo de [Triverse](https://triverse.a
 | `guiones/` | Los primeros guiones. Están para consultarlos: los que funcionan son los de `../puerto/loro/` |
 | `voces/` | Las muestras de voz, graznidos, gorjeos y alas entre las que se eligió |
 
-El loro está hecho a partir de un modelo creado con Triverse (IA), licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modificado. Los sonidos de `voces/` están hechos con la IA de [Soundza](https://soundza.com) y no van con la licencia de este repositorio: sus condiciones están en [`SOUNDZA-LICENSE.txt`](../../juego/ejemplo_web/sonidos/SOUNDZA-LICENSE.txt).
+El loro está hecho a partir de un modelo creado con Triverse (IA), licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modificado. Los sonidos de `voces/` son de [Soundza](https://soundza.com), casi todos hechos con su IA, y no van con la licencia de este repositorio: sus condiciones están en [`SOUNDZA-LICENSE.txt`](../../juego/ejemplo_web/sonidos/SOUNDZA-LICENSE.txt).
