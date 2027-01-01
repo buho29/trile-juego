@@ -14,9 +14,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--laton);outline-offset:3px}
 
-/* Viñeta: oscurece los bordes para que el marcador se lea sobre cualquier vista */
-#sombra{position:fixed;inset:0;pointer-events:none;z-index:1;
-  background:linear-gradient(#0c1517b0,#0c151700 24%),radial-gradient(120% 95% at 50% 46%,#0c151700 52%,#0c1517c4)}
+/* Oscurece el fondo del menú y de la cuenta. Jugando no está: la viñeta de siempre se dibuja en el lienzo (vineta.js), que aquí bajaba los fps */
+#sombra{position:fixed;inset:0;pointer-events:none;z-index:1}
 #sombra::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .8s ease;
   background:linear-gradient(90deg,#0c1517f0 4%,#0c1517b8 34%,#0c151700 68%)}
 [data-pantalla=menu] #sombra::after,[data-pantalla=carga] #sombra::after{opacity:1}
@@ -329,7 +328,6 @@ kbd{font:inherit;font-weight:700;color:var(--marfil);background:#0c1517;border-r
 
 @media (max-width:700px),(max-aspect-ratio:4/5){
   #creditos dl{display:block}#creditos dt{margin-top:12px}#creditos dd{margin-top:2px}
-  #sombra{background:linear-gradient(#0c1517e8 4%,#0c1517a0 17%,#0c151700 34%),radial-gradient(130% 95% at 50% 50%,#0c151700 55%,#0c1517b0)}
   #sombra::after{background:linear-gradient(#0c1517e6 6%,#0c151700 46%,#0c151700 58%,#0c1517f2 88%)}
   #menu{left:0;right:0;width:auto;padding:0 26px;top:max(7vh,env(safe-area-inset-top));bottom:max(6vh,env(safe-area-inset-bottom));transform:none;justify-items:center;text-align:center;grid-template-rows:auto auto 1fr auto auto}
   [data-pantalla=juego] #menu{transform:translateY(-30px)}

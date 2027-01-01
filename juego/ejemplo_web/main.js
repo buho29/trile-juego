@@ -17,6 +17,7 @@ import { CHAPAS, comoSeGana, esNuevo, ganados } from './logros.js';
 import { planear, queSorpresa, cuantoEstorba, donde } from './mezcla.js';
 import { Dev } from './dev.js';
 import { Aviso } from './aviso.js';
+import { Vineta } from './vineta.js';
 import { tutorial } from './tutorial.js';
 import { Efectos } from './efectos.js';
 import { Copas, COPAS } from './copas.js';
@@ -33,10 +34,11 @@ const velocidad = n => Math.min(AJUSTES.velocidad + (n - 1) * AJUSTES.porNivel, 
 const cambiosDe = n => Math.round(AJUSTES.cambios + (n - 1) * AJUSTES.cambiosPorNivel);
 const azar = lista => lista[Math.floor(Math.random() * lista.length)];
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+// El lienzo, opaco: three lo pide siempre transparente, y entonces el navegador lo mezcla con el fondo en cada fotograma. Si no se puede, que lo intente three y dé su error
+const lienzo = document.createElement('canvas'), renderer = new THREE.WebGLRenderer({ canvas: lienzo, context: lienzo.getContext('webgl2', { alpha: false }) ?? undefined, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-document.body.prepend(renderer.domElement);
-const lienzo = renderer.domElement, sonido = new Sonido();
+document.body.prepend(lienzo);
+const sonido = new Sonido();
 const camara = new THREE.PerspectiveCamera(38, 1, 0.05, 20);
 const control = new Camara(camara, lienzo);   // se puede mover siempre, también mientras mezcla
 const ajustar = () => { renderer.setSize(innerWidth, innerHeight); control.encajar(innerWidth, innerHeight); };
@@ -1251,8 +1253,13 @@ addEventListener('keydown', e => {
   e.preventDefault();
 });
 control.limpia = e => efectos.sorpresa?.abierta !== false && efectos.limpias(e) < 0.5;
-const aviso = new Aviso(renderer, [arte('pirata/tablero.webp'), arte('pirata/tabla.webp')]), apostando = document.getElementById('apostar');
-const dibujar = (dt = 0) => { efectos.dibujar(escena, camara, dt); aviso.dibujar(ahora, ui, apostando); catalejo.dibujar(dt); };
+const aviso = new Aviso(renderer, [arte('pirata/tablero.webp'), arte('pirata/tabla.webp')]), vineta = new Vineta(renderer), apostando = document.getElementById('apostar');
+function dibujar(dt = 0) {
+  efectos.dibujar(escena, camara, dt);
+  aviso.dibujar(ahora, ui, apostando);
+  if (!ui.repitiendo) vineta.dibujar();         // en la repetición solo importan las manos
+  catalejo.dibujar(dt);
+}
 addEventListener('resize', () => { if (parado) dibujar(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { pausar(); sonido.dormir(true); }
@@ -1349,7 +1356,7 @@ function siToca(t) {
 }
 pintar();
 vida.estado = 'menu';
-await efectos.primerDibujo(escena, camara, [aviso, catalejo], u => avanza(u, u > 0.5 ? 'Escondiendo la bola…' : undefined));
+await efectos.primerDibujo(escena, camara, [aviso, vineta, catalejo], u => avanza(u, u > 0.5 ? 'Escondiendo la bola…' : undefined));
 await catalejo.preparar();
 fotograma(performance.now());                 // con la barra aún puesta: el menú sale con todo dibujado
 contados = desde = 0;

@@ -108,7 +108,7 @@ export class Sonido {
       n.playbackRate.value = 0.94 + Math.random() * 0.12;      // los tres vasos, que no suenen iguales
       n.connect(filtro).connect(g).connect(pan).connect(this.canales.efectos);
       n.start(0, MARGEN + Math.random() * VUELTAS[de]);
-      this.roces[s] = { filtro, g, pan };
+      this.roces[s] = { filtro, g, pan, suena: false, t: 0 };
     }
     this.fondo(!this.dormido, 0.5);
   }
@@ -152,10 +152,14 @@ export class Sonido {
   roce(s, velocidad, lado) {
     const r = this.roces[s];
     if (!r) return;
-    const { db, claro = 1600 } = ROCES[s], t = this.ctx.currentTime, x = Math.min(velocidad, 2.5);
-    r.g.gain.setTargetAtTime(x < 0.02 ? 0 : fuerza(db) * Math.sqrt(x), t, 0.025);
-    r.filtro.frequency.setTargetAtTime(claro + 2600 * x, t, 0.03);
-    r.pan.pan.setTargetAtTime(Math.max(-0.7, Math.min(0.7, lado)), t, 0.03);
+    const { db, claro = 1600 } = ROCES[s], t = this.ctx.currentTime, x = Math.min(velocidad, 2.5), suena = x >= 0.02;
+    // Cada orden al audio le cuesta al navegador: en silencio no hace falta ninguna, y en marcha sobra con 60 por segundo
+    if (suena === r.suena && (!suena || t - r.t < 1 / 60)) return;
+    const tarda = r.suena ? 0.03 : 0.002;            // al empezar, ya en su sitio
+    Object.assign(r, { suena, t });
+    r.g.gain.setTargetAtTime(suena ? fuerza(db) * Math.sqrt(x) : 0, t, 0.025);
+    r.filtro.frequency.setTargetAtTime(claro + 2600 * x, t, tarda);
+    r.pan.pan.setTargetAtTime(Math.max(-0.7, Math.min(0.7, lado)), t, tarda);
   }
 
   // Suena una grabación. cuando: dentro de cuántos segundos; f: 1 es su volumen; tono: 1 es el suyo; lado: de -1 (izquierda) a 1
