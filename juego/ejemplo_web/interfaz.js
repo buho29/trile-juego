@@ -48,6 +48,7 @@ export const ui = {
     if (tono) a.classList.add(tono);
     escribe($('texto'), titulo);
     a.classList.toggle('largo', titulo.replace(/\{.*\}/, '').length > (titulo.includes('{') ? 16 : 28));
+    if (titulo) a.style.setProperty('--nivel', `${Math.ceil(document.querySelector('.rango').getBoundingClientRect().right) + 14}px`);      // hasta dónde llega el cartel del nivel, que crece con las chapas: para no pisarlo
     this.detallar(detalle);
     if (titulo) reinicia(a, 'entra');
   },
