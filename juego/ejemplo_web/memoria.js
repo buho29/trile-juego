@@ -14,6 +14,13 @@ if (location.protocol === 'file:') try {
 } catch { /* sin almacenamiento */ }
 const delModo = clave => clave === 'facil' ? SUYO + 'dinero' : `${SUYO}dinero.${clave}`;       // el de antes de haber modos era del que ahora es fácil
 export const VERSION = 1;                             // de la partida guardada: si cambia lo que lleva dentro, súbela y las viejas no se usan
+// Antes invitaba a cerveza, y ahora a ron: en una partida guardada de entonces, se cambia una cosa por otra
+function conRon(p) {
+  const ron = k => k === 'cerveza' ? 'ron' : k;
+  if (Array.isArray(p?.copas)) p.copas = p.copas.map(ron);
+  if (p?.trago) p.trago.clave = ron(p.trago.clave);
+  return p;
+}
 const sirve = p => p?.v === VERSION && [p.nivel, p.rondas, p.comodines, p.racha, p.dinero, p.banca, p.apuesta, p.cuentas?.empezo].every(n => Number.isFinite(n) && n >= 0)
   && p.copas.every(k => k in COPAS) && (!p.trago || p.trago.clave in COPAS) && p.corro.gente.every(g => g.clave in GENTE);
 // Lo que falta en una partida guardada antes de que hubiera logros, y los que ya no existan
@@ -35,7 +42,7 @@ export const guarda = {
   ver() { try { localStorage.setItem('trile.tutorial', '1'); } catch { /* sin almacenamiento */ } },
   get explicadas() { try { return (localStorage.getItem('trile.explicadas') ?? '').split(','); } catch { return []; } },
   explicar(claves) { try { localStorage.setItem('trile.explicadas', [...claves].join()); } catch { /* sin almacenamiento */ } },
-  get partida() { try { const p = JSON.parse(localStorage.getItem(SUYO + 'partida')); return sirve(p) ? alDia(p) : null; } catch { return null; } },      // la que dejaste a medias
+  get partida() { try { const p = conRon(JSON.parse(localStorage.getItem(SUYO + 'partida'))); return sirve(p) ? alDia(p) : null; } catch { return null; } },      // la que dejaste a medias
   set partida(p) { try { if (p) localStorage.setItem(SUYO + 'partida', JSON.stringify(p)); else localStorage.removeItem(SUYO + 'partida'); } catch { /* sin almacenamiento */ } },
   get logros() { try { return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(SUYO + 'logros')) ?? {}).filter(([k, m]) => k in CHAPAS && CLAVES.includes(m))); } catch { return {}; } },      // { clave: el modo más difícil en el que lo tienes }
   set logros(l) { try { if (l) localStorage.setItem(SUYO + 'logros', JSON.stringify(l)); else localStorage.removeItem(SUYO + 'logros'); } catch { /* sin almacenamiento */ } },

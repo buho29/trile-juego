@@ -12,9 +12,9 @@ const suave = x => { x = Math.min(Math.max(x, 0), 1); return x * x * x * (10 - 1
 // boton y brindis: lo que pone en el botón y lo que se lee al aceptar. volcado: grados que se inclina en la boca. lejos: lo que se queda antes de la boca. sorbo y coge: cómo suena, en sonido.js
 const CORTO = { fuera: [[0, 0], [0.0300, 0], [0.0315, 0.002], [0.0325, 0.022], [0.0328, 0.050]], dentro: [[0.0275, 0.007], [0.0295, 0.010], [0.0307, 0.024], [0.0310, 0.050]] };
 export const COPAS = {
-  cerveza: { nombre: 'una cerveza', lleno: 0.108, espuma: 0.022, deEspuma: ['#f3dfb0', '#fffaf0'], liquido: ['#c26a08', '#f0a52a'], brilla: 0.34,
-    fuera: [[0, 0], [0.029, 0], [0.0305, 0.002], [0.0325, 0.030], [0.0345, 0.062], [0.0375, 0.100], [0.0390, 0.136]],
-    dentro: [[0.0280, 0.010], [0.0305, 0.030], [0.0325, 0.062], [0.0355, 0.100], [0.0372, 0.136]] },
+  ron: { nombre: 'un ron', lleno: 0.060, espuma: 0, liquido: ['#451b03', '#a85f0e'], brilla: 0.26,
+    fuera: [[0, 0], [0.0305, 0], [0.0325, 0.002], [0.0338, 0.030], [0.0352, 0.062], [0.0366, 0.094]],
+    dentro: [[0.0270, 0.013], [0.0300, 0.0155], [0.0318, 0.034], [0.0334, 0.062], [0.0350, 0.094]] },
   chupitos: { nombre: 'un chupito', lleno: 0.056, espuma: 0, liquido: ['#b9791c', '#e2ab45'], brilla: 0.30,
     fuera: [[0, 0], [0.0305, 0], [0.0320, 0.002], [0.0335, 0.020], [0.0350, 0.045], [0.0365, 0.070]],
     dentro: [[0.0270, 0.019], [0.0300, 0.022], [0.0325, 0.045], [0.0347, 0.070]] },

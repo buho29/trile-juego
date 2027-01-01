@@ -53,7 +53,7 @@ export const AJUSTES = {
 //   luz        cuánto deslumbra la luz
 //   gris       cuánto se apagan los colores
 export const INVITACIONES = {
-  cerveza: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, paga: 2, balanceo: 1.4, vueltas: 10, doble: 0.1, borroso: 0.6, rastro: 0.1 },
+  ron: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, paga: 2, balanceo: 1.4, vueltas: 10, doble: 0.1, borroso: 0.6, rastro: 0.1 },
   chupitos: { sale: 1, fuerza: 0.5, sube: 0.1, rondas: 1, comodines: 1, paga: 2, balanceo: 0.3, vueltas: 30, doble: 0.1, borroso: 0.6, rastro: 0.06 },
   absenta: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, paga: 2, ondas: 0.5, fantasmas: 0.4, verde: 0.7, luz: 0.1 },
   cafe: { sale: 1, fuerza: 0.5, sube: 0.15, rondas: 1, comodines: 1, paga: 2, temblor: 0.2, latido: 0.2, borroso: 0.6, tunel: 0.65 },

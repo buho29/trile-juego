@@ -48,7 +48,7 @@ const colocon = (o, f, t, b) => {
 
 // receta(o, f, t, b): o, los ingredientes de este fotograma; f, la fuerza (0 a 1); t, segundos desde que empezó
 export const EFECTOS = {
-  cerveza: { grupo: 'Bebidas', nombre: 'Cerveza', nota: 'Todo se balancea, se ve algo doble y los bordes se emborronan.', receta: colocon },
+  ron: { grupo: 'Bebidas', nombre: 'Ron', nota: 'Todo se balancea, se ve algo doble y los bordes se emborronan.', receta: colocon },
   chupitos: { grupo: 'Bebidas', nombre: 'Chupitos', nota: 'La sala da vueltas. Al 100 % llega a ponerse boca abajo.', receta: colocon },
   absenta: { grupo: 'Bebidas', nombre: 'Absenta', nota: 'Salen vasos que no existen y se cruzan con los de verdad. Y todo se ve verde.', receta: colocon },
   cafe: { grupo: 'Bebidas', nombre: 'Café', nota: 'Te tiembla el pulso y la vista late con el corazón.', receta: colocon },
@@ -59,7 +59,7 @@ export const EFECTOS = {
 
   humo: { grupo: 'En el bar', nombre: 'Humo', nota: 'Nubes de humo de puro pasan por encima de la mesa.',
     receta(o, f) { o.humo = max(o.humo, f); } },
-  salpicadura: { grupo: 'En el bar', nombre: 'Salpicadura', nota: 'Te tiran una cerveza encima: las gotas resbalan y deforman lo de detrás.',
+  salpicadura: { grupo: 'En el bar', nombre: 'Salpicadura', nota: 'Te tiran un vaso de ron encima: las gotas resbalan y deforman lo de detrás.',
     receta(o, f) { o.gotas = max(o.gotas, f); } },
   gafas: { grupo: 'En el bar', nombre: 'Gafas rotas', nota: 'Cada trozo de cristal enseña la mesa un poco movida.',
     receta(o, f) { o.grieta = max(o.grieta, f); } },
@@ -142,7 +142,7 @@ vec4 gotas_(vec2 p, float n, float semilla, float cuantas) {
   float reguero = smoothstep(R * .42, R * .15, abs(d.x)) * smoothstep(0., .2, d.y) * smoothstep(1.1, .3, d.y) * .5;     // la marca que deja por encima
   return vec4(-d / n * (1.5 * dentro * k + .5 * reguero), max(dentro, reguero), dentro * (.8 * smoothstep(.22, .05, length(d / R - vec2(-.32, .34))) + .35 * smoothstep(.55, .95, k) * smoothstep(.1, -.8, d.y / R) - .22 * smoothstep(.75, 1., k)));
 }
-// La cerveza que escurre por delante. xy: cuánto deforma; z: si la hay; w: espuma del borde
+// El ron que escurre por delante. xy: cuánto deforma; z: si lo hay; w: el borde, donde brilla
 vec4 cortina(vec2 p) {
   vec2 c = p * vec2(2.6, 1.0) + vec2(0., t * .10), e = vec2(.03, 0.);
   float h = nube(c), corte = .66 - .20 * gotas, hay = smoothstep(corte, corte + .035, h);
@@ -186,8 +186,8 @@ void main() {
   }
   c = mix(c, vec3(gris_ * .55, gris_ * 1.25, gris_ * .5) + c * vec3(.15, .3, .1), min(verde, 1.));
   if (gotas > 0.) {
-    c = mix(c, c * vec3(1.05, .78, .30) + vec3(.16, .085, .008), max(cae.z * .85, agua.z * .55));
-    c = mix(c, vec3(.78, .66, .43), cae.w * .8) + agua.w * vec3(.60, .54, .42);
+    c = mix(c, c * vec3(.95, .60, .26) + vec3(.10, .042, .006), max(cae.z * .85, agua.z * .55));
+    c = mix(c, vec3(.62, .36, .14), cae.w * .45) + agua.w * vec3(.60, .50, .36);
   }
   if (grieta > 0.) {
     float raya = smoothstep(.0030 * (.35 + ruido(p * 9.)), .0003, roto.z) * (.35 + .65 * ruido(p * 21. + 4.)) * min(grieta * 2., 1.);
