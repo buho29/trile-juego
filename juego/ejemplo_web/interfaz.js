@@ -235,18 +235,23 @@ export const ui = {
   },
 
   // ---------- Repetición ----------
-  // Fundido de cámara vieja: a los 0,19 segundos no se ve nada, y es cuando hay que cambiar la imagen
-  corte() { reinicia($('corte'), 'corta'); },
+  // El catalejo y el loro los dibuja catalejo.js; aquí van las letras. loro: 'mira', con los textos arriba, o 'cuenta', con los textos en su bocadillo. null: se acabó
   repitiendo: false,
-  camara(nombre) {
-    this.repitiendo = !!nombre;
-    document.body.classList.toggle('repite', this.repitiendo);
-    document.body.classList.toggle('techo', !!nombre?.includes('TECHO'));
-    $('camara').hidden = !nombre;
-    if (!nombre) { this.marcas([]); return; }
-    const d = new Date(), dos = n => String(n).padStart(2, '0');
-    $('cam-nombre').textContent = nombre;
-    $('cam-hora').textContent = `${dos(d.getDate())}-${dos(d.getMonth() + 1)}-${d.getFullYear()}  ${dos(d.getHours())}:${dos(d.getMinutes())}:${dos(d.getSeconds())}`;
+  repetir(loro) {
+    this.repitiendo = !!loro;
+    document.body.classList.toggle('repite', !!loro);
+    document.body.classList.toggle('habla-loro', loro === 'cuenta');
+    this.chivar('');
+    this.marcas([]);
+  },
+  // Lo que te dice el loro. Sin texto, se quita
+  chivar(...textos) {
+    const l = $('loro');
+    l.style.animationDelay = l.hidden ? '.3s' : '0s';      // la primera vez, cuando ya se ha asomado
+    l.hidden = !textos[0];
+    if (l.hidden) return;
+    l.replaceChildren(...textos.map(t => { const p = document.createElement('p'); escribe(p, t); return p; }));
+    reinicia(l, 'dice');
   },
   // Círculos de rotulador que siguen a un punto de la sala: [{ punto(), radio (metros), clase, dibuja, letra }]
   marcas(lista) {
@@ -254,21 +259,23 @@ export const ui = {
       const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       p.setAttribute('d', TRAZO); p.setAttribute('pathLength', '1');
       g.setAttribute('class', `${m.clase}${m.dibuja ? ' dibuja' : ''}`);
+      g.setAttribute('visibility', 'hidden');        // hasta que esté en su sitio, en el fotograma siguiente: si no, se vería un instante en la esquina
       g.append(p);
       let t = null;
-      if (m.letra) { t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.textContent = m.letra; g.append(t); }
+      if (m.letra) { t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.textContent = m.letra; t.setAttribute('dy', '1.15em'); g.append(t); }
       return { ...m, g, p, t };
     });
     $('rotulador').replaceChildren(...this.marcadas.map(m => m.g));
   },
   marcadas: [],
-  // proyecta(punto): { x, y, metro (píxeles que mide ahí un metro) }
-  situarMarcas(proyecta) {
+  // proyecta(punto): { x, y, metro (píxeles que mide ahí un metro) }. trazo: lo gorda que es la raya, en píxeles
+  situarMarcas(proyecta, trazo) {
     for (const m of this.marcadas) {
       const { x, y, metro } = proyecta(m.punto()), r = m.radio * metro;
       m.p.setAttribute('transform', `translate(${x} ${y}) scale(${r})`);
-      m.p.setAttribute('stroke-width', 6 / r);
-      if (m.t) { m.t.setAttribute('x', x); m.t.setAttribute('y', y + r + 26); }
+      m.p.setAttribute('stroke-width', trazo / r);
+      if (m.t) { m.t.setAttribute('x', x); m.t.setAttribute('y', y + r); }
+      if (!m.puesta) { m.puesta = true; m.g.removeAttribute('visibility'); }
     }
   },
 

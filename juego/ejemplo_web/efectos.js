@@ -316,12 +316,12 @@ export class Efectos {
 
   // ---------- Al abrir el juego ----------
   // El primer dibujo, a trozos: de una vez, la página se quedaba parada de dos a seis segundos. Primero los programas, luego las imágenes y después cada cosa sola.
-  // avance: se le dice por dónde va, de 0 a 1
-  async primerDibujo(escena, camara, aviso, avance) {
+  // encima: lo que se dibuja sobre la escena, cada cosa con su escena y su camara. avance: se le dice por dónde va, de 0 a 1
+  async primerDibujo(escena, camara, encima, avance) {
     const r = this.renderer, cosas = [], imagenes = new Set(), turno = () => new Promise(ok => setTimeout(ok, 0));
     let desde = performance.now();
     const respira = async u => { avance(u); if (performance.now() - desde > 12) { await turno(); desde = performance.now(); } };
-    if (this.enParalelo) await Promise.all([r.compileAsync(escena, camara), r.compileAsync(aviso.escena, aviso.camara)]);      // en Firefox pararía la página: ahí se hacen de uno en uno, abajo
+    if (this.enParalelo) await Promise.all([r.compileAsync(escena, camara), ...encima.map(x => r.compileAsync(x.escena, x.camara))]);      // en Firefox pararía la página: ahí se hacen de uno en uno, abajo
     escena.traverse(o => {
       if (!o.material) return;
       cosas.push([o, o.layers.mask]);

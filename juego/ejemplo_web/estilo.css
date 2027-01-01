@@ -48,7 +48,7 @@ body:not([data-pantalla=menu]) #menu{pointer-events:none}
 /* Partida. A la izquierda, lo que tienes; a la derecha, lo que puedes hacer. La mesa se queda libre: nada tapa las manos ni los vasos */
 #marcador,#iconos,#anuncio,#cruces,#accion,#apostar{position:fixed;z-index:2;transition:opacity .5s ease}
 #iconos{z-index:4}
-body:not([data-pantalla=juego]) :is(#marcador,#anuncio,#cruces,#accion,#apostar),.repite :is(#marcador,#iconos,#fps,#gancho){opacity:0;pointer-events:none}
+body:not([data-pantalla=juego]) :is(#marcador,#anuncio,#cruces,#accion,#apostar),.catalejo :is(#marcador,#iconos,#fps,#gancho){opacity:0;pointer-events:none}
 #marcador{left:var(--margen);top:calc(var(--margen) * .7);text-shadow:var(--sombra);pointer-events:none;font-variant-numeric:lining-nums}
 .dinero{position:relative;width:max-content;font-size:clamp(38px,4.3vw,60px);line-height:1}
 .dinero>b{display:inline-block;font-variant-numeric:lining-nums tabular-nums}
@@ -154,9 +154,9 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 #cruces li.ahora{background:var(--marfil);transform:scale(1.55)}
 
 #accion{right:var(--derecha);top:45%;transform:translateY(-50%);display:flex;flex-direction:column;gap:16px;pointer-events:none}
-/* «Saltar», en la esquina que deja libre cada cámara: arriba en los planos de cerca, abajo en el del techo */
+/* «Saltar», en la esquina que queda libre: arriba, y abajo si el loro te cuenta la jugada */
 #accion:has(#saltar:not([hidden])){left:auto;right:var(--derecha);top:calc(var(--margen) * .8 + 80px);bottom:auto;transform:none}
-.techo #accion:has(#saltar:not([hidden])){top:auto;bottom:calc(var(--margen) + var(--abajo))}
+.habla-loro #accion:has(#saltar:not([hidden])){top:auto;bottom:calc(var(--margen) + var(--abajo))}
 body:has(#saltar:not([hidden])) #marcador{opacity:0}      /* en el tutorial y la repetición solo importan las manos */
 #accion button{pointer-events:auto;animation:llega .4s var(--salta)}
 #saltar{border:0;border-radius:12px;padding:11px 26px;font-size:20px;background:#0c1517c4;transition:background .2s}
@@ -192,7 +192,7 @@ dd .enlace{display:block;padding:2px 0;font-size:inherit;line-height:1.2;color:v
 #jugar small{display:block;margin-top:.22em;font-size:.6em;font-weight:400;line-height:1}
 
 /* Lo que dicen: papel de naipe con un pico hacia quien habla */
-#bocadillo,#gancho .dice{background:var(--marfil);color:#1a2426;border-radius:15px;box-shadow:0 10px 28px #0009;line-height:1.16;font-weight:700;pointer-events:none}
+#bocadillo,#gancho .dice,#loro{background:var(--marfil);color:#1a2426;border-radius:15px;box-shadow:0 10px 28px #0009;line-height:1.16;font-weight:700;pointer-events:none}
 #bocadillo p,#gancho p{margin:0;text-wrap:balance}
 #bocadillo{position:fixed;left:0;top:0;z-index:2;width:max-content;padding:.5em .8em .56em;font-size:clamp(18px,1.75vw,27px)}
 #bocadillo p{max-width:min(var(--ancho),var(--tope,99em))}
@@ -217,26 +217,22 @@ dd .enlace{display:block;padding:2px 0;font-size:inherit;line-height:1.2;color:v
 @keyframes arrima{from{transform:translate(70%,12%) rotate(9deg)}}
 @keyframes aparta{to{transform:translate(110%,8%) rotate(7deg)}}
 
-/* La repetición: la cámara de seguridad del bar */
-.repite canvas{filter:grayscale(.74) contrast(1.13) brightness(1.1)}
-#camara{position:fixed;inset:0;z-index:2;pointer-events:none;font-variant-numeric:tabular-nums;font-size:clamp(16px,1.5vw,21px);color:#e6efe9;text-shadow:0 1px 3px #000;
-  background:repeating-linear-gradient(#0000 0 2px,#00000047 2px 4px),radial-gradient(95% 85% at 50% 50%,#0000 58%,#000000b8)}
-#camara p{position:absolute;left:var(--margen);top:var(--margen);display:grid;gap:2px;margin:0;line-height:1.2}
-.techo #camara p{top:auto;bottom:calc(var(--margen) + var(--abajo))}
-.rec{font-weight:700;letter-spacing:.02em}
-.rec::before{content:"";display:inline-block;width:.68em;height:.68em;margin-right:.5em;border-radius:50%;background:#ff3131;animation:avisa 1s steps(2,jump-none) infinite}
-@keyframes avisa{to{opacity:.15}}
-#cam-hora{white-space:pre}
-#rotulador{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+/* La repetición, vista por el catalejo del loro. El aro, lo oscuro y el loro los dibuja catalejo.js en el lienzo; aquí van las letras y los círculos. De él vienen --corre (lo que se aparta el cristal del centro),
+   --br (su radio) y --bx y --by (dónde va el bocadillo) */
+.repite #sombra{display:none}
+.repite #anuncio{translate:var(--corre) 0}
+#rotulador{position:fixed;inset:0;z-index:2;width:100%;height:100%;overflow:visible;pointer-events:none}
+#rotulador:empty{display:none}
 #rotulador path{fill:none;stroke:#ff2b2b;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 3px #000a)}
 #rotulador .clara path{stroke:#fff}
 #rotulador .dibuja path{stroke-dasharray:1 1;animation:traza .45s ease-out both}
 @keyframes traza{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-#rotulador text{text-anchor:middle;font-weight:700;font-size:23px;fill:#ff5a55;paint-order:stroke;stroke:#0009;stroke-width:5px}
-#rotulador .clara text{fill:#fff}
-#corte{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;background:repeating-linear-gradient(#9fb0ab 0 1px,#0b1011 1px 4px,#46524f 4px 5px,#0b1011 5px 11px)}
-#corte.corta{animation:corta .5s linear}
-@keyframes corta{0%{opacity:0;background-position:0 0}16%,58%{opacity:1}30%{background-position:0 37px}45%{background-position:0 -23px}60%{background-position:0 61px}100%{opacity:0;background-position:0 -80px}}
+#rotulador text{text-anchor:middle;font-weight:700;font-size:clamp(15px,calc(var(--br) * .056),26px);fill:#fff;paint-order:stroke;stroke:#c4161c;stroke-width:.26em;stroke-linejoin:round}
+#rotulador .clara text{stroke:#2a1206}
+#loro{position:fixed;left:var(--bx);top:var(--by);z-index:2;width:max-content;max-width:calc(100vw - var(--bx) - 12px);padding:.5em .85em .56em;font-size:clamp(17px,calc(var(--br) * .071),34px);text-align:center;text-wrap:balance}
+#loro p{margin:0}
+#loro::after{content:"";position:absolute;left:-7px;top:52%;width:17px;height:17px;background:inherit;transform:rotate(45deg)}
+#loro.dice{animation:suelta .26s var(--salta) both}
 
 /* La cuenta del bar, al acabar la partida */
 #cuenta{position:fixed;z-index:3;left:clamp(22px,8vw,140px);top:50%;transform:translateY(-50%);width:min(86vw,372px);display:grid;justify-items:center;gap:20px;filter:drop-shadow(0 26px 40px #000b)}
@@ -343,7 +339,7 @@ kbd{font:inherit;font-weight:700;color:var(--marfil);background:#0c1517;border-r
   .dinero{font-size:38px}#cambia{font-size:.6em}
   .juego{position:absolute;left:0;top:100%;margin-top:4px}
   /* los brazos llegan de lado a lado: va todo en una tira fina abajo, donde solo hay mesa */
-  #accion{left:var(--margen);top:auto;bottom:calc(14px + max(env(safe-area-inset-bottom),var(--abajo)));right:auto;transform:none;flex-direction:row;gap:12px}#accion:has(#saltar:not([hidden])){top:calc(var(--margen) * .8 + 69px)}
+  #accion{left:var(--margen);top:auto;bottom:calc(14px + max(env(safe-area-inset-bottom),var(--abajo)));right:auto;transform:none;flex-direction:row;gap:12px}#accion:has(#saltar:not([hidden])){top:calc(var(--margen) * .8 + 69px)}.repite #accion:has(#saltar:not([hidden])){top:auto;bottom:calc(14px + max(env(safe-area-inset-bottom),var(--abajo)))}
   #apostar{left:0;right:var(--lado);top:auto;bottom:calc(14px + max(env(safe-area-inset-bottom),var(--abajo)));transform:none;grid-template-columns:auto auto;justify-content:center;justify-items:center;align-items:baseline;gap:9px 14px}#apostar h2{font-size:21px}#banca{font-size:15px}#monedas,#plantarse{grid-column:1/-1}#plantarse{max-width:none;text-align:center}#gastar,#guardar{padding-inline:1.1em;font-size:19px;white-space:nowrap}
   #monedas{--tam:min(14vw,58px);display:flex;gap:min(5.4vw,30px);margin:0}.moneda{flex-direction:column;gap:7px;border-radius:12px}.moneda small{font-size:15px;line-height:1}
   #bocadillo{font-size:17px;padding:.42em .62em .48em}
@@ -385,5 +381,5 @@ kbd{font:inherit;font-weight:700;color:var(--marfil);background:#0c1517;border-r
 }
 @media (max-width:700px) and (max-height:520px) and (min-aspect-ratio:1/1){#menu{grid-template-columns:1fr auto auto auto auto 1fr}#menu .enlace{margin-inline:12px!important}#nueva{grid-column:2!important}#ver-logros{grid-column:3!important}#como{grid-column:4!important}#pruebas{grid-column:5!important}}
 @media (max-height:760px){#descanso .canales>label>input{height:36px}#descanso .canales{margin-top:12px}#descanso .enlace{margin-top:2px}dialog{padding-block:20px;max-height:94vh}dialog h2{margin-bottom:10px}dt{margin-top:6px}dd{line-height:1.3}dialog dl{margin-bottom:14px}.teclas{margin-bottom:16px}}
-@media (prefers-reduced-motion:reduce){.rec::before{animation:none!important}*,::before,::after{animation-duration:.01s!important;transition-duration:.01s!important}#carta.gana .giro,#carta.gasta .giro{animation-duration:1.6s!important;animation-name:quieta}#cambia.sale{animation-duration:1.6s!important;animation-name:quieta}#premio.sale .chapa{animation-duration:2.1s!important;animation-name:quieta}}
+@media (prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01s!important;transition-duration:.01s!important}#carta.gana .giro,#carta.gasta .giro{animation-duration:1.6s!important;animation-name:quieta}#cambia.sale{animation-duration:1.6s!important;animation-name:quieta}#premio.sale .chapa{animation-duration:2.1s!important;animation-name:quieta}}
 @keyframes quieta{0%,80%{opacity:1}100%{opacity:0}}

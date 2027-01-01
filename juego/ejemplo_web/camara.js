@@ -35,6 +35,7 @@ export class Camara {
     this.limpiando = false;
     this.mira = new THREE.Vector3();
     this.cine = null;                              // plano dirigido: mientras dura, el jugador no puede mover la cámara
+    this.lente = null;                             // en la repetición, el cristal por el que se ve (catalejo.js): x e y, dónde cae lo que mira la cámara; alto, lo que mediría la escena entera
     lienzo.style.touchAction = 'none';
     lienzo.addEventListener('pointerdown', e => this.pulsa(e));
     lienzo.addEventListener('pointermove', e => this.mueve(e));
@@ -218,7 +219,11 @@ export class Camara {
 
   // Desplaza la imagen: en el menú, a la derecha si la pantalla es ancha; jugando, un poco abajo para dejar sitio a los mensajes
   apartar() {
-    const c = this.camara, x = this.aparte;
+    const c = this.camara, x = this.aparte, l = this.lente;
+    if (l) {                                       // siempre se ve el mismo trozo de mesa, mida lo que mida la ventana
+      const z = l.alto / this.altura * Math.tan(c.fov * Math.PI / 360) / Math.tan(CAMPO * Math.PI / 360);
+      return c.setViewOffset(this.ancho, this.altura, this.ancho / 2 - l.x / z, this.altura / 2 - l.y / z, this.ancho / z, this.altura / z);
+    }
     const estrecha = this.ancho / this.altura < 0.95;
     c.setViewOffset(this.ancho, this.altura, (estrecha ? 0 : -0.21 * x * this.ancho) + this.corrida.lado, -(estrecha ? 0.10 : 0.04) * x * this.altura - this.baja * (1 - x) * this.altura + this.corrida.abajo, this.ancho, this.altura);
   }

@@ -25,6 +25,7 @@ import { Vida, CARAS } from './vida.js';
 import { DICHOS, GENTE } from './frases.js';
 import { Corrillo } from './gancho.js';
 import { Repeticion } from './repeticion.js';
+import { Catalejo, CIERRA, PARPADEA, APARTA } from './catalejo.js';
 
 // Lo difícil que es cada nivel: los números están en ajustes.js
 const velocidad = n => Math.min(AJUSTES.velocidad + (n - 1) * AJUSTES.porNivel, AJUSTES.maxima);
@@ -613,9 +614,9 @@ function juzgar() {
 }
 
 // ---------- Repetición ----------
-const repeticion = new Repeticion({ trile, control, vida, ui, sonido, espera });
+const catalejo = new Catalejo(renderer, control), repeticion = new Repeticion({ trile, control, vida, ui, sonido, catalejo, espera });
 let alSaltar = () => {};                       // lo que hace el botón «Saltar»
-// Vuelve a enseñar la jugada por la cámara del bar y lo deja todo como estaba. Se puede saltar
+// Vuelve a enseñar la jugada, por el catalejo del loro, y lo deja todo como estaba. Se puede saltar
 async function repetir(jugada, toma) {
   const era = trile.foto(), vista = control.vista, suyas = new Set();
   let sigue = true;
@@ -623,22 +624,27 @@ async function repetir(jugada, toma) {
   await espera(250);
   ui.anunciar('');
   vida.callar();
-  ui.corte();
-  await espera(190);
+  catalejo.acercar(repeticion.loro(toma));
+  await espera(CIERRA);
   repeticion.espera = pausa;
   ui.saltar.hidden = false;
-  await Promise.race([repeticion.hacer(jugada, toma), new Promise(ok => { alSaltar = () => espera(0).then(ok); })]);
+  const acaba = repeticion.hacer(jugada, toma);
+  catalejo.abrir();
+  await Promise.race([acaba, new Promise(ok => { alSaltar = () => espera(0).then(ok); })]);
   sigue = false;                                // si se ha saltado, que no siga por su cuenta
   for (const e of suyas) esperas.delete(e);
   ui.saltar.hidden = true;
-  ui.corte();
-  await espera(190);
-  ui.camara(null);
   ui.anunciar('');
+  ui.chivar('');
+  ui.marcas([]);
+  catalejo.cerrar();
+  await espera(PARPADEA);
+  ui.repetir(null);
   trile.volverA(era);
+  catalejo.apartar();
   control.soltar(vista);
   vida.estado = 'espera';
-  await espera(260);
+  await espera(APARTA);
 }
 
 // ---------- Cobrar y pagar ----------
@@ -916,7 +922,8 @@ function cortar() {
   ui.fueraGancho(true);
   ui.lucir([]);
   ui.sinCuenta();
-  ui.camara(null);
+  ui.repetir(null);
+  catalejo.quitar();
   racha = 0;
   trago = chivatazo = decidida = null;
   caja = Promise.resolve();
@@ -1194,7 +1201,7 @@ addEventListener('keydown', e => {
 });
 control.limpia = e => efectos.sorpresa?.abierta !== false && efectos.limpias(e) < 0.5;
 const aviso = new Aviso(renderer, [arte('pirata/tablero.webp'), arte('pirata/tabla.webp')]), apostando = document.getElementById('apostar');
-const dibujar = (dt = 0) => { efectos.dibujar(escena, camara, dt); aviso.dibujar(ahora, ui, apostando); };
+const dibujar = (dt = 0) => { efectos.dibujar(escena, camara, dt); aviso.dibujar(ahora, ui, apostando); catalejo.dibujar(dt); };
 addEventListener('resize', () => { if (parado) dibujar(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { pausar(); sonido.dormir(true); }
@@ -1240,7 +1247,7 @@ function acompanar(dt) {
     const { x, y, metro } = proyectar(boca.set(...BOCA.sitio).applyQuaternion(trile.enlaces.hueso.Head.getWorldQuaternion(new THREE.Quaternion())).add(trile.enlaces.hueso.Head.getWorldPosition(q)));
     ui.situarBocadillo(x, y, metro * BOCA.lado);
   }
-  if (ui.marcadas.length) ui.situarMarcas(proyectar);
+  if (ui.marcadas.length) ui.situarMarcas(proyectar, catalejo.trazo);
   const c = chivatazo;
   if (c && !c.juzgado && c.lado !== null) {
     const lado = seVeEn(c.dice);
@@ -1288,7 +1295,8 @@ function siToca(t) {
 }
 pintar();
 vida.estado = 'menu';
-await efectos.primerDibujo(escena, camara, aviso, u => avanza(u, u > 0.5 ? 'Escondiendo la bola…' : undefined));
+await efectos.primerDibujo(escena, camara, [aviso, catalejo], u => avanza(u, u > 0.5 ? 'Escondiendo la bola…' : undefined));
+await catalejo.preparar();
 fotograma(performance.now());                 // con la barra aún puesta: el menú sale con todo dibujado
 contados = desde = 0;
 menu();

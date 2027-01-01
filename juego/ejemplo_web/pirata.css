@@ -166,11 +166,12 @@ dt{color:#9a3310}dd,#vitrina span,#vitrina .falta :is(b,span){color:#40210e}
 kbd{background:#6b3a14;color:#ffefc0}
 
 /* ---------- Lo que dicen y la cuenta ---------- */
-#bocadillo,#gancho .dice{background:#fff4d2;color:#3b1d0b;border:3.500px solid #6b3410;border-radius:22px;box-shadow:0 5px 0 #6b3410,0 14px 20px #0007;font-weight:700}
+#bocadillo,#gancho .dice,#loro{background:#fff4d2;color:#3b1d0b;border:3.500px solid #6b3410;border-radius:22px;box-shadow:0 5px 0 #6b3410,0 14px 20px #0007;font-weight:700}
 #bocadillo{font-size:clamp(19px,1.7vw,27px)}
 #bocadillo::after{border:solid #6b3410;border-width:0 0 3.500px 3.500px;transform:rotate(45deg)}
 #bocadillo[data-lado="1"]::after{left:-11px}#bocadillo[data-lado="-1"]::after{right:-11px;transform:rotate(225deg)}
 #gancho .dice::after{bottom:-13px;border:solid #6b3410;border-width:0 3.500px 3.500px 0;transform:rotate(45deg)}
+#loro::after{left:-11px;border:solid #6b3410;border-width:0 0 3.500px 3.500px}#loro b{color:#b3261a}
 #gancho img{filter:drop-shadow(-8px 6px 18px #1c0a0399) brightness(1.2) saturate(1.04)}      /* a pleno sol, no a la luz del bar */
 #cuenta{width:min(92vw,470px)}
 .papel{--k:.42;padding:calc(157px * var(--k)) calc(176px * var(--k)) calc(171px * var(--k));font-weight:600;-webkit-mask:none;mask:none}
@@ -198,6 +199,7 @@ kbd{background:#6b3a14;color:#ffefc0}
   #iconos{gap:8px;top:10px;right:12px}.icono{width:50px;height:50px}#fps{top:66px;right:14px}[data-pantalla=menu] #fps{left:14px;top:14px}
   #anuncio{top:190px;padding:0 10px}#cruces{top:196px}#texto,#texto:has(small){max-width:none;font-size:36px}.largo #texto,.largo #texto:has(small){font-size:29px}#detalle{font-size:17px;gap:8px}
   body:has(#dev:not([hidden])) #anuncio{top:138px}body:has(#dev:not([hidden])) #detalle{display:none}
+  .repite:is(body,:has(#dev:not([hidden]))) #anuncio{top:10px}#loro{font-size:clamp(17px,2.9vw,30px)}
   #accion{gap:10px}#accion .ficha{font-size:21px;padding-inline:1.35em}#gastar,#guardar{padding-inline:1.1em;font-size:min(18px,4.3vw)!important}
   #apostar{--k:.25;padding-block:calc(104px * var(--k)) calc(114px * var(--k));width:auto;left:8px;right:calc(var(--lado) + 8px);top:auto;bottom:calc(8px + max(env(safe-area-inset-bottom),var(--abajo)));grid-template-columns:1fr;gap:3px}
   #apostar h2{font-size:22px}#monedas{--tam:min(16vw,64px);justify-self:stretch;justify-content:space-around;gap:4px;margin:4px 0 5px}.moneda small,#plantarse span{display:none}      /* el tablero, lo más bajo posible: sin los nombres de las apuestas y con una sola línea para plantarse */

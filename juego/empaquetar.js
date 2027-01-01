@@ -30,7 +30,7 @@ const lee = ruta => fs.readFileSync(path.join(WEB, ruta), 'utf8');
 const lista = datos => JSON.stringify(Object.fromEntries(datos));
 const estilo = ['estilo.css', 'pirata.css'].map(lee).join('\n').replace(/url\((\.\/arte\/[^)]+)\)/g, (_, ruta) => `url(${dato(ruta)})`);
 // Las imágenes que carga el código; las demás ya van en los estilos o en index.html
-const ARTE = ['tablero', 'tabla', 'monedas', 'monedas_relieve', 'paco', 'juani', 'rizos', 'anselmo', 'espaldas'].map(n => `pirata/${n}.webp`);
+const ARTE = ['tablero', 'tabla', 'monedas', 'monedas_relieve', 'paco', 'juani', 'rizos', 'anselmo', 'espaldas', 'aro', 'loro-mira', 'loro-cuenta'].map(n => `pirata/${n}.webp`);
 
 let html = lee('index.html');
 const letras = ['Cuprum-OFL.txt', 'pirata/LilitaOne-OFL.txt', 'pirata/Baloo2-OFL.txt'].map(f => lee('arte/' + f)).join('\n\n');
