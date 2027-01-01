@@ -1,4 +1,4 @@
-// Lo que dice cada uno. Las de Barbabola están grabadas, aunque todavía no todas (voz_pirata.js): si se cambia una letra, esa frase sale solo escrita. La gente del puerto no tiene voz.
+// Lo que dice cada uno. Las de Barbabola están grabadas (voz_pirata.js): si se cambia una letra, esa frase sale solo escrita. La gente del puerto no tiene voz.
 // Detrás de @ va lo que hace Barbabola al decirla: una cara o un movimiento de vida.js.
 
 export const DICHOS = {
