@@ -8,7 +8,7 @@ const GOLPES = {
   acierto: 3.2, fallo: 1.1, palmada: 10.4, susto: 0.4, comodin: 3, rasgar: -0.9, publico: 3.3,
   copa: -0.7, trago: -2.8, bocado1: -1.8, bocado2: -1.8, bocado3: -1.8, frasco1: -7.2, frasco2: -7.2, tragar: -7.2,
   aliento: -4.1, ropa: -12.1, latido: -6, hipo: 4.2, fantasma: -5.3, bostezo: -4.3,
-  chapa: -12, arrastra: -22, rotulador: -29, sello: -15,
+  chapa: -12, arrastra: -32, rotulador: -29, sello: -15,
   graznido1: -7.5, graznido2: -8, gorjeo: -17.5, alas: -15,      // el loro
   moneda1: -13.5, moneda2: -13.5, moneda3: -13.5, moneda4: -13.5, calderilla: -17, monton: -11,      // los doblones
 };
@@ -230,7 +230,7 @@ export class Sonido {
   arrastra(dura) {
     const tono = 0.9 / Math.max(dura, 0.3) * 0.98;
     this.toca('arrastra', { tono });
-    this.toca('calderilla', { tono: Math.min(tono, 1.25), cuando: 0.03 });      // las monedas, que tintinean
+    this.toca('calderilla', { tono: Math.min(tono, 1.25), cuando: 0.03, f: 0.32 });      // las monedas, que tintinean; más bajas que en los cofres
   }
 
   // La repetición y la cuenta
