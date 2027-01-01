@@ -3,6 +3,7 @@
 // los brazos para que las manos no se muevan de donde estaban. Antes del fotograma siguiente lo deja todo como lo encontró.
 import * as THREE from 'three';
 import { Cara, GESTOS } from './cara.js';
+import { Diente } from './diente.js';
 import { decir } from './voz.js';
 
 const { smoothstep, clamp, lerp } = THREE.MathUtils;
@@ -67,6 +68,7 @@ export class Vida {
     this.e = trile.enlaces;
     this.hueso = trile.enlaces.hueso;
     this.cara = new Cara(trile.escena);
+    this.diente = new Diente(trile.escena, this.hueso.Head);
     this.base = [];                                 // cómo estaba cada hueso antes de tocarlo
     this.estado = 'espera';                         // menu, espera, mezcla, pregunta, copa o quieto (el tutorial y las repeticiones)
     this.animo = 'tranquilo';                       // la cara que tiene cuando no le pasa nada
@@ -250,9 +252,10 @@ export class Vida {
     if (this.puesta && (this.puesta.queda -= dt) <= 0) this.puesta = null;
     for (const g in o.cara) meta[g] = max(abs(meta[g] ?? 0), abs(o.cara[g])) === abs(o.cara[g]) ? o.cara[g] : meta[g];
     if (this.trile.soplo) Object.assign(meta, { morros: 1, infla: 1 });
+    const guino = this.haciendo.find(h => h.cual === 'guinoTuerto')?.t;      // segundos que lleva guiñando
     if (this.voz) {
       const [abre, morros, estira] = this.voz.boca(this.voz.t);
-      meta.abre = abre * 1.05 + 0.25 * (meta.abre ?? 0); meta.morros = morros; meta.dientes = max(meta.dientes ?? 0, 0.30 * estira);
+      meta.abre = abre * 1.05 + 0.25 * (meta.abre ?? 0); meta.morros = morros * (1 - 0.8 * onda(guino ?? 0, 1)); meta.dientes = max(meta.dientes ?? 0, 0.30 * estira);
       for (const l of ['sonrieL', 'sonrieR']) meta[l] = (meta[l] ?? 0) * 0.7 + 0.28 * estira;
     }
     // los párpados siguen a los ojos: al mirar abajo, bajan
@@ -268,6 +271,7 @@ export class Vida {
     for (const l of ['cierraL', 'cierraR']) sale[l] = clamp(max(this.fuerza[l] + entorna, cierra), -0.2, 1);
     this.repartir(sale);
     this.cara.poner(sale);
+    this.diente.update(guino, sale.morros);
   }
 
   // Las bocas enteras llevan ya dentro la sonrisa, los dientes y lo que se abren: donde manda una, las demás le dejan sitio
