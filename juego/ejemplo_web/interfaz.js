@@ -1,4 +1,4 @@
-// Marcador, anuncios, naipes, chapas de los logros, fichas para apostar, bocadillos, repeticiones, la cuenta y diálogos. Solo pinta: las reglas están en main.js.
+// Marcador, anuncios, naipes, chapas de los logros, fichas para apostar, bocadillos, repeticiones, la cuenta y diálogos. Solo pinta: las reglas están en ronda.js y compañía.
 import { CHAPAS, METALES } from './logros.js';
 import { MODOS } from './dificultad.js';
 import { enDinero, enCorto } from './tema.js';

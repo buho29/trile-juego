@@ -50,7 +50,7 @@ export const largo = camino => {
 
 export class Enlaces {
   // suyo: lo que trae apuntado el modelo (las medidas de sus manos). Aquí se usan forma, con las mismas claves que FORMA;
-  // abierta, los dedos de cada mano al soltar un vaso; y mesa, cómo apoya una mano cerrada. Lo demás, en trampa.js, vida.js, tutorial.js y main.js
+  // abierta, los dedos de cada mano al soltar un vaso; y mesa, cómo apoya una mano cerrada. Lo demás, en trampa.js, vida.js, tutorial.js y fotograma.js
   constructor(escena, clips, suyo) {
     this.clips = clips;
     this.suyo = suyo;

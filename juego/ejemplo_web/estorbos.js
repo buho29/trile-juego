@@ -6,7 +6,7 @@
 //   glsl, mira, pinta   su dibujo: funciones; lo que cambia antes de leer la imagen (p, el punto; r, el desenfoque); y lo que le hace al color c
 //   crea(m)             se llama una vez y devuelve { u: datos para su dibujo, mueve(dt, f, nota, s): en cada fotograma, guarda(): al quitarlo }
 // f es la fuerza (0 a 1) y nota, cuánto se nota ahora: baja a 0 cuando toca elegir vaso. En el glsl, f * nota es una variable con el nombre del estorbo.
-// s solo viene cuando es la sorpresa de una ronda: lo que manda main.js. Sin s, van a su aire.
+// s solo viene cuando es la sorpresa de una ronda: lo que manda sorpresas.js. Sin s, van a su aire.
 import * as THREE from 'three';
 import { RUIDO, MIRA } from './glsl.js';
 import { dibujo, redondo } from './copas.js';

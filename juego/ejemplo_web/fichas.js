@@ -1,11 +1,11 @@
-// El dinero sobre la mesa: tus doblones, los de Barbabola y lo que te juegas (cómo es cada moneda, en doblones.js). Aquí solo se mueven; cuánto se gana y se pierde está en main.js.
+// El dinero sobre la mesa: tus doblones, los de Barbabola y lo que te juegas (cómo es cada moneda, en doblones.js). Aquí solo se mueven; cuánto se gana y se pierde está en ronda.js.
 // Barbabola cobra y paga con la mano derecha: pone los dedos encima del montón y lo arrastra.
 import * as THREE from 'three';
 import { FPS } from './enlaces.js';
 import { TALLAS, formaMoneda, metalMoneda } from './doblones.js';
 
 const MESA = -0.3413, RADIO = 0.0195, ALTO = 0.0036;       // metros
-const V = (...a) => new THREE.Vector3(...a), RAD = Math.PI / 180;
+const V = (...a) => new THREE.Vector3(...a);
 const { lerp } = THREE.MathUtils;
 const suave = x => { x = Math.min(Math.max(x, 0), 1); return x * x * x * (10 - 15 * x + 6 * x * x); };
 // Lo que vale cada moneda, de menos a más. El dibujo de cada una está en doblones.js

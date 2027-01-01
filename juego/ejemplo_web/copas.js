@@ -1,4 +1,4 @@
-// Lo que te ofrece Barbabola: cómo es cada cosa, cómo te la sirve y cómo te la tomas. Las reglas están en main.js y lo que le hacen a la vista, en efectos.js.
+// Lo que te ofrece Barbabola: cómo es cada cosa, cómo te la sirve y cómo te la tomas. Las reglas están en sorpresas.js y lo que le hacen a la vista, en efectos.js.
 import * as THREE from 'three';
 import { FPS } from './enlaces.js';
 

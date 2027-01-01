@@ -66,7 +66,7 @@ Algunos están también en otras mallas, con el mismo nombre, y se mueven a la v
 | `gesticular`, en `vida.js` | Junta la cara, lo que dice, los párpados, que siguen a la mirada, y el parpadeo |
 | `repartir`, en `vida.js` | Qué boca manda cuando coinciden varias, para que no se sumen |
 | `voz.js` y `voz_pirata.js` | Cómo mueve la boca con cada frase grabada |
-| `main.js` | En qué momento de la partida se pide cada cara |
+| `ronda.js`, `sorpresas.js` y `partida.js` | En qué momento de la partida se pide cada cara. Las que van con una frase se dicen en `frases.js`, detrás de la `@` |
 | `cara.js` | La lista de gestos, `GESTOS`. Si añades uno en Blender, apúntalo ahí y úsalo en `CARAS` o en `MOVIMIENTOS` |
 
 La pestaña «Barbabola» del panel de pruebas (tecla `D`) tiene botones para ver casi todas las caras y los movimientos en el juego.

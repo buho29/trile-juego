@@ -9,7 +9,7 @@ function incluir(f) {
   if (n in modulos) return n;
   modulos[n] = '';
   // Los import relativos no funcionan dentro de un data: URL; se cambian por nombres del importmap
-  const codigo = fs.readFileSync(f, 'utf8').replace(/(\bfrom\s*)(['"])(\.{1,2}\/[^'"]+)\2/g,
+  const codigo = fs.readFileSync(f, 'utf8').replace(/(\b(?:from|import)\s*)(['"])(\.{1,2}\/[^'"]+)\2/g,
     (_, desde, c, ruta) => `${desde}'${incluir(path.resolve(path.dirname(f), ruta))}'`);
   modulos[n] = 'data:text/javascript;base64,' + Buffer.from(codigo).toString('base64');
   return n;

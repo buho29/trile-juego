@@ -9,7 +9,7 @@ import { Tono } from './escena.js';
 const SUELO = -1.005;                      // el suelo, a la altura de sus botas
 const VISTA_GIRO = -Math.PI / 2;           // el centro de la vista, detrás del pirata
 const V = (...a) => new THREE.Vector3(...a);
-const { lerp, clamp, smoothstep } = THREE.MathUtils;
+const { lerp, clamp } = THREE.MathUtils;
 const LEJOS_SOL = 3.63;                    // a cuántos metros se pone el sol: solo cuenta de dónde viene
 const PIEZA = /^(Cofre|Cajon|Barril|Farol)/;       // las piezas sueltas, por cómo empieza su nombre
 const VACIO = -0.27;                       // a qué altura quedan las monedas de un cofre vacío, debajo del fondo

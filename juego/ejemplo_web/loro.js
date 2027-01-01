@@ -104,7 +104,7 @@ export class Loro {
   // donde: a qué puede mirar, { nombre: () => punto de la sala }: tu (la cámara), mesa y el (la cara de Barbabola)
   constructor(modelo, escena, donde) {
     Object.assign(this, { escena, donde, t: 0, semilla: 1 + Math.floor(Date.now() % 1e6), calma: false, haciendo: [], pose: null, voz: null, aqui: true });
-    // Lo que se oye lo pone main.js: alDecir(frase, o null si se calla), alSonar(ruido, cuánto) y ocupado(), si hay alguien hablando
+    // Lo que se oye lo pone mundo.js: alDecir(frase, o null si se calla), alSonar(ruido, cuánto) y ocupado(), si hay alguien hablando
     Object.assign(this, { alDecir() {}, alSonar() {}, ocupado: () => false, alGraznar: () => false });
     const es = modelo.getObjectByName('Loro_esqueleto'), g = this.g = new THREE.Group();
     g.position.copy(es.position); g.quaternion.copy(es.quaternion); g.scale.copy(es.scale);      // su sitio en la barandilla, tal como está en el .blend

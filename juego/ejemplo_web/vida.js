@@ -6,9 +6,9 @@ import { Cara, GESTOS } from './cara.js';
 import { Diente } from './diente.js';
 import { decir } from './voz.js';
 
-const { smoothstep, clamp, lerp } = THREE.MathUtils;
-const V = (...a) => new THREE.Vector3(...a), Q = () => new THREE.Quaternion(), RAD = Math.PI / 180;
-const { sin, cos, exp, PI, abs, max, min, random } = Math;
+const { smoothstep, clamp } = THREE.MathUtils;
+const V = (...a) => new THREE.Vector3(...a), Q = () => new THREE.Quaternion();
+const { sin, exp, PI, abs, max, random } = Math;
 const entre = (a, b) => a + (b - a) * random();
 const euler = (x, y, z) => Q().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
 const LADOS = ['Right', 'Left'], TRONCO = ['Spine', 'Spine1', 'Spine2'];
@@ -66,7 +66,7 @@ export class Vida {
     this.trile = trile;
     this.camara = camara;
     this.donde = donde;
-    this.alHablar = alHablar;                       // (texto, sonido hecho): lo enseña y lo hace sonar main.js
+    this.alHablar = alHablar;                       // (texto, sonido hecho): lo enseña y lo hace sonar mundo.js
     this.e = trile.enlaces;
     this.hueso = trile.enlaces.hueso;
     this.cara = new Cara(trile.escena);
@@ -132,7 +132,7 @@ export class Vida {
   vivir(dt) {
     this.deshacer();
     this.t += dt;
-    const { hueso, e, t } = this, pose = {};
+    const { hueso, e } = this, pose = {};
     this.base = TOCA.map(h => [hueso[h], hueso[h].quaternion.clone()]);
     for (const h of ['Hips', ...TOCA]) pose[h] = hueso[h].quaternion.clone();
     const o = this.suma(dt);
@@ -211,7 +211,7 @@ export class Vida {
 
   // Cuello, cabeza y ojos. La cabeza llega despacio y no del todo; los ojos saltan y ponen lo que falta
   mover(pose, pecho, o, dt) {
-    const { e, hueso, cuello: c, ojos } = this, s = e.raiz.s.x;
+    const { hueso, cuello: c, ojos } = this;
     this.atender(dt);
     const base = pecho.clone().multiply(pose.Neck).multiply(pose.Head), vuelta = base.clone().invert();
     const cabeza = hueso.Head.getWorldPosition(V()), ojo = this.entrecejo.clone().applyQuaternion(base).add(cabeza), punto = this.punto();

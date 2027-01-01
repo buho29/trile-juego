@@ -229,7 +229,7 @@ export class Efectos {
     this.nota = 1;                                  // cuánto se notan ahora (0 a 1), y cuánto se tienen que notar
     this.meta = 1;
     this.t = this.espera = 0;
-    this.alOir = () => {};                          // (qué, cuánto se nota): lo que se oye de lo que has tomado. Lo pone main.js
+    this.alOir = () => {};                          // (qué, cuánto se nota): lo que se oye de lo que has tomado. Lo pone mundo.js
     this.aCiegas = false;                           // tienes los ojos tan cerrados que no ves la mesa
     this.ensayo = null;                             // estorbos que hay que probar en el próximo dibujo sin que se noten
     this.imagen = this.tapado = null;               // la escena (y los dos turnos del rastro), y con los estorbos encima

@@ -1,4 +1,4 @@
-// Los logros: cómo se llaman, qué hay que hacer y cuándo se ganan. Los números están en ajustes.js; cómo se guardan, en main.js, y cómo se ven, en interfaz.js.
+// Los logros: cómo se llaman, qué hay que hacer y cuándo se ganan. Los números están en ajustes.js; cómo se guardan, en premios.js, y cómo se ven, en interfaz.js.
 // Ganarlo no basta: se guardan al irte por tu pie, como el récord. Si Barbabola te despluma, se pierden.
 import { LOGROS, CLAVES } from './dificultad.js';
 import { NOMBRE, enDinero } from './tema.js';

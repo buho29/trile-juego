@@ -1,9 +1,14 @@
-// Decide cada mezcla antes de empezarla: qué vasos cambian, cuándo roba Barbabola o finge y cuándo se nota la sorpresa. Solo números; de moverlo se encarga main.js.
+// Decide cada mezcla antes de empezarla: qué vasos cambian, cuándo roba Barbabola o finge y cuándo se nota la sorpresa. Solo números; de moverlo se encarga ronda.js.
 import { AJUSTES, SORPRESAS } from './dificultad.js';
 import { LADOS } from './trampa.js';
 
 const CRUCES = ['AB', 'BA', 'BC', 'CB', 'AC', 'CA'];
-const cual = cuantos => Math.floor(Math.random() * cuantos), azar = lista => lista[cual(lista.length)];
+const cual = cuantos => Math.floor(Math.random() * cuantos);
+export const azar = lista => lista[cual(lista.length)];
+
+// Lo difícil que es cada nivel: los números están en ajustes.js
+export const velocidad = n => Math.min(AJUSTES.velocidad + (n - 1) * AJUSTES.porNivel, AJUSTES.maxima);
+export const cambiosDe = n => Math.round(AJUSTES.cambios + (n - 1) * AJUSTES.cambiosPorNivel);
 
 // Puede robar la bola con una mano, desde el cruce primero. La otra (o las dos, si no roba) dobla los dedos muchas veces sin tener nada
 function inventar(cambios, sitio, roba, puede, primero) {
