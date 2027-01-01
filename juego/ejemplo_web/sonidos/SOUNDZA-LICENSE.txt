@@ -42,6 +42,8 @@ Cada archivo es el sonido de Soundza que se indica, recortado, con el volumen ig
 - publico.mp3 — "Small Crowd Cheering with Whistles" — https://soundza.com/sound/small-crowd-cheering-with-whistles
 - rasgar.mp3 — "Paper Tear 2" — https://soundza.com/sound/paper-tear-2
 - ropa.mp3 — "Clothes Rustling Swish" — https://soundza.com/sound/clothes-rustling-swish
+- rotulador.mp3 — "Felt Tip Pen Drawing" — https://soundza.com/sound/felt-tip-pen-drawing
+- sello.mp3 — "Traditional Rubber Stamp" — https://soundza.com/sound/traditional-rubber-stamp
 - susto.mp3 — "Crowd Gasp" — https://soundza.com/sound/crowd-gasp
 - terraza.mp3 — mezcla de tres: "Seagulls Harbour Pier Ambience" — https://soundza.com/sound/seagulls-harbour-pier-ambience ; "Waves Hitting Harbour Wall Perast Montenegro" — https://soundza.com/sound/waves-hitting-harbour-wall-perast-montenegro ; "Cartoon Chatter Ambience" — https://soundza.com/sound/cartoon-chatter-ambience
 - tragar.mp3 — "Gulp 1" — https://soundza.com/sound/gulp-1
@@ -60,6 +62,9 @@ Y estos, para el loro (los enlaces caducan el 01-05-2027):
 - gorjeo.mp3 — https://soundza.com/g/cmycz85az001502qc8rfx4ibz [AI-generated]
 - graznido1.mp3 — https://soundza.com/g/cmycz82at000u02qcwj607y4t [AI-generated]
 - graznido2.mp3 — https://soundza.com/g/cmycz8acx001h02qcdjgf543j [AI-generated]
+
+Y este, para los logros (el enlace caduca el 01-05-2027):
+- chapa.mp3 — https://soundza.com/g/cmyd17h4a000l07l8xxx5l2eo [AI-generated]
 
 Muestras de pirata/loro-triverse/voces/in/ que son del catálogo (las demás de esa carpeta están generadas con la IA de Soundza [AI-generated]):
 - a3.mp3 — "Pigeon Flapping Wings 6" — https://soundza.com/sound/pigeon-flapping-wings-6

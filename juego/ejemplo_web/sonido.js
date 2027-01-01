@@ -1,14 +1,13 @@
 // Todo lo que se oye: efectos, voces, ambiente (la terraza del puerto) y música, cada uno con su volumen. Las grabaciones están en sonidos/, y de dónde sale cada una, en
-// SOUNDZA-LICENSE.txt. Unos pocos ruidos (ruidos.js) no son grabaciones: se calculan al cargar.
+// SOUNDZA-LICENSE.txt.
 // Están guardadas todas igual de fuertes: lo que se oye cada una se decide aquí, en decibelios (3 más se nota; 10 más suena el doble).
-import { RUIDOS, grabar } from './ruidos.js';
 
 const GOLPES = {
   vaso1: -8.9, vaso2: -8.9, vaso3: -8.9, cambio: -13.4, boton: -8.5,
   acierto: 3.2, fallo: 1.1, palmada: 10.4, susto: 0.4, comodin: 3, rasgar: -0.9, publico: 3.3,
   copa: -0.7, trago: -2.8, bocado1: -1.8, bocado2: -1.8, bocado3: -1.8, frasco1: -7.2, frasco2: -7.2, tragar: -7.2,
   aliento: -4.1, ropa: -12.1, latido: -6, hipo: 4.2, fantasma: -5.3, bostezo: -4.3,
-  chapa: -12, arrastra: -32, rotulador: -29, sello: -15,
+  chapa: -3.9, rotulador: -3.3, sello: -5.2,
   graznido1: -7.5, graznido2: -8, gorjeo: -17.5, alas: -15,      // el loro
   moneda1: -13.5, moneda2: -13.5, moneda3: -13.5, moneda4: -13.5, calderilla: -17, monton: -11,      // los doblones
 };
@@ -47,7 +46,6 @@ export class Sonido {
     this.hablando = {};                    // lo que está diciendo cada uno
     this.entra = {};                       // segundos de silencio que hay que saltarse en cada grabación
     this.roces = {};
-    for (const n in RUIDOS) { this.grabado[n] = grabar(RUIDOS[n]()); this.entra[n] = 0; }
     this.cargar();
   }
 
@@ -55,7 +53,7 @@ export class Sonido {
   async cargar() {
     for (const quien in VOCES) this.cargarVoz(quien);
     const c = new OfflineAudioContext(1, 1, 48000);
-    await Promise.all([...Object.keys(GOLPES), ...Object.keys(VUELTAS)].filter(n => !(n in RUIDOS)).map(async n => {
+    await Promise.all([...Object.keys(GOLPES), ...Object.keys(VUELTAS)].map(async n => {
       try {
         const b = this.grabado[n] = await c.decodeAudioData(await (await fetch(archivo(n))).arrayBuffer());
         this.entra[n] = Math.max(b.getChannelData(0).findIndex(x => Math.abs(x) > 0.002), 0) / b.sampleRate;      // algunos navegadores añaden silencio al abrir un MP3
@@ -227,11 +225,7 @@ export class Sonido {
   // Los cofres: monedas que se mueven dentro (n: cuánto baja o sube el montón, de 0 a 1) y una tapa que se cierra
   monedas(n) { this.toca(n < 0.12 ? 'calderilla' : 'monton', { f: 0.6 + 0.6 * Math.min(n, 1), tono: 0.92 + 0.12 * Math.random() }); }
   tapa() { this.toca('palmada', { f: 0.55, tono: 0.70 }); this.toca('vaso2', { cuando: 0.015, f: 1.3, tono: 0.62 }); }
-  arrastra(dura) {
-    const tono = 0.9 / Math.max(dura, 0.3) * 0.98;
-    this.toca('arrastra', { tono });
-    this.toca('calderilla', { tono: Math.min(tono, 1.25), cuando: 0.03, f: 0.32 });      // las monedas, que tintinean; más bajas que en los cofres
-  }
+  arrastra(dura) { this.toca('calderilla', { tono: Math.min(0.88 / Math.max(dura, 0.3), 1.25), cuando: 0.03 }); }      // lo que tintinean
 
   // La repetición y la cuenta
   rotulador() { this.toca('rotulador', { tono: 0.92 + 0.16 * Math.random() }); }
